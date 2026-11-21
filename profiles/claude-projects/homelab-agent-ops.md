@@ -3,14 +3,22 @@ slug: homelab-agent-ops
 display_name: 🛰️ Homelab Agent Ops
 emoji: 🛰️
 colour: blue
-icon_status: proposed
+icon_status: approved
 status: draft
 template: _template.md
 example_ticket: LAB-1324
 iris_projects:
+  - PRJ-22
+  - PRJ-23
   - PRJ-24
+  - PRJ-25
+  - PRJ-26
   - PRJ-35
+  - PRJ-65
+  - PRJ-67
+  - PRJ-68
   - PRJ-72
+  - PRJ-73
 iris_spaces:
   - LAB
 repos:
