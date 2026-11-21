@@ -1,6 +1,129 @@
-# Design proposal: the structure of the skills repo
+# Design: the structure of the skills repo
 
-Status: **proposal, nothing is decided.** Written for LAB-1325 on 20 Nov 2026 (evening, Mountain). Every recommendation below is a suggestion for Mike to accept, change or reject. No ticket should be filed or migration step taken from this page until he says so. LAB-1326 (migration) is not started.
+Status: **decided.** Mike decided every question in comments on LAB-1325 on 21 Nov 2026 (Mountain), 8:45 AM to 9:17 AM. Q2 was revised at 9:14 AM (pinned packages, no symlinks); the revision supersedes the symlink part of the 8:49 AM Q2 decision. This page records each decision as written in those comments. The proposal it answers is kept after the decisions as an appendix, for the options and reasoning. **Where the appendix and a decision differ, the decision wins.**
+
+Not decided here, and not started: LAB-1326 (migration) is groomed only after LAB-1340 (the skill-writing guide) is merged, informed by LAB-1341 (templates, answer files and artifacts). Nothing in `MichaelHeaton/ai-skills` is edited, moved or deleted until LAB-1326 is groomed and Mike approves it.
+
+## Decisions at a glance
+
+| Item | Decision | Differs from the proposal's recommendation |
+| --- | --- | --- |
+| Q1 Layout | A, split by type | `roles/` becomes a general `profiles/` layer |
+| Q2 Adapters | Per-harness table accepted; desktop installs by pinned package, not symlinks (revised 9:14 AM) | Desktop install mechanism; new Chat Assistant loader |
+| Q3 Serving | Tiered, set per profile and enforced by the gateway | Per-profile allowlists, not a global tier |
+| Q4 Iris | B, capability map, with C where a format must be exact | Adds C for exact formats |
+| Q5 Versioning | Accepted | Direction added: templates, answer files, versioned artifacts (LAB-1341) |
+| Q6 Agent docs | A | None |
+| X1 Environment-specific content | None in the repo, employer or home | Wider than proposed |
+| X2 Account-skill duplicates | The skills repo is the source for everything | Different from proposed |
+| X3 Cursor on the Mac | Accept the order, as a phased takeover | Adds the installer's legacy check |
+| X4 `claude-skills` | Already archived; nothing to retire | Different premise |
+| X5 DEMO-only fence | Kept until the headless runner proves out, then widened by profile | Adds the widening path |
+
+## Decisions, as recorded on LAB-1325
+
+### Q1. Layout (Michael, 21 Nov 2026, 8:45 AM Mountain)
+
+**A, split by type**, with one change.
+
+Principle (his words, summarized): the repo itself stays DRY, with no duplicated content anywhere. Anything a harness needs in a different shape comes from an install or mapping script that generates it; the generated output may repeat things, the source never does.
+
+Change to the proposal: `roles/` becomes a general **`profiles/`** layer (working name). A profile is a named set of rules and skills handed to one consumer, not only an agent role: an agent role (coordinator, coder, groomer...), a human setup (Michael's Cursor, Claude Code on the Mac), a family Chat Assistant user, or a gateway tool profile. Agent-only settings (model, access group, pins, tool profile) sit in the profile, not in the skills. An "agent definition" is just a profile that bundles skills plus runtime settings. The adapters read profiles to build each harness's output. Profiles may keep non-spec frontmatter (yes, as proposed).
+
+Ties to LAB-1339 (per-role gateway tool profiles): the same profile should name both its skills and its gateway tool set, so one file says what a consumer can know and what it can call. Design only; nothing built yet.
+
+### Q2. Harness adapters (Michael, 21 Nov 2026, 8:49 AM Mountain; revised 9:14 AM)
+
+**Accept the per-harness table, with one change: keep symlinks on desktop machines.** *(Superseded at 9:14 AM, see "Q2 revised" below. Kept here as written.)*
+
+- Desktop (Mac, any workstation): workstation-devops clones MichaelHeaton/skills once and symlinks it into each local harness (Claude Code, Cursor, others). One download serves every harness, and a git pull updates all of them at once. Where a harness needs a generated shape (e.g. Cursor `.mdc` rules), the generator writes into a build folder inside the checkout and the symlink points there, so the source stays DRY.
+- Michael's reason: Cursor went stale because the skills weren't updated or redeployed for about two months while he worked in the web interface, not because symlinks drift. The fix is freshness, not a different mechanism.
+- Freshness: workstation-devops adds a scheduled weekly job (launchd on the Mac) that pulls `main` and re-runs the generator, and a visible staleness warning if the checkout falls behind. He also wants the workstation playbook itself run more often for patching, given how fast CVEs are being found now.
+- Cloud and unattended loaders unchanged from the table: Claude Code cloud via the plugin or fetch-at-SHA, headless `claude -p` fetch at a pinned SHA, claude.ai zips only for skills without an Anthropic-made twin (default accepted).
+- New loader to add: **Chat Assistant (LibreChat at chat.specterrealm.com)** must get the skills too. Expected route: served through agentgateway (Q3 / NEXUS-1936 `load_skill`), since LibreChat reads tools rather than skill folders. To confirm in Q3.
+
+#### Q2 revised (Michael, 21 Nov 2026, 9:14 AM Mountain, with X3)
+
+**No symlinks after all.** Because skills are templates rendered from a local answer file (X1, LAB-1341), a symlink into the repo would point at unrendered templates. Instead, workstation-devops (Ansible) installs a **pinned version of the skills package**: it fetches the pinned artifact, renders it with the machine's answer file, runs the checks (lint, tool names) so a broken build never lands, and installs the output into each harness folder (Claude Code, Cursor, others). Updating means moving the pin and rerunning the playbook; the weekly scheduled run stays, now as "rerun the playbook at the current pin" rather than a git pull. Supersedes the symlink part of the 8:49 AM Q2 comment.
+
+### Q3. Connector serving (Michael, 21 Nov 2026, 8:54 AM Mountain)
+
+**Tiered (both always-listed and on-demand), but set per profile, not open to any agent at will.**
+
+- Each profile (Q1) names two lists: skills always listed for that consumer, and skills it may load on demand. An agent cannot load a skill outside its profile; some agents are deliberately locked to a narrow set to guide what they do. The gateway enforces the profile's allowlist, the same way LAB-1339 scopes tools per profile.
+- Agents may see a catalogue of other skills (names and one-line descriptions only), so they can say what would have helped.
+- **Friction from the agent's point of view:** every agent can file tickets and must file one when something blocks it, slows it, frustrates it or tires it out, or when a skill or tool it can see (but not use) would have made the job easier or faster. These go to PRJ-67 (friction, one ticket per cause, per the standing rule). Michael reviews each request against the agent's intended scope before granting it. Granting means changing the profile, through a reviewed PR.
+- Generated index with the `serve:` flag (always-listed / on-demand / local-only): kept as proposed; the per-profile lists are what actually decide exposure.
+- Open research (not decided): goal-oriented skills (state the outcome and constraints, let the model plan) may work better with current models than the step-by-step instructions most of the old skills use. Filed as a research task in PRJ-74; LAB-1326's rewrite should wait on it.
+
+### Q4. Iris references (Michael, 21 Nov 2026, 8:57 AM Mountain)
+
+**B, a capability map, with C (a script per action) only where a format must be exact** (e.g. the claim comment).
+
+- Skills name the action, not the tool. `references/iris-capabilities.md` maps each action to its tool name per surface (full Iris MCP, /mcp/daily, future Go) and notes gaps (e.g. criteria ticking: full only until LAB-1323).
+- CI fails if a skill or profile names a tool that exists on no surface, checked against a stored snapshot of each surface's tools/list; refreshing the snapshot is a small step after each tool change.
+- Routine selections are referred to by saved-search name (`references/iris-saved-searches.md`); the searches live in Iris. Rule: propose a saved search when the same ad hoc query is written twice (NEXUS-1929).
+- Go-rewrite column: left empty until those names exist.
+
+### Q5. Versioning, rollout, tests, review (Michael, 21 Nov 2026, 9:01 AM Mountain)
+
+**Accept** (commit SHA as version, tags for named releases; interactive follows main, unattended pinned; lint tier 1 with the migration, trigger and behaviour tests as later tickets; every change a PR, PR-reviewer agent checks, Michael merges), **with one direction added (backlog, not decided in detail):**
+
+- Skills become **templates** (Jinja-style placeholders such as the ticketing system, git host, gateway, cloud) rendered at build time from **one answer file per environment** (e.g. home: Iris, GitHub, agentgateway; work: Jira for UV and Adobe). A change of system is one edit to the answer file, not "change GitHub in 47 places". The Q4 capability map becomes part of that answer file.
+- Builds produce **versioned artifacts** (one package per environment and harness, named by version and commit). Consumers, especially unattended ones, pull an artifact at a pinned version instead of reading the repo at a SHA. Where artifacts live (GitHub Releases, as nexus does in NEXUS-1825, or a package registry) is open.
+- Desktop symlinks (Q2) still apply: the weekly job renders the home build locally and the symlinks point at it. *(Superseded by the Q2 revision at 9:14 AM: the installer renders the pinned package into each harness folder.)*
+
+Filed as LAB-1341 (backlog, research and design).
+
+### Q6. Where repo agent docs end (Michael, 21 Nov 2026, 9:04 AM Mountain)
+
+**A.** Each repo has one canonical AGENTS.md (facts true of that repo only: build and test commands, layout, local conventions, reviewers); CLAUDE.md is a short import of it plus Claude-only notes. Procedures used by two or more repos live in the skills repo; AGENTS.md links to skills by name and never copies their steps. The skills repo's own AGENTS.md carries no skill counts.
+
+### X1. Environment-specific content (Michael, 21 Nov 2026, 9:07 AM Mountain)
+
+**No environment-specific content in the skills repo at all, employer or home** (wider than proposed).
+
+- The repo holds only generic templates plus an example answer file (`answers.example.yaml` or similar). Anyone who clones it can fill in their own answers.
+- The real answer file lives on the user's own system, outside the repo. The first deploy creates it from the example and asks for values; later deploys check for new keys and ask only for those.
+- Each environment's packages are built locally from its own answer file: home (Iris, GitHub, agentgateway, specterrealm), UV and Adobe (Jira and their systems). Nothing environment-specific is ever committed or shipped from the repo.
+- Secrets: the answer file holds what each environment needs; recommendation (not decided) is that it holds references (Vault paths, 1Password items) rather than secret values where possible.
+- The ~9 employer-domain skills in ai-skills: their generic parts become templates; anything that can't be generic stays outside the repo with that environment's answer file. The lint blocks employer and home-specific terms (specterrealm, Iris hostnames, Adobe, UV names) from the source. This also covers LAB-1341.
+
+### X2. Account-skill duplicates (Michael, 21 Nov 2026, 9:10 AM Mountain)
+
+**The skills repo is the source for everything**, including the seven skills that are also claude.ai account skills (brain-dump, comms-write, decision-council, dev-team, grill-me, humanizer, lean-context). claude.ai gets the generated package from the build (Q2); nothing is edited in claude.ai directly.
+
+Added rule for repo-level skills: a repo may have its own skills (in that repo, not the skills repo) when they are genuinely about that repo, e.g. where its docs live, its support channels, its own tools. A repo-level skill is never a 1:1 copy of a shared skill. If it starts from one, it gets a distinct name and is rewritten around that repo's needs. Generic procedures stay in the skills repo and are referenced by name (Q6).
+
+### X3. Cursor on the Mac (Michael, 21 Nov 2026, 9:14 AM Mountain)
+
+**Accept the order, done as a phased takeover.** The installer first inventories what is already on the machine (symlinked or copied skills, Cursor rules, ai-skills leftovers) and reports every collision with a package skill. For each one it asks: take over with the package version, or keep the current one for now. It records what the package owns (a manifest) so reruns know which files are its own. The report shows how many legacy skills remain; ai-skills is archived only when that count reaches zero and Cursor and Claude Code are proven to load from the package.
+
+Michael's note on speed: a fast cutover (copy everything over and ship the installer) is possible today, but he doesn't want it: the old skills, especially the ticketing ones, are full of GitHub-specific terms and would carry the same problems over. He prefers to do it right and drop skills along the way.
+
+### X4. The `claude-skills` repo (Michael, 21 Nov 2026, 9:16 AM Mountain)
+
+`claude-skills` has already been archived for months. Nothing new to retire; the ai-skills scripts that still reference it are stale and go with ai-skills. The installer's legacy check (X3) also reports anything on a machine still pointing at claude-skills.
+
+### X5. The DEMO-only fence (Michael, 21 Nov 2026, 9:17 AM Mountain)
+
+Keep the coordinator's DEMO-only / nexus-sandbox fence until the headless runner (LAB-1327) passes its proof run on DEMO. Then widen one step at a time, by profile (Q1/Q3), starting with the skills repo and agent-ready LAB tickets; agents' friction tickets (Q3) inform what to grant next. Each widening is a reviewed change to the profile and the rules file.
+
+## What follows from the decisions
+
+These are pointers, not new decisions.
+
+- LAB-1340 (skill-writing guide) lands first; LAB-1326 is groomed after it, informed by LAB-1341 (templates, answer files, artifacts).
+- Where a decision touches another ticket: LAB-1339 (per-role gateway tool profiles), LAB-1323 (criteria ticking on the daily surface), NEXUS-1936 (serving skills from the Nexus MCP), NEXUS-1929 (saved searches), LAB-1327 (headless runner proof run).
+- The workstation-devops changes in Q2 and X3 (pinned package install, weekly rerun, legacy check) live in that repo, not here.
+
+---
+
+# Appendix: the proposal as it was put to Mike
+
+Everything below is the proposal text of 20 Nov 2026, unchanged except for its status line. It is kept for the options and reasoning. Its wording "nothing is decided" described that moment, not this page.
+
+Proposal status at the time: **nothing was decided.** Written for LAB-1325 on 20 Nov 2026 (evening, Mountain). Every recommendation below is a suggestion for Mike to accept, change or reject. No ticket should be filed or migration step taken from this page until he says so. LAB-1326 (migration) is not started.
 
 Inputs: the LAB-1324 inventory (`docs/inventory/skills-inventory.md`, draft PR #6), `docs/design/scheduled-coordinator.md`, and the tickets LAB-1288, NEXUS-1936, NEXUS-1929, LAB-1318 and LAB-1321. I have not read the 120 old skill bodies line by line (the inventory says the same); this page leans on the inventory's classification.
 
@@ -180,7 +303,7 @@ These were not in the ticket's six questions, but a choice above is hard to make
 | --- | --- |
 | 1 Layout | A: split by type; roles list rules and skills by name |
 | 2 Adapters | Source of truth plus generated per-harness output; plugin for Claude Code, generated rules for Cursor, zips for claude.ai, fetch-at-SHA for headless; CI rebuild; no symlink farm |
-| 3 Serving | Tiered: about 15 always-listed, the rest via `load_skill`; generated index with `serve:` flag |
+| 3 Serving | Tiered: about 15 always-listed, the rest via `load_skill`; generated index with `skills-index.json` `serve:` flag |
 | 4 Iris | B: capability map plus tool-name snapshot check; saved searches referenced by name |
 | 5 Versioning | SHA as version; follow `main` interactively, pinned SHA unattended; lint first, evals later |
 | 6 Agent docs | A: `AGENTS.md` canonical, `CLAUDE.md` imports it |
