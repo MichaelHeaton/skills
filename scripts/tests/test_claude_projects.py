@@ -1,0 +1,129 @@
+"""Tests for scripts/claude_projects.py (LAB-1364). Each known-bad case starts from the real profiles, breaks one
+thing, and must fail the lint with the matching message (LAB-1352: a check that cannot fail proves nothing).
+Run: python3 -m unittest scripts.tests.test_claude_projects -v
+"""
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import claude_projects as cp  # noqa: E402
+
+REAL = ROOT / "profiles" / "claude-projects"
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.dir = self.tmp / "p"
+        shutil.copytree(REAL, self.dir)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def edit(self, name, old, new):
+        p = self.dir / name
+        t = p.read_text(encoding="utf-8")
+        self.assertIn(old, t, "test setup: text to break not found")
+        p.write_text(t.replace(old, new, 1), encoding="utf-8")
+
+    def assertFails(self, needle):
+        probs = cp.lint(self.dir)
+        self.assertTrue(any(needle in p for p in probs), f"expected {needle!r} in {probs}")
+
+
+class RealFiles(Base):
+    def test_real_profiles_pass(self):
+        self.assertEqual(cp.lint(REAL), [])
+
+    def test_cli_exit_codes(self):
+        run = lambda d: subprocess.run([sys.executable, str(ROOT / "scripts/claude_projects.py"), "lint", "--dir", str(d)],
+                                       capture_output=True, text=True)
+        self.assertEqual(run(REAL).returncode, 0)
+        self.edit("skills.md", "colour: purple", "colour: ")
+        r = run(self.dir)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("FAIL", r.stdout)
+
+    def test_expected_projects_exist(self):
+        for slug in ["homelab-agent-ops", "skills", "homelab-infra", "agent-terrarium", "rvc", "flyers"]:
+            self.assertTrue((REAL / f"{slug}.md").exists(), slug)
+
+
+class KnownBad(Base):
+    def test_missing_required_field(self):
+        self.edit("skills.md", "environment: Terrarium-Agent\n", "")
+        self.assertFails("skills.md: missing field environment")
+
+    def test_empty_list(self):
+        self.edit("flyers.md", "iris_spaces:\n  - FLYERS\n", "iris_spaces:\n")
+        self.assertFails("flyers.md: missing or empty list iris_spaces")
+
+    def test_template_drops_lab_1352_rule(self):
+        self.edit("_template.md", "(LAB-1352)", "")
+        self.assertFails("missing rule: test-per-finding rule LAB-1352")
+        self.assertFails("skills.md: rendered instructions miss rule: test-per-finding rule LAB-1352")
+
+    def test_template_drops_patch_mode(self):
+        self.edit("_template.md", " in patch mode", "")
+        self.assertFails("App PR rule")
+
+    def test_template_drops_source_of_truth(self):
+        self.edit("_template.md", "The ticket is the one source of truth.", "Tickets are useful.")
+        self.assertFails("ticket is the one source of truth")
+
+    def test_template_drops_pr_review_post(self):
+        self.edit("_template.md", "PR Review Post", "review tool")
+        self.assertFails("PR Review Post reviewer rule")
+
+    def test_unknown_placeholder(self):
+        self.edit("_template.md", "Dates and times in Mountain.", "Dates in [[ project.timezone ]].")
+        self.assertFails("unknown placeholder [[ project.timezone ]]")
+
+    def test_duplicate_emoji_and_colour(self):
+        self.edit("flyers.md", "display_name: 🚴", "display_name: 🧰")
+        self.edit("flyers.md", "emoji: 🚴", "emoji: 🧰")
+        self.edit("flyers.md", "colour: red", "colour: purple")
+        self.assertFails("emoji 🧰 already used")
+        self.assertFails("colour purple already used")
+
+    def test_display_name_without_emoji(self):
+        self.edit("skills.md", "display_name: 🧰 Skills", "display_name: Skills")
+        self.assertFails("display_name must start with the emoji")
+
+    def test_colour_outside_palette(self):
+        self.edit("skills.md", "colour: purple", "colour: mauve")
+        self.assertFails("not one of")
+
+    def test_blocked_term(self):
+        self.edit("skills.md", "## Standing rules\n", "## Standing rules\n\n- Use the Plane board.\n")
+        self.assertFails("blocked term")
+
+    def test_homelab_project_without_homelab_infra_repo(self):
+        self.edit("skills.md", "  - MichaelHeaton/homelab-infra\n", "")
+        self.assertFails("repos must include MichaelHeaton/homelab-infra")
+
+    def test_own_setup_project_leaks_homelab_rules(self):
+        self.edit("rvc.md", "no homelab repos", "dispatch the Agent Author PR workflow")
+        self.assertFails("own-setup project mentions homelab term")
+
+    def test_approved_with_open_questions(self):
+        self.edit("flyers.md", "status: draft", "status: approved")
+        self.assertFails("approved but still has to-confirm values")
+
+
+class Render(Base):
+    def test_render_fills_and_leaves_no_placeholder(self):
+        meta, body = cp.parse((REAL / "skills.md").read_text(encoding="utf-8"))
+        out = cp.render_text(cp.template_text(REAL), meta, cp.sections(body), "https://tracker.example/tickets/")
+        self.assertNotIn("[[", out)
+        self.assertIn("https://tracker.example/tickets/<REF>", out)
+        self.assertIn("MichaelHeaton/skills is the target", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
