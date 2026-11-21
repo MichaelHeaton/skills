@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Lint and render Claude project profiles (LAB-1364). Standard library only.
+
+  claude_projects.py lint   [--dir profiles/claude-projects]
+  claude_projects.py render <slug> --ticket-url URL_BASE [--dir ...]
+
+lint exits 1 and prints one line per problem. render prints the instruction text to paste into the project.
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+DEFAULT_DIR = Path(__file__).resolve().parent.parent / "profiles" / "claude-projects"
+SCALARS = ["slug", "display_name", "emoji", "colour", "icon_status", "status", "template",
+           "example_ticket", "models_coordinator", "models_threads", "continue_on_reset", "environment"]
+LISTS = ["iris_projects", "iris_spaces", "repos", "connectors"]
+COLOURS = {"red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "grey"}
+ICON_STATUS = {"proposed", "approved"}
+STATUS = {"draft", "approved"}
+ENV_KEYS = {"tracker.ticket_url"}          # filled from the environment's answer file (LAB-1341)
+PROJECT_KEYS = {"project.example_ticket", "project.standing_rules"}
+# Rules every homelab-derived instruction text must carry: (name, regex on the rendered text)
+REQUIRED_RULES = [
+    ("App PR rule (Agent Author PR, patch mode)", r"Agent Author PR.*patch mode"),
+    ("never push a branch", r"Never push a branch"),
+    ("PR Review Post reviewer rule", r"PR Review Post"),
+    ("test-per-finding rule LAB-1352", r"LAB-1352"),
+    ("attached patch for workflow changes", r"gzip-attached patch"),
+    ("ticket is the one source of truth", r"The ticket is the one source of truth"),
+    ("ticket references are links", r"hand step is a link"),
+    ("no ! in double quotes (zsh)", r"containing ! inside double quotes"),
+]
+# Own-setup projects (template: own) must carry none of these.
+HOMELAB_TERMS = ["homelab-infra", "Agent Author PR", "Terrarium-Agent", "platform-bootstrap"]
+# Environment-specific or stale terms blocked from the repo (LAB-1325 X1, project rules).
+BANNED = [r"specterrealm", r"\bKong\b", r"336090301942", r"\bPlane\b", r"\bAdobe\b", r"\bUV Cyber\b", r"\bUVCYBER\b",
+          r"https?://\S*\.(?:specterrealm|mccleaton)\.", r"\brealm\b"]
+BANNED_EXEMPT = ("Kong (being replaced by agentgateway)",)  # naming a stale fact to flag is allowed
+
+
+def parse(text):
+    """Tiny front matter parser: `key: value` and `key:` followed by `  - item` lines. Returns (meta, body)."""
+    lines = text.split("\n")
+    if not lines or lines[0].strip() != "---":
+        raise ValueError("no front matter")
+    try:
+        end = lines.index("---", 1)
+    except ValueError:
+        raise ValueError("front matter not closed")
+    meta, key = {}, None
+    for raw in lines[1:end]:
+        if not raw.strip():
+            continue
+        m = re.match(r"^(\w+):\s*(.*)$", raw)
+        if m:
+            key = m.group(1)
+            val = m.group(2).strip()
+            meta[key] = [] if val == "" else val.strip("\"'")
+        elif re.match(r"^\s+-\s+", raw) and isinstance(meta.get(key), list):
+            meta[key].append(re.sub(r"^\s+-\s+", "", raw).strip())
+        else:
+            raise ValueError("cannot parse line: " + raw)
+    return meta, "\n".join(lines[end + 1:])
+
+
+def sections(body):
+    out, cur = {}, None
+    for line in body.split("\n"):
+        m = re.match(r"^##\s+(.*)$", line)
+        if m:
+            cur = m.group(1).strip()
+            out[cur] = []
+        elif cur is not None:
+            out[cur].append(line)
+    return {k: "\n".join(v).strip() for k, v in out.items()}
+
+
+def template_text(directory):
+    lines = (Path(directory) / "_template.md").read_text(encoding="utf-8").split("\n")
+    idx = [i for i, l in enumerate(lines) if l.strip() == "---"]
+    if len(idx) < 2:
+        raise ValueError("_template.md needs the instruction text between two --- lines")
+    return "\n".join(lines[idx[0] + 1:idx[-1]]).strip("\n")
+
+
+def render_text(tmpl, meta, secs, ticket_url=None):
+    subs = {"project.example_ticket": meta.get("example_ticket", ""),
+            "project.standing_rules": secs.get("Standing rules", "")}
+    if ticket_url is not None:
+        subs["tracker.ticket_url"] = ticket_url
+    return re.sub(r"\[\[\s*([\w.]+)\s*\]\]", lambda m: subs.get(m.group(1), m.group(0)), tmpl)
+
+
+def lint_banned(label, text, problems):
+    for pat in BANNED:
+        scrub = text
+        for ex in BANNED_EXEMPT:
+            scrub = scrub.replace(ex, "")
+        if re.search(pat, scrub, re.I if pat.islower() else 0):
+            problems.append(f"{label}: blocked term /{pat}/")
+
+
+def lint(directory):
+    d = Path(directory)
+    problems, seen_emoji, seen_colour = [], {}, {}
+    try:
+        tmpl = template_text(d)
+    except (OSError, ValueError) as e:
+        return [f"_template.md: {e}"]
+    # The template itself: every required rule present, only known placeholders, nothing banned.
+    for name, rx in REQUIRED_RULES:
+        if not re.search(rx, tmpl, re.S):
+            problems.append(f"_template.md: missing rule: {name}")
+    for k in set(re.findall(r"\[\[\s*([\w.]+)\s*\]\]", tmpl)) - ENV_KEYS - PROJECT_KEYS:
+        problems.append(f"_template.md: unknown placeholder [[ {k} ]]")
+    lint_banned("_template.md", tmpl, problems)
+    files = sorted(p for p in d.glob("*.md") if not p.name.startswith("_"))
+    if not files:
+        problems.append("no project files")
+    for f in files:
+        label = f.name
+        try:
+            meta, body = parse(f.read_text(encoding="utf-8"))
+        except ValueError as e:
+            problems.append(f"{label}: {e}")
+            continue
+        for k in SCALARS:
+            if not meta.get(k) or isinstance(meta.get(k), list):
+                problems.append(f"{label}: missing field {k}")
+        for k in LISTS:
+            if not isinstance(meta.get(k), list) or not meta[k]:
+                problems.append(f"{label}: missing or empty list {k}")
+        if meta.get("slug") and meta["slug"] != f.stem:
+            problems.append(f"{label}: slug {meta['slug']!r} does not match the file name")
+        if meta.get("colour") and meta["colour"] not in COLOURS:
+            problems.append(f"{label}: colour {meta['colour']!r} not one of {sorted(COLOURS)}")
+        if meta.get("icon_status") and meta["icon_status"] not in ICON_STATUS:
+            problems.append(f"{label}: icon_status must be proposed or approved")
+        if meta.get("status") and meta["status"] not in STATUS:
+            problems.append(f"{label}: status must be draft or approved")
+        emoji = meta.get("emoji", "")
+        if emoji and not meta.get("display_name", "").startswith(emoji):
+            problems.append(f"{label}: display_name must start with the emoji")
+        for val, seen, what in ((emoji, seen_emoji, "emoji"), (meta.get("colour"), seen_colour, "colour")):
+            if val:
+                if val in seen:
+                    problems.append(f"{label}: {what} {val} already used by {seen[val]}")
+                seen[val] = label
+        secs = sections(body)
+        if "What do you want to work on" not in secs or not secs["What do you want to work on"]:
+            problems.append(f"{label}: missing section 'What do you want to work on'")
+        # a project may only say to-confirm while it is a draft
+        flat = [v for k, v in meta.items() if isinstance(v, str)] + [i for v in meta.values() if isinstance(v, list) for i in v]
+        if meta.get("status") == "approved" and "to-confirm" in flat:
+            problems.append(f"{label}: approved but still has to-confirm values")
+        lint_banned(label, body + "\n" + "\n".join(flat), problems)
+        if meta.get("template") == "own":
+            instr = secs.get("Project instructions", "")
+            if not instr:
+                problems.append(f"{label}: template: own needs a 'Project instructions' section")
+            for t in HOMELAB_TERMS:
+                if t in instr or t in secs.get("What do you want to work on", ""):
+                    problems.append(f"{label}: own-setup project mentions homelab term {t!r}")
+            if "homelab-infra" in " ".join(meta.get("repos", [])):
+                problems.append(f"{label}: own-setup project lists a homelab repo")
+        elif meta.get("template") == "_template.md":
+            rendered = render_text(tmpl, meta, secs)
+            if "Standing rules" not in secs:
+                problems.append(f"{label}: missing section 'Standing rules'")
+            for name, rx in REQUIRED_RULES:
+                if not re.search(rx, rendered, re.S):
+                    problems.append(f"{label}: rendered instructions miss rule: {name}")
+            for k in set(re.findall(r"\[\[\s*([\w.]+)\s*\]\]", rendered)) - ENV_KEYS:
+                problems.append(f"{label}: unresolved placeholder [[ {k} ]]")
+            lint_banned(label + " (rendered)", rendered, problems)
+            if "homelab-infra" not in " ".join(meta.get("repos", [])):
+                problems.append(f"{label}: repos must include MichaelHeaton/homelab-infra (Agent Author PR lives there)")
+        elif meta.get("template"):
+            problems.append(f"{label}: template must be _template.md or own")
+    return problems
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("lint", "render"):
+        p = sub.add_parser(name)
+        p.add_argument("--dir", default=str(DEFAULT_DIR))
+        if name == "render":
+            p.add_argument("slug")
+            p.add_argument("--ticket-url", required=True, help="base such as https://tracker.example/tickets/")
+    a = ap.parse_args(argv)
+    if a.cmd == "lint":
+        probs = lint(a.dir)
+        for p in probs:
+            print("FAIL " + p)
+        if not probs:
+            print("OK: claude project profiles pass")
+        return 1 if probs else 0
+    probs = lint(a.dir)
+    if probs:
+        print("\n".join("FAIL " + p for p in probs), file=sys.stderr)
+        return 1
+    meta, body = parse((Path(a.dir) / f"{a.slug}.md").read_text(encoding="utf-8"))
+    secs = sections(body)
+    if meta["template"] == "own":
+        print(secs["Project instructions"])
+    else:
+        print(render_text(template_text(a.dir), meta, secs, a.ticket_url))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

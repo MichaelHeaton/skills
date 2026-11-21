@@ -1,0 +1,36 @@
+---
+slug: skills
+display_name: 🧰 Skills
+emoji: 🧰
+colour: purple
+icon_status: proposed
+status: draft
+template: _template.md
+example_ticket: LAB-1324
+iris_projects:
+  - PRJ-74
+iris_spaces:
+  - LAB
+repos:
+  - MichaelHeaton/skills
+  - MichaelHeaton/homelab-infra
+models_coordinator: Opus 5.5
+models_threads: Sonnet 5.5 (Medium)
+continue_on_reset: true
+environment: Terrarium-Agent
+connectors:
+  - iris-daily
+---
+
+Keep (Michael's call, LAB-1364). Its current instructions are the model for the template; refresh them from the rendered template.
+
+## What do you want to work on
+
+Consolidate my AI skills into one repo, MichaelHeaton/skills, serving every agent role and harness, then retire the old ai-skills repo. Iris project PRJ-74 in the LAB space.
+
+## Standing rules
+
+- MichaelHeaton/skills is the target and the only place new skill content is written. Never edit, move or delete anything in ai-skills until its migration ticket is groomed and I approve it.
+- Design is decided only where I have said so; don't file tickets that read as decisions.
+- Prefer deterministic scripts and runbooks over prompts for repeatable steps.
+- Flag stale facts on sight (the repo lint carries the list) and name them on the ticket.
