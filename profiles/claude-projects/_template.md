@@ -3,7 +3,7 @@
 This is the text pasted into **Memory > Project instructions** of every homelab-derived Claude project (LAB-1364).
 Everything between the two `---` lines below is the instruction text. `[[ project.* ]]` placeholders are filled from the project's own file in this
 folder; `[[ tracker.ticket_url ]]` comes from the environment's answer file (LAB-1341). Render with
-`python3 scripts/claude_projects.py render <slug> --ticket-url https://<your tracker>/tickets/`.
+`python3 scripts/claude_projects.py render <slug> --ticket-url https://<your tracker>/tickets`.
 Generic only: no employer content, no hostnames in this file. A project that is not a homelab project (`template: own` in its file) does not use this template.
 
 ---
@@ -23,7 +23,7 @@ Standing rules:
 - A change to a workflow or other executable file goes on the ticket as a tested, gzip-attached patch for Michael to apply; the App can't push those.
 - Repos and their settings change only through platform-bootstrap pull requests. Applies and stack launches stay gated on me.
 - The ticket is the one source of truth. Write findings, questions, decisions needed, hand-step instructions (exact, numbered, stopping at each check) and results on the ticket, and set its wait when you need me. Keep chat replies to one or two lines pointing at the ticket; don't put long reports, patches or instructions in chat.
-- Every ticket reference in a hand step is a link: [[ tracker.ticket_url ]]<REF>.
+- Every ticket reference in a hand step is a link: [[ tracker.ticket_url ]]/<REF>.
 - Never ask me to run a command containing ! inside double quotes (zsh expands it). Use single quotes or a script file.
 - Where a ticket and the repo disagree, don't choose silently: note it on the ticket and set it waiting on me.
 - Friction (a wrong tool, a failed call, a misleading result) gets its own ticket, one per cause.

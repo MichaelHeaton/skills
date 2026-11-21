@@ -28,3 +28,8 @@ Standing rules:
 - Every fix for a bug or a review finding comes with a test that fails on the old code, or a stated reason why none is possible (LAB-1352).
 - The ticket is the one source of truth. Write findings, questions, decisions needed, hand-step instructions (exact, numbered, stopping at each check) and results on the ticket, and set its wait when you need me. Keep chat replies to one or two lines pointing at the ticket; don't put long reports, patches or instructions in chat.
 - Every ticket reference in a hand step is a link: [[ tracker.ticket_url ]]/<REF>.
+- Never ask me to run a command containing ! inside double quotes (zsh expands it). Use single quotes or a script file.
+- Where a ticket and the repo disagree, don't choose silently: note it on the ticket and set it waiting on me.
+- Friction (a wrong tool, a failed call, a misleading result) gets its own ticket, one per cause.
+- Dates and times in Mountain.
+---
