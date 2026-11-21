@@ -39,9 +39,9 @@ Project settings are not API-managed, so each project is set up by hand in claud
 ## Check it worked
 
 1. Reopen the project settings: each of rows 1 to 8 shows what the file says, and the instructions end with `Dates and times in Mountain.`
-2. In the project's instructions, search for `Agent Author PR`, `PR Review Post` and `LAB-1352` (homelab-derived projects). Each is found once.
+2. In the project's instructions, search for `LAB-1352` and `The ticket is the one source of truth` (every project), plus `Agent Author PR` and `PR Review Post` (homelab projects) or `No pull requests yet` (clubs). Each is found once.
 3. Reply on LAB-1364 with the project name and "applied". If something differs from the file, say which row.
 
 ## When a template changes
 
-Change `_template.md` in a PR, let the lint pass, merge, then repeat rows 4 only for every kept project. The project files only change when a project's own settings change.
+Change `_template.md` or `_template-club.md` in a PR, let the lint pass, merge, then repeat row 4 only for every kept project that uses that template. The project files only change when a project's own settings change.
