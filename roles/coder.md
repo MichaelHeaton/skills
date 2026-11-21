@@ -33,7 +33,10 @@ in full. Then:
 6. Push the work to a scratch branch `claude/<slug>` with the default branch merged in, then dispatch the Agent
    Author PR job (rule 4) with the pull request description the repository asks for and the ticket reference in
    the title. The job opens the draft pull request and requests the owner's review. If the job cannot run, stop
-   and set the exact wait (rule 4); never open the pull request yourself.
+   and set the exact wait (rule 4); never open the pull request yourself. A dispatch call only says the request was
+   accepted: open the run and wait until it is `completed` with conclusion `success`. If it ends `cancelled` or
+   `failure`, re-dispatch the same inputs, one at a time, and check again; send a follow-up patch only after the
+   previous run succeeded (LAB-1365).
 7. Write one comment on the ticket: the pull request link, the commands you ran and their output, each criterion
    with met or not met and the evidence, and anything you could not do. Tick only the criteria you proved.
 8. If the ticket needs a decision or a step only a person can take, set a wait of kind `person` with the exact ask
