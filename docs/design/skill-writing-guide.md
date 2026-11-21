@@ -252,6 +252,26 @@ surface. Anthropic's guide says to use `ServerName:tool_name`. These agree if yo
 - **Names.** Lowercase, hyphens, descriptive, consistent; a gerund or action form [1].
 - **Time-sensitive facts** go in a dated "old patterns" section or are left out [1].
 
+## Skills adapted from an external source
+
+When a skill is adapted from something external (a public repo, a marketplace listing, a gist, a post), record where it
+came from **and which state was reviewed**, so a later review can diff against exactly what was seen and not whatever
+upstream has since become. A source URL alone hides the divergence: upstream restructures, and nothing shows it.
+(Origin: ai-skills PR 904, found in a review of `grill-me`, whose upstream had since split into a wrapper and a
+separate skill.)
+
+- Put the record in `skills/<name>/provenance.yaml`, not in `SKILL.md`: skills keep the Agent Skills frontmatter
+  (`name`, `description`) only. The file holds three required lines: `source` (https URL), `ref` (a tag, release or
+  commit that does not move, never `main` or `latest`) and `date` (ISO `YYYY-MM-DD`, the day it was reviewed).
+- Prose about what was kept and changed goes in `references/provenance.md` when the adaptation is substantial.
+- If the source has a license that requires credit, say so in that prose and keep the license text with the skill.
+- `scripts/lint_provenance.py` enforces the file (tests: `python3 -m unittest discover -s tests`). It fails on a
+  record missing `ref` or `date`, a moving `ref`, a bad date, or provenance keys in frontmatter.
+
+Differs from ai-skills PR 904, on purpose: there `adapted_ref` and `adapted_date` were optional extras in a
+frontmatter `metadata` map, so older skills stayed valid. This repo starts with no adapted skills and a
+`name`-and-`description`-only rule, so all three fields are required and live in the sidecar file.
+
 ## Testing the choice
 
 The recommendation should be checked with data on the first rewrites in LAB-1326, not argued. Protocol, kept small:
@@ -282,6 +302,7 @@ that. Until then, run them interactively on DEMO.
 - [ ] Reasons are given; capitalized MUST is confined to the Always / Never list.
 - [ ] Body is under 500 lines; references are one level deep.
 - [ ] Tested on each model it will run on, with the scenarios in the PR.
+- [ ] If adapted from an external source, `provenance.yaml` has `source`, `ref` and `date` and the lint passes.
 
 ## Open questions for Mike
 
