@@ -29,7 +29,8 @@ in full. Then:
 4. Fix the review comments one at a time, then the failing checks. Never skip, disable or quarantine a test to get
    green; never push an empty commit or close and reopen the pull request to start CI.
 5. Run the repository's tests and checks and keep the output.
-6. Push the scratch branch, dispatch the job again (rule 4), and reply on each review thread with what changed. Do not resolve a thread the reviewer opened; the
+6. Push the scratch branch, dispatch the job again (rule 4), and confirm the run reached `completed` with conclusion
+   `success`; if it ends `cancelled` or `failure`, re-dispatch the same inputs and check again (LAB-1365). Then reply on each review thread with what changed. Do not resolve a thread the reviewer opened; the
    reviewer does. Comment on GitHub only to answer a review, and end each comment with the footer the repository
    or session requires.
 7. Write one comment on the ticket: what you changed, the commands and output, and what remains. If a reviewer's
