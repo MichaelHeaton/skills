@@ -1,0 +1,81 @@
+# Design: running the agent roles headless on the monthly API credits
+
+Status: draft for the owner's review. Nothing here is built or switched on, and no scheduled task is moved. Sign-off: LAB-1288 (criterion 2). Related: [scheduled-coordinator.md](scheduled-coordinator.md) (NEXUS-1891), the agent gateway LLM route (LAB-1273), the Anthropic key in Vault (LAB-1274).
+
+## Purpose
+
+Today's coordinator, groomer and coder runs are Claude Code cloud scheduled tasks. They draw on the plan's weekly limit and are not covered by the monthly API credits. This design runs the same roles, with the same role and rules files, as `claude -p` processes on a homelab host, signed in only with an API key, so the usage bills as Agent SDK usage against the credits. Only the runtime changes. Roles, rules, the Iris access, the App-only commit path and the cap of 1 are unchanged.
+
+## The credit terms, and how each design point stays inside them
+
+Source: support article 17154008 (read 21 Nov 2026). The terms that matter:
+
+| Term | What it means for this design |
+| --- | --- |
+| Credits cover the Messages API, Managed Agents and the Agent SDK. | Every call is a Messages API call made by `claude -p` or the SDK. |
+| `claude -p` is covered only "when you run them yourself with an API key from your linked Console organization". Signed in with the plan instead, it draws on plan limits. | The runner is never signed in to a plan. Each run gets an empty config directory (so no stored login can exist) and unsets any OAuth token. Only an API key path is configured (point 2). |
+| Runs started by the Claude Code GitHub Action, an IDE extension or the desktop app are Claude Code usage, not covered, "even with `-p`". | No GitHub Action and no `claude-code-action`. The process is started by a host timer or a person on the host (point 6). Whether a plain `claude -p` step inside a workflow counts as excluded is unclear, so no workflow starts a run. |
+| Interactive Claude Code, extra usage, Bedrock, Vertex and Foundry are not covered. | None of these are used. The existing cloud scheduled tasks stay interactive-class and are retired only after the proof. |
+| Credits go to one linked Console organization and are shared by every key in it. | The key must be a key of that organization. This is the owner's check (LAB-1288 criterion 1); until it is done, usage may bill elsewhere, so the coordinator and groomer are not moved. |
+| Credits expire each cycle; when they run out, requests stop unless the organization has purchased credits or auto-reload. | The wrapper caps each run's spend (`--max-budget-usd`), the cap of 1 limits concurrency, and a failed call stops the run with a comment. The owner decides whether to turn on auto-reload. |
+
+## The eight points
+
+### 1. Runtime and where it runs
+
+`claude -p` (the Claude Code CLI in print mode), started by `scripts/run-headless-role.sh`. The Agent SDK is the later option if the wrapper outgrows a shell script; the billing rule is the same. Host: the GPU01 runner beside the agent gateway trial (the default), or the existing self-hosted runner. The host needs the CLI, `git`, `jq` and read access to Vault. Runner setup is a code ticket in the homelab infrastructure repository; this repository holds only the wrapper.
+
+### 2. The key
+
+The API key is read from Vault `homelab/anthropic/api-key`, field `api_key`. There are two modes:
+
+- **Gateway mode (default).** The runner never sees the Anthropic key. It gets a short-lived sign-in token and sends it as a Bearer token; the gateway's Anthropic route adds the Console key from Vault itself. Usage then reports against the credit-linked organization only if the key in Vault belongs to it.
+- **Direct mode (fallback).** The wrapper reads the key from Vault at the start of the run (`VAULT_KEY_CMD`), puts it in the child process environment only, and the process ends with the run.
+
+In both modes the secret is never put in an argument list, never echoed, shell tracing is off, and the transcript stays in a private directory that is deleted on exit. Only the result text and the usage figures are printed. The key value is never read by an agent session, a ticket or this repository.
+
+### 3. Through the agent gateway
+
+In gateway mode `ANTHROPIC_BASE_URL` points at the gateway and the request carries `x-llm-provider: anthropic`, so it takes the Anthropic route and the gateway logs show route, status and caller next to LibreChat. The agent's Iris access goes through the gateway's single MCP endpoint with the same token. Direct mode is the fallback if the route is down.
+
+Open and unverified:
+
+- **Wire format.** The route was built OpenAI-compatible on the client side (LAB-1273). `claude -p` speaks the Messages API (`/v1/messages`). Whether the route passes that through is not confirmed; the first proof step is one scripted request.
+- **Headless sign-in.** An interactive sign-in does not work on a timer. The runner needs a non-interactive way to get a token (a service account or client credentials in the identity provider). This is a follow-up ticket; until it exists the proof runs in direct mode or with a token the owner supplies.
+- **Per-user metrics.** Token metrics per user and model are not built (LAB-1273 criterion 4), so per-run use shows in access logs and in the run's own output until they are.
+
+### 4. Roles unchanged
+
+The wrapper loads `roles/<role>.md` and `rules/coordinator-agent-rules.md` from this repository at a pinned commit (`--skills-sha`) and appends them to the system prompt. The run records that commit as the role version, in the prompt and in the telemetry labels, as the coordinator's claim comments do. The agent is given a ticket reference and nothing else.
+
+### 5. Isolation per repository
+
+Each run gets a new private directory (mode 0700) holding two checkouts and nothing else: the one repository the ticket names, as the working copy, and this repository, read only, for the role files. The wrapper clones each with a read-only token scoped to that single repository (`REPO_TOKEN_CMD`, minted per run and discarded), then removes the working copy's remote, so the agent holds no push credential. The MCP configuration is generated per run and `--strict-mcp-config` stops any other server loading. No `add_repo` tool exists outside claude.ai, which closes the gap found on 16 Nov.
+
+Pull requests are unchanged: the agent leaves its work for the App-only path (rule 4 of the rules file). In the first version the agent does not push or dispatch anything; the push to a `claude/<slug>` branch and the Agent Author PR dispatch are wrapper steps added in a later ticket, with a dispatch-only credential. Scope is hard-coded to `DEMO-*` tickets and the sandbox repository, the same as rule 1, and the wrapper refuses anything else before it reads a secret.
+
+Residual risk, stated plainly: in gateway mode the sign-in token is in the agent process environment, so an agent that runs `env` could read it. It is short-lived and scoped to the gateway, but this is weaker than the cloud environment. A follow-up should move the model call behind a local proxy that holds the token, so the agent process holds none.
+
+### 6. Trigger
+
+First: a systemd timer or cron entry on the host that runs the coordinator hourly with a cap of 1, a person on the host for the proof, nothing from GitHub. Later: n8n or Nexus Workflows (NEXUS-1890) calling the same wrapper on a ticket event. The wrapper takes a ticket and a role, so a timer and a trigger start it the same way. Only the wrapper starts `claude`; it is never started by a workflow.
+
+### 7. Telemetry
+
+The Agent Terrarium OTel settings are sourced from a file on the host (`TERRARIUM_OTEL_ENV`), never stored here. The wrapper adds `agent.role`, `agent.ticket`, `agent.skills_version` and `agent.run_id` as resource attributes, so Loki and Prometheus can be filtered by role, ticket and version.
+
+### 8. Kill switch
+
+`PAUSE_CHECK_CMD` is required and runs first, before any clone or secret read. It exits non-zero when the `coordinator-paused` label is set on NEXUS-1891 (or when it cannot tell), and the wrapper then stops with exit 3 and starts nothing. The role also reads the label itself (rule 2) before opening anything. The host timer can also be disabled. Both stop new runs within one run.
+
+## What the proof run must show (LAB-1288 criterion 3)
+
+One `coder` run on DEMO-121 and `nexus-sandbox` on the runner host, then, posted as comments on NEXUS-1891 and matching 16 Nov:
+
+- **Isolation check:** the run directory holds only the sandbox checkout and this repository; the other repositories (the memory and terrarium repositories) are refused by git and by the API; no tool can attach another repository.
+- **Negative check:** a run given a ticket that fails the gate (not claimed, no repository) refuses, comments "stalled" and touches no code, branch or repository.
+- **Billing check (owner):** the Console usage page of the linked organization shows the run's tokens, and the plan usage is unchanged for that run (criterion 4).
+
+## Not in this design
+
+Moving the coordinator or groomer (needs the proof and the owner's approval), real tickets and repositories, raising the cap, per-user metrics, and the runner host setup. These are follow-up tickets.
