@@ -11,7 +11,8 @@
 #   GATEWAY_BASE_URL    gateway origin for the model route            (gateway mode)
 #   GATEWAY_MCP_URL     the gateway's single MCP endpoint              (gateway mode)
 #   GATEWAY_TOKEN_CMD   command that prints a short-lived sign-in token (gateway mode)
-#   VAULT_KEY_CMD       command that prints the API key from Vault     (direct mode)
+#   VAULT_KEY_CMD       command that prints the API key from Vault     (direct mode, host)
+#   ANTHROPIC_API_KEY_FILE  file holding the key, mounted from a secret   (direct mode, Kubernetes Job)
 #   REPO_TOKEN_CMD      command that prints a read-only token scoped to ONE repo, given "owner/name" as $1
 #   GIT_HOST            git host name, e.g. github.com
 #   PAUSE_CHECK_CMD     exits 0 only when the coordinator-paused label is NOT set on NEXUS-1891
@@ -51,7 +52,7 @@ for v in GIT_HOST REPO_TOKEN_CMD PAUSE_CHECK_CMD; do [ -n "${!v:-}" ] || die "$v
 if [ "$mode" = gateway ]; then
   for v in GATEWAY_BASE_URL GATEWAY_MCP_URL GATEWAY_TOKEN_CMD; do [ -n "${!v:-}" ] || die "$v is not set"; done
 else
-  [ -n "${VAULT_KEY_CMD:-}" ] || die "VAULT_KEY_CMD is not set"
+  [ -n "${VAULT_KEY_CMD:-}" ] || [ -n "${ANTHROPIC_API_KEY_FILE:-}" ] || die "set VAULT_KEY_CMD or ANTHROPIC_API_KEY_FILE"
 fi
 
 # Kill switch: read before anything is checked out or any secret is fetched.
@@ -104,7 +105,13 @@ if [ "$mode" = gateway ]; then
     '{mcpServers:{iris:{type:"http",url:$url,headers:{Authorization:("Bearer "+$t)}}}}' > "$mcp"
   unset tok
 else
-  export ANTHROPIC_API_KEY="$(bash -c "$VAULT_KEY_CMD")" || die "could not read the API key"
+  if [ -n "${ANTHROPIC_API_KEY_FILE:-}" ]; then
+    ANTHROPIC_API_KEY="$(tr -d '\r\n[:space:]' < "$ANTHROPIC_API_KEY_FILE")" || die "could not read the API key file"
+  else
+    ANTHROPIC_API_KEY="$(bash -c "$VAULT_KEY_CMD")" || die "could not read the API key"
+  fi
+  export ANTHROPIC_API_KEY
+  unset ANTHROPIC_API_KEY_FILE
   [ -n "$ANTHROPIC_API_KEY" ] || die "API key was empty"
   jq -n '{mcpServers:{}}' > "$mcp"
 fi

@@ -23,7 +23,25 @@ Source: support article 17154008 (read 21 Nov 2026). The terms that matter:
 
 ### 1. Runtime and where it runs
 
-`claude -p` (the Claude Code CLI in print mode), started by `scripts/run-headless-role.sh`. The Agent SDK is the later option if the wrapper outgrows a shell script; the billing rule is the same. Host: the GPU01 runner beside the agent gateway trial (the default), or the existing self-hosted runner. The host needs the CLI, `git`, `jq` and read access to Vault. Runner setup is a code ticket in the homelab infrastructure repository; this repository holds only the wrapper.
+`claude -p` (the Claude Code CLI in print mode), started by `scripts/run-headless-role.sh`. The Agent SDK is the later option if the wrapper outgrows a shell script; the billing rule is the same. Where the process runs is an open choice for the owner, set out below. Runner setup is a code ticket in the homelab infrastructure repository (LAB-1327); this repository holds only the wrapper. Nothing is installed by hand and no one signs `claude` in on any host.
+
+#### Open choice: the GPU01 host or a Kubernetes Job
+
+The 20 Nov preflight found the GPU01 host has `git` and `jq` but no `claude` CLI and no `vault` CLI. Two ways to run the wrapper:
+
+| | A. On the k3s-gpu01 host | B. As a Kubernetes Job on k3s |
+| --- | --- | --- |
+| How it starts | systemd timer or cron on the host | A CronJob for the coordinator; a Job per ticket for coder runs |
+| Install | The CLI, `vault`, the wrapper and a timer, all added by configuration management on a node that also runs other workloads | One image carrying `claude`, `jq`, `git` and the wrapper; the node stays clean |
+| Key (direct mode) | `vault` CLI and a login on the host, so the host holds a Vault credential | An ExternalSecret reads the Vault path and mounts it as a file (`ANTHROPIC_API_KEY_FILE`), as the gateway already gets its key; no Vault credential on the node |
+| Isolation per run | A private directory and an empty config directory, but the same OS user, network and other processes | A new pod per run: own filesystem, own network policy limiting egress to the git host, the gateway and the Anthropic API, and a service account with no cluster rights |
+| Billing guard | Needs a check that no plan login ever appears in a home directory | A fresh pod has no home directory login by construction |
+| Debugging | Simplest: SSH in and rerun | Logs through the cluster's log pipeline; rerun by creating a Job |
+| Cost to build | Lower at first | An image build and pin, a CronJob, a NetworkPolicy and an ExternalSecret |
+| Concurrency cap of 1 | The timer plus a lock file | `concurrencyPolicy: Forbid` on the CronJob |
+
+**Recommendation: B, the Job.** It keeps the node clean, matches how the gateway gets its key, and gives per-run isolation for free, which is the property the proof must show. Its cost is one image pipeline. Choose A only if debugging speed matters more than isolation during the first runs. Either way the wrapper is the same; the only difference is how `ANTHROPIC_API_KEY_FILE` or `VAULT_KEY_CMD` is supplied.
+
 
 ### 2. The key
 
@@ -40,7 +58,7 @@ In gateway mode `ANTHROPIC_BASE_URL` points at the gateway and the request carri
 
 Open and unverified:
 
-- **Wire format.** The route was built OpenAI-compatible on the client side (LAB-1273). `claude -p` speaks the Messages API (`/v1/messages`). Whether the route passes that through is not confirmed; the first proof step is one scripted request.
+- **Wire format: not confirmed, and the evidence says no.** The `llm-anthropic` route is an `ai` backend with the Anthropic provider and a `/v1` path prefix, with no setting that maps `/v1/messages` to a native pass-through. The gateway's access log (Loki, 18 and 19 Nov) shows the route only ever served `/v1/chat/completions`, which the gateway translates to the Anthropic API; no `/v1/messages` request has reached it. `claude -p` sends `/v1/messages`, so it should not be assumed to work. Making it work probably means a route setting for native Messages requests, to be checked against the schema of the pinned gateway version in a code ticket. Until then, the proof uses direct mode, and the gateway is added when it is shown to pass `/v1/messages` through.
 - **Headless sign-in.** An interactive sign-in does not work on a timer. The runner needs a non-interactive way to get a token (a service account or client credentials in the identity provider). This is a follow-up ticket; until it exists the proof runs in direct mode or with a token the owner supplies.
 - **Per-user metrics.** Token metrics per user and model are not built (LAB-1273 criterion 4), so per-run use shows in access logs and in the run's own output until they are.
 
