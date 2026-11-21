@@ -1,30 +1,32 @@
 # Templated skills: answer files, rendered packages and artifacts (LAB-1341)
 
-Status: proposal for review. Nothing here is decided until Mike says so; the options and recommendations below are
-mine. Written 21 Nov 2026 (Mountain). It builds on the decisions recorded on LAB-1325 (Q1 profiles, Q2 revised
-to pinned packages, Q4 capability map, Q5 versioning, X1 no environment-specific content, X3 phased takeover) and
-on the [skill-writing guide](skill-writing-guide.md) (LAB-1340), which says skills name actions, not tools.
+Status: **decided** by Mike on 21 Nov 2026 (Mountain), recorded on LAB-1341; section 9 lists each decision. It builds
+on the decisions recorded on LAB-1325 (Q1 profiles, Q2 revised to pinned packages, Q4 capability map, Q5 versioning,
+X1 no environment-specific content, X3 phased takeover) and on the [skill-writing guide](skill-writing-guide.md)
+(LAB-1340), which says skills name actions, not tools.
 
 ## Summary
 
-- **Recommendation: skills stay generic templates; a small render script fills a closed set of placeholders from one
-  answer file per environment; the repo publishes one unrendered, versioned template package; every environment
-  renders it locally.** Changing a system (tracker, git host, gateway) is one edit to that environment's answer
-  file, followed by a re-render.
-- **One part of the ticket's idea does not survive X1, and I followed X1.** The ticket (idea 3) has CI render each
-  environment and publish the rendered packages. X1 says the real answer files never live in the repo, so the public
-  repo's CI cannot render the home or work environments. CI can only render with the example answer file, to test
-  the templates. The published artifact is therefore the template package, and rendering happens where the answer
-  file lives. If Mike would rather have rendered packages, they need a private build place (option C below).
-- **Engine: Jinja2 with a deliberately small subset, plus our own 150-line render script**, not Copier. Reason below.
+- **Skills stay generic templates. A small render script fills a closed set of placeholders from one answer file per
+  environment. The repo publishes one unrendered, versioned template package, and every environment renders it
+  locally.** Changing a system (tracker, git host, gateway) is one edit to that environment's answer file, followed by
+  a re-render.
+- **X1 shapes the build.** Real answer files never live in the repo, so the public repo's CI cannot render the home or
+  work environments. CI renders only with the example answer file, to test the templates. The published artifact is the
+  template package and rendering happens where the answer file lives. No rendered package is ever published, so no
+  private build place is needed.
+- **Engine: Jinja2 in its own sandboxed environment with strict handling of missing values, driven by our own render
+  script** (not Copier, and not a hand-written restricted parser). Delimiters are `[[ ]]` and `[% %]`.
 - Artifacts live as **GitHub Releases** with a checksum file, the pattern NEXUS-1825 already runs for nexus.
+- **Unattended runs render at start** from a mounted answer file; they do not pull a pre-rendered package.
+- The build is filed as eight tickets, listed in section 8.
 - Verification limits are stated in [What I could not verify](#what-i-could-not-verify).
 
 ## Requirements already decided
 
 | Source | Requirement |
 | --- | --- |
-| X1 | No environment-specific content in the repo, home or employer. Generic templates plus `answers.example.yaml` only. The real answer file lives on the user's own system. The first deploy creates it from the example and asks for values; later deploys ask only for new keys. Prefer secret references to secret values. The lint blocks environment-specific terms in the source. |
+| X1 | No environment-specific content in the repo, home or employer. Generic templates plus `answers/example.yaml` only. The real answer file lives on the user's own system. The first deploy creates it from the example and asks for values; later deploys ask only for new keys. Prefer secret references to secret values. The lint blocks environment-specific terms in the source. |
 | Q2 (revised 9:14 AM) | No symlinks. workstation-devops installs a pinned version of the package, renders it with the machine's answer file, runs the checks so a broken build never lands, and installs the output into each harness folder. A weekly run re-runs the playbook at the current pin. |
 | X3 | The installer first inventories what is on the machine, reports collisions, asks per collision, and records a manifest of what the package owns. |
 | Q4 | Skills name actions. A capability map resolves them per surface; the map becomes part of the answer file. CI checks tool names against a stored snapshot of each surface's tool list. |
@@ -46,11 +48,12 @@ Three kinds of value, kept separate so each has a different failure mode.
 
 Rules for the file:
 
-- The repo holds `answers.schema.yaml` (every key, type, description, default, whether required, and the schema
-  version in which it first appeared) and `answers.example.yaml` (fictional values that pass the schema). Both are
+- The repo holds `answers/schema.yaml` (every key, type, description, default, whether required, and the schema
+  version in which it first appeared) and `answers/example.yaml` (fictional values that pass the schema). Both are
   generic.
-- The real file lives outside the repo, at a path the installer chooses per user (for example under the user's
-  config directory; exact path is a build detail, to decide in the installer ticket). Permissions 0600. A work machine
+- The real file lives outside the repo. On a desktop the default path is `~/.config/skills/environments/<name>.yaml`;
+  in the cluster it is a file in homelab-infra turned into a ConfigMap and mounted into the runner (no secret values,
+  references only). Permissions 0600. A work machine
   and a home machine each have their own, and nothing in the repo knows what is in them.
 - The render step never reads a secret. Where a skill needs a credential, the answer file carries the reference and
   the consumer resolves it at run time through its own secret store. This keeps rendered packages safe to copy
@@ -61,7 +64,7 @@ Rules for the file:
 
 Three options.
 
-**Option A, Copier.** Copier already does answer files, first-run prompts and an update flow. From its docs: it
+**Option A, Copier (not chosen).** Copier already does answer files, first-run prompts and an update flow. From its docs: it
 records the template source, the template commit and the answers in `.copier-answers.yml`; `copier update` pre-fills
 the questions from the previous answers; and it picks the template version from git tags compared by PEP 440. It fits
 the "ask only for what is new" requirement well. It fits less well here because: its answers file is written into the
@@ -70,29 +73,29 @@ config that must stay outside any repo; its update model is a three-way merge in
 re-render of a package that must be fully owned by the installer (X3 manifest); and tags that are not PEP 440 are
 ignored, which constrains our release names. It could still render the files.
 
-**Option B, Jinja2 with a restricted subset and our own render script (recommended).** Jinja2 is small and widely
-known, and fails loudly on a missing value when configured with `StrictUndefined`. The render script (target: about
-150 lines of Python, standard library plus Jinja2) does five things: validate the answer file against the schema,
-render each template, write the output tree plus a manifest, run the lint and tool-name checks on the output, and
-report the "what's new" diff (section 3). We own the first-run prompt, which is a loop over schema keys that have no
-default. Restricted subset, enforced by lint:
+**Option B, Jinja2 run in its own sandboxed environment, driven by our own render script (decided).** Jinja2 is small
+and widely known, and fails loudly on a missing value when configured with `StrictUndefined`. It runs in Jinja2's
+sandboxed environment, so a template cannot reach into Python. The render script does five things: validate the answer
+file against the schema, render each template, write the output tree plus a manifest, run the lint and tool-name checks
+on the output, and report the "what's new" diff (section 3). We own the first-run prompt, which is a loop over schema
+keys that have no default. The simple shape is held by lint, not by a hand-written parser:
 
-- Allowed: `[[ value ]]` substitution of a schema key, and `[% if tracker.kind == "..." %] ... [% endif %]`
-  blocks for system-specific sections.
-- Not allowed: loops, macros, includes, filters beyond a short list, arithmetic, or keys not in the schema.
-- Use non-default delimiters (`[[ ]]` and `[% %]`) because skills legitimately contain `{{ }}` (CI expressions,
-  template snippets) and the standard delimiters would collide. Choice of delimiters is cosmetic and open.
+- Use `[[ value ]]` substitution of a schema key, and `[% if tracker.kind == "..." %] ... [% endif %]` blocks for
+  system-specific sections.
+- Lint fails loops, macros, includes, arithmetic and keys not in the schema.
+- Delimiters are `[[ ]]` and `[% %]`, because skills legitimately contain `{{ }}` (CI expressions, template snippets)
+  and the standard delimiters would collide. A stray `[[` or `[%` that is not a valid placeholder fails the lint.
 
-**Option C, plain placeholder substitution with no conditionals.** Simplest and the easiest to read. It forces one
-system-specific sentence per slot, so a skill that must say something quite different for two trackers needs two
-files. Good for most skills; too rigid for the few that differ in structure.
+**Option C, plain placeholder substitution with no conditionals.** Not chosen. It forces one system-specific sentence per
+slot, so a skill that must say something quite different for two trackers needs two files.
 
-Recommendation: B, with the lint turning it into C-plus-if for everything. **How much templating before skills get
-hard to read** is the ticket's open question. My proposal, not measured: a source skill must still read as sensible
-prose when unrendered (placeholders named in words such as `[[ticket_claim_action]]`, not codes); at most about five
-distinct keys per skill; no nesting deeper than one `if`; and a `render --diff <environment>` command so a reviewer
-sees the rendered text of any changed skill. These thresholds should be checked on the first rewritten skills in
-LAB-1326 and moved if they are wrong.
+Decided limits, enforced by lint: a source skill must still read as sensible prose when unrendered (placeholders named
+in words such as `[[ticket_claim_action]]`, not codes); at most about five distinct answer keys per skill; no
+conditional nested deeper than one `if`; bigger per-system differences go in small per-system partials chosen by one
+key (for example `ticketing/iris` and `ticketing/jira`). The lint reports key count and depth for every skill, so the
+trend is visible: many skills at the limit is a reason to revisit the limits, not to work around them. A
+`render --diff <environment>` command shows a reviewer the rendered text of any changed skill. The first rewritten
+skills in LAB-1326 test these limits.
 
 Interaction with the writing guide: goal-first skills (LAB-1340) need fewer placeholders, because they name outcomes.
 Exact steps that move into scripts take their system-specific bits from the answer file at render time, or read them
@@ -104,7 +107,7 @@ The installer (workstation-devops, and the headless runner for unattended use) d
 
 1. Fetch the pinned template package, check its checksum file, unpack it.
 2. Look for the environment's answer file.
-   - **Not found:** copy `answers.example.yaml` as a starting point, then prompt for each required key and each key
+   - **Not found:** copy `answers/example.yaml` as a starting point, then prompt for each required key and each key
      with no default, one at a time, showing the description and the example value. Validate as you go. Write the
      file with 0600. In an unattended run there is no prompt: fail and list the missing keys.
    - **Found:** go to step 3.
@@ -129,7 +132,7 @@ and the failure message says exactly which.
 CI cannot hold the real answer files. It can:
 
 - lint the templates and the schema (allowed subset, no environment-specific terms, no stale facts);
-- render the templates with `answers.example.yaml` and with one or two small test answer files that exercise every
+- render the templates with `answers/example.yaml` and with one or two small test answer files that exercise every
   `if` branch, and check the output (no unresolved placeholders, links resolve, Agent Skills frontmatter valid);
 - build the **template package**: templates, schema, example, render script, lint, tool-name snapshots for public
   surfaces, and a `VERSION` file;
@@ -141,29 +144,28 @@ sensitive.
 
 ### Where artifacts live
 
-**Option A, GitHub Releases (recommended).** Tag `vX.Y.Z` or `vX.Y.Z-rc.N`, one release per tag, assets plus a
+**Option A, GitHub Releases (decided).** Tag `vX.Y.Z` or `vX.Y.Z-rc.N`, one release per tag, assets plus a
 `SHA256SUMS` file, never overwritten, channels `latest`, `previous` and `rc`, a retention script that keeps latest,
 previous and the newest rc and leaves tags. This is what NEXUS-1825 built and tested for the nexus repo (including
 its refuse-overwrite check, which at the time of writing was still waiting on a manual re-run). The template package
 is generic and public-safe by X1, so a public release is fine. Consumers pin a tag, verify the checksums, then
-render. Optional addition: build-provenance attestations on the release assets, verified by the consumer with the
+render. Optional addition, not ticketed: build-provenance attestations on the release assets, verified by the consumer with the
 GitHub CLI. From GitHub's docs, these are available on public repos on all plans and reach SLSA level 2 on
 GitHub-hosted runners; they do not prove an artifact is safe. I would add them after the basic release works.
 
-**Option B, an OCI registry** (artifacts pushed and pulled with a tool such as ORAS). A good fit if there is a
-registry already and if rendered packages are to be stored, because registries have access control. Costs a registry
-to run and a client on every consumer. I could not read ORAS's docs from this environment (see below), so I make no
-claim about its details.
+**Option B, an OCI registry** (not chosen). A good fit if rendered packages were stored, because registries have access
+control. It costs a registry to run and a client on every consumer, and it is not needed when only the generic template
+package is published. I could not read ORAS's docs from this environment (see below), so I make no claim about its
+details.
 
-**Option C, a private build place that renders and stores per-environment packages.** The only way to get "pull a
-rendered package at a pinned version" (the ticket's idea 4) for an unattended run that has no answer file of its own.
-It needs somewhere private for the answer file and the output (for example a private repo or a registry), and it must
-never publish into the public repo. It adds a moving part. Only worth it if unattended runs cannot hold the answer
-file and render themselves.
+**Option C, a private build place that stores rendered packages** (dropped). It was only needed for an unattended run
+with no answer file of its own. Since unattended runs mount the answer file and render at start, and no rendered or
+environment-specific package is ever published, there is nothing to store.
 
-Recommendation: A for the template package. For unattended runs, mount the environment's answer file into the runner
-(as a config mount or from the secret store, a decision for LAB-1327) and render at start; add C only if that proves
-awkward. Desktops render locally under the weekly playbook run (Q2).
+Decided: Releases (option A) for the template package. Every consumer, desktop or runner, downloads a pinned version,
+verifies the checksums and renders locally. Desktops render under the weekly playbook run (Q2). The runner mounts the
+environment's answer file and renders at start (section 3). Optional build-provenance attestations were not made a
+ticket; they remain an undecided extra for after the basic release works.
 
 ### Naming and reproducibility
 
@@ -295,38 +297,43 @@ What the example shows, and what it does not:
 | Rendered output differs between machines | Pinned template version plus answers hash recorded in the manifest; Python and Jinja2 versions pinned in the package |
 | Two environments need very different procedures | Split into two skills, or move the difference into a script; do not add logic to templates |
 
-## 8. Proposed code tickets (not filed)
+## 8. Code tickets filed
 
-Listed so Mike can accept the shape. None is filed, because nothing is decided.
+Filed on 21 Nov 2026 in PRJ-74, origin LAB-1341, in build order. Each has criteria with verify steps and a test that
+fails first (LAB-1352).
 
-1. Answer schema and example file, with the key list for the first set of systems.
-2. Render script with the restricted Jinja2 subset, strict mode, manifest and tests.
-3. Template lint: allowed subset, key budget, environment-specific terms, stale facts.
-4. Release workflow for the template package (reuse the NEXUS-1825 pattern) and retention.
-5. Installer first-run prompt and the "what's new" check, in workstation-devops.
-6. Headless runner: answer-file mount and render at start (with LAB-1327).
-7. Tool-name check against per-environment snapshots held outside the repo.
-8. Optional: build-provenance attestations on releases.
+| Build step | Ticket | Repo | Blocked by |
+| --- | --- | --- | --- |
+| 1. Answer schema and `example.yaml` | LAB-1356 | skills | none |
+| 2. Render script (sandboxed Jinja2, manifest, answers hash) | LAB-1357 | skills | LAB-1356 |
+| 3. Template lint (key count and depth report, delimiter check, blocked terms) | LAB-1358 | skills | LAB-1357 |
+| 4. Release workflow and retention for the template package | LAB-1359 | skills | LAB-1357, LAB-1358 |
+| 5. First-run prompt and "what's new" check | LAB-1360 | skills | LAB-1356 |
+| 6. workstation-devops installs the pinned package | LAB-1361 | homelab-infra | LAB-1359, LAB-1360, LAB-1362 |
+| 7. Tool-name check against per-environment snapshots | LAB-1362 | skills | LAB-1357 |
+| 8. Headless runner renders at start | LAB-1363 | homelab-infra | LAB-1327, LAB-1359, LAB-1360, LAB-1362 |
 
-## 9. Open questions for Mike
+No existing PRJ-74 ticket overlaps these. LAB-1363 extends LAB-1327 (runner build) and relates to LAB-1329, both in
+PRJ-72; neither covers a rendered skill set, so LAB-1363 builds on the runner image once LAB-1327's dry-run proof
+passes. The optional attestations item was not filed because it is undecided.
 
-1. **Engine.** Jinja2 with the restricted subset and our own render script (recommended), Copier, or plain
-   substitution only?
-2. **Artifacts.** GitHub Releases for the template package, with local rendering (recommended)? Or do you want a
-   private build place that stores rendered packages (option C)?
-3. **Unattended runs.** Should a headless run render itself from a mounted answer file, or pull a pre-rendered
-   package?
-4. **Where the answer file lives** by default on a desktop and in the cluster (installer detail, but it affects
-   LAB-1327).
-5. **Template budget.** Are the five keys per skill, one `if` deep, and readable-unrendered the right limits?
-6. **Delimiters.** `[[ ]]` and `[% %]`, or something else?
+## 9. Decisions (Mike, 21 Nov 2026)
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Engine | Jinja2 in a sandboxed environment with strict undefined, run by our own render script. Not Copier, not plain substitution, not a hand-written parser. |
+| 2 | Artifacts | GitHub Releases for the generic template package; every consumer renders locally from its own answer file. No rendered package is published, and no private build place. |
+| 3 | Unattended runs | The headless runner renders at start from a mounted answer file. It does not pull a pre-rendered package. |
+| 4 | Where the answer file lives | Desktop: `~/.config/skills/environments/<name>.yaml`. Cluster: a ConfigMap built from a file in homelab-infra, secret references resolved by ESO. The repo ships `answers/example.yaml` only. |
+| 5 | Template budget | About five keys per skill, one `if` deep, readable unrendered, per-system partials for bigger differences. The lint reports key count and depth. |
+| 6 | Delimiters | `[[ ]]` and `[% %]`, with a lint check for stray delimiters. |
 
 ## What I could not verify
 
 - Copier's documentation pages were not fetched (the host is blocked from this environment). The Copier facts above
   come from search-result summaries of its docs and should be checked before relying on them.
-- Jinja2's documentation was not fetched. The statements about strict undefined handling and delimiters come from my
-  own knowledge of the library, not from a source read for this document.
+- Jinja2's documentation was not fetched. The statements about the sandbox, strict undefined handling and delimiters come
+  from my own knowledge of the library, not from a source read for this document.
 - ORAS and GitHub's attestation docs pages were not fetched; the attestation statements come from a search summary.
 - Nothing here was built or run. The render example is hand-written, not produced by a script.
 - The nexus release workflow's refuse-overwrite behaviour has not been evidenced by a run yet (NEXUS-1825), so the
