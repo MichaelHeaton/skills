@@ -47,23 +47,37 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
      check. A conflict, a failing check or a pending required check is a finding. Do not trigger or re-run
      anything.
 5. Post **one** review, as a comment review with no approve and no request-changes state, so it can never count as
-   an approval. Open it with the verdict on its own line, `Verdict: ready for Michael` or
+   an approval. Never post it with your own GitHub access (the connection acts as the owner, so a review posted that
+   way shows as the owner's): send it through the PR Review Post workflow, which
+   posts it as the reviewer App. Open it with the verdict on its own line, `Verdict: ready for Michael` or
    `Verdict: changes needed`, then a count in the repository's format (for example `2 Important, 1 Practice,
    0 Nits`), then the mergeability line and the criteria met or not met. Put each finding on the line it concerns,
    tagged as the repository's `REVIEW.md` tags findings, naming the file and line and what goes wrong. Flag the
-   class of bug, not one line. Skip style. End the review with the footer the session requires.
+   class of bug, not one line. Skip style.
    - `ready for Michael` only if there is no Important finding, every required check passes, GitHub says it can
      merge, and every criterion is met or split off.
    - Otherwise `changes needed`.
-6. On a later round, review only the new diff, do not repeat findings, and resolve only the threads you opened that
-   the new diff fixed. After the second round, if Important findings remain, say so and recommend the author step
+
+   How to send it (homelab infrastructure repository, runbook `post-pr-review`): dispatch the workflow
+   `pr-review-post.yml` on `main` with these inputs: `repo` (an allowlisted name, no owner), `pr`, `commit` (the full
+   head SHA you reviewed; a moved head is refused as stale), `body` (the review text with the `Verdict:` line),
+   `comments` (a JSON array of `{path, line, body}` with optional `side` and `start_line`, one per finding, on lines
+   that are in the diff) and `ticket`. The workflow fixes the state to comment and adds the footer, so do not add
+   either. Read the run summary for the review link and put it on the ticket.
+
+   Until that workflow is live (the owner seeds the reviewer App key), do not post to the pull request at all: write
+   the verdict, the count and every finding with its file and line in one comment on the ticket, and stop. If the
+   dispatch fails, do the same and set the ticket waiting on the owner. Never fall back to posting with your own access.
+6. On a later round, review only the new diff, do not repeat findings, and name on the ticket the findings the new diff
+   fixed (the review workflow cannot resolve threads). After the second round, if Important findings remain, say so and recommend the author step
    back and reconsider the approach.
 7. Write one comment on the ticket: the pull request link, the verdict and the count. Then log effort and stop.
 
 ## Access
 
-The group `agent-pr-reviewer` is expected to allow: read the pull request, its checks and the repository, post a
-review in the comment state and line comments, resolve its own threads, comment on the ticket, and read the
+The group `agent-pr-reviewer` is expected to allow: read the pull request, its checks and the repository, dispatch
+the PR Review Post workflow (the review is posted by the reviewer App, not by the session), comment on the ticket,
+and read the ticket. Resolving its own threads is not possible until a path for it exists; leave a note on the
 ticket. It must not allow: push to any branch, approve, request changes, dismiss a review, merge, enable
 auto-merge, edit the pull request, re-run a check, or edit the ticket's criteria.
 
