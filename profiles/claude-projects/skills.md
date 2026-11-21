@@ -3,30 +3,33 @@ slug: skills
 display_name: 🧰 Skills
 emoji: 🧰
 colour: purple
-icon_status: proposed
+icon_status: approved
 status: draft
 template: _template.md
 example_ticket: LAB-1324
 iris_projects:
   - PRJ-74
+  - PRJ-67
 iris_spaces:
   - LAB
 repos:
   - MichaelHeaton/skills
+  - MichaelHeaton/ai-skills
   - MichaelHeaton/homelab-infra
 models_coordinator: Opus 5.5
 models_threads: Sonnet 5.5 (Medium)
 continue_on_reset: true
-environment: Terrarium-Agent
+environment: Home
+telemetry_label: project=skills
 connectors:
   - iris-daily
 ---
 
-Keep (Michael's call, LAB-1364). Its current instructions are the model for the template; refresh them from the rendered template.
+Keep (Michael, LAB-1364). ai-skills stays listed until it is archived (LAB-1326). Iris projects and spaces are proposed on LAB-1364 for one-line approval.
 
 ## What do you want to work on
 
-Consolidate my AI skills into one repo, MichaelHeaton/skills, serving every agent role and harness, then retire the old ai-skills repo. Iris project PRJ-74 in the LAB space.
+Consolidate my AI skills into one repo, MichaelHeaton/skills, serving every agent role and harness, then retire the old ai-skills repo. Iris project PRJ-74 in the LAB space; friction found along the way goes to PRJ-67.
 
 ## Standing rules
 
