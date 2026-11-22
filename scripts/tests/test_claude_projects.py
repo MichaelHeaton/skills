@@ -224,11 +224,12 @@ class Environments(Base):
 
 class Render(Base):
     def test_render_fills_and_leaves_no_placeholder(self):
-        meta, body = cp.parse((REAL / "skills.md").read_text(encoding="utf-8"))
-        out = cp.render_text(cp.template_text(REAL), meta, cp.sections(body), "https://tracker.example/tickets/")
-        self.assertNotIn("[[", out)
-        self.assertIn("https://tracker.example/tickets/<REF>", out)
-        self.assertIn("MichaelHeaton/skills is the target", out)
+        for slug in ["skills", "flyers-cycling-club"]:
+            meta, body = cp.parse((REAL / f"{slug}.md").read_text(encoding="utf-8"))
+            out = cp.render_text(cp.template_text(REAL, meta["template"]), meta, cp.sections(body),
+                                 "https://tracker.example/tickets/")
+            self.assertNotIn("[[", out)
+            self.assertIn("https://tracker.example/tickets/<REF>", out)
 
 
 if __name__ == "__main__":
