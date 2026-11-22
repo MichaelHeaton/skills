@@ -49,7 +49,7 @@ and none is a personal token or any agent's:
 
 | Caller | Credential |
 | --- | --- |
-| Scheduler | A dispatcher GitHub App installation token (Actions write on the dispatcher repository only), minted by the scheduler's own workflow |
+| Scheduler | A dispatcher GitHub App installation token (Actions write on the dispatcher repository only), minted by the scheduler's own workflow through the same restricted Vault role as the receiver (below) |
 | GitHub events (PRs, reviews, checks in any agent repository) | None in the repositories: the dispatcher App is subscribed to those events and GitHub delivers them to the receiver below, signed with the App's webhook secret (in Vault); the receiver checks the signature, then starts the run with the dispatcher App token |
 | Michael, by hand | His own sign-in to GitHub (Run workflow), so the actor shows as him |
 | Managed Agents completion webhook | A shared secret in Vault, checked by the receiver; it can only trigger the completion step for a session id in the dispatch record |
@@ -59,10 +59,12 @@ small **receiver** sits in front of the dispatcher workflow. It is a determinist
 Managed Agents completion webhook, checks the signature or shared secret, and then calls GitHub with the dispatcher GitHub App
 installation token (Actions write on the dispatcher repository only). It holds the two secrets and nothing else. Where it runs is decision 1.
 
-Two GitHub Apps keep the receiver's reach small, because an App key can mint whatever its App is granted. The **dispatcher App** is
-installed on the agent repositories with read permission on pull request, review and check events only (no contents access), and on the
-dispatcher repository with Actions write. The receiver gets a Vault role that issues only the dispatcher-repository Actions-write token
-from that App's key; it can neither read repository contents nor mint tokens for the agent repositories. A separate **read-token App**,
+Two GitHub Apps keep the receiver's reach small, because an App key can mint whatever its App is granted. A GitHub App's permissions are
+set once for the whole App and every installation gets the same set, so the **dispatcher App** (read on pull request, review and check
+events, no contents access, plus Actions write) has Actions write on every repository it is installed on, the agent repositories
+included. What limits it is the key, not the App: no one holds the raw key. Every holder of the dispatcher App key (the receiver and the
+scheduler's workflow) gets only a Vault role that issues the dispatcher-repository Actions-write token, so none of them can dispatch
+workflows in an agent repository or read repository contents. A separate **read-token App**,
 installed on the agent repositories with contents read, mints the agents' read-only tokens (part 2, last paragraph). Its key is
 reachable only through the dispatch step's Vault role, never by the receiver or by an agent. A forwarding workflow in each agent repository was rejected: it would put a
 dispatch credential in every repository, and a repository's `GITHUB_TOKEN` cannot dispatch a workflow in another repository anyway.
