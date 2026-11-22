@@ -160,6 +160,18 @@ class KnownBad(Base):
 
 
 class Environments(Base):
+    def test_three_environments_exist(self):
+        for slug in ["home", "flyers", "ride-cedar-valley"]:
+            self.assertTrue((REAL.parent / "cloud-environments" / f"{slug}.md").exists(), slug)
+        self.assertFalse((REAL.parent / "cloud-environments" / "terrarium-agent.md").exists())
+
+    def test_project_environment_has_no_file(self):
+        self.edit("skills.md", "environment: Home", "environment: Terrarium-Agent")
+        self.assertFails("skills.md: environment 'Terrarium-Agent' has no file in cloud-environments")
+
+    def test_environment_missing_telemetry_setting(self):
+        self.editenv("home.md", "  - OTEL_LOGS_EXPORTER=otlp\n", "")
+        self.assertFails("home.md: missing telemetry setting OTEL_LOGS_EXPORTER=otlp")
 
 
 class Render(Base):
