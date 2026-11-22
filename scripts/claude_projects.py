@@ -206,18 +206,20 @@ def lint_banned(label, text, problems):
 
 def lint(directory):
     d = Path(directory)
-    problems, seen_emoji, seen_colour = [], {}, {}
-    try:
-        tmpl = template_text(d)
-    except (OSError, ValueError) as e:
-        return [f"_template.md: {e}"]
-    # The template itself: every required rule present, only known placeholders, nothing banned.
-    for name, rx in REQUIRED_RULES:
-        if not re.search(rx, tmpl, re.S):
-            problems.append(f"_template.md: missing rule: {name}")
-    for k in set(re.findall(r"\[\[\s*([\w.]+)\s*\]\]", tmpl)) - ENV_KEYS - PROJECT_KEYS:
-        problems.append(f"_template.md: unknown placeholder [[ {k} ]]")
-    lint_banned("_template.md", tmpl, problems)
+    problems, seen_emoji, seen_colour, tmpls, project_meta = [], {}, {}, {}, {}
+    # The templates themselves: every required rule present, only known placeholders, nothing banned.
+    for tname, rules in TEMPLATES.items():
+        try:
+            tmpls[tname] = template_text(d, tname)
+        except (OSError, ValueError) as e:
+            problems.append(f"{tname}: {e}")
+            continue
+        for name, rx in rules:
+            if not re.search(rx, tmpls[tname], re.S):
+                problems.append(f"{tname}: missing rule: {name}")
+        for k in set(re.findall(r"\[\[\s*([\w.]+)\s*\]\]", tmpls[tname])) - ENV_KEYS - PROJECT_KEYS:
+            problems.append(f"{tname}: unknown placeholder [[ {k} ]]")
+        lint_banned(tname, tmpls[tname], problems)
     files = sorted(p for p in d.glob("*.md") if not p.name.startswith("_"))
     if not files:
         problems.append("no project files")
@@ -228,9 +230,12 @@ def lint(directory):
         except ValueError as e:
             problems.append(f"{label}: {e}")
             continue
+        project_meta[f.stem] = meta
         for k in SCALARS:
             if not meta.get(k) or isinstance(meta.get(k), list):
                 problems.append(f"{label}: missing field {k}")
+        if not meta.get("telemetry_label"):
+            problems.append(f"{label}: missing field telemetry_label")
         for k in LISTS:
             if not isinstance(meta.get(k), list) or not meta[k]:
                 problems.append(f"{label}: missing or empty list {k}")
