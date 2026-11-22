@@ -6,7 +6,7 @@ Ported from pstack `maintain-formal-verification-skill` (https://github.com/curs
 
 - Frontmatter is `name` and `description` only. The Cursor-only invocation key and the Cursor wiring are dropped.
 - Sibling skills are referenced by name, not by slash command; skills that are not ported are not referenced.
-- Project-local skill paths follow the target repo (for Claude Code, `.claude/skills/<name>/`), not `.cursor/skills`.
+- Project-local skill paths follow the target repo (for Claude Code, `.claude/skills/<name>/`).
 - The description is in the third person.
 
 ## Kept in meaning

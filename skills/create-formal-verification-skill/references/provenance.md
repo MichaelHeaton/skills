@@ -5,7 +5,7 @@ Ported from pstack `create-formal-verification-skill` (https://github.com/cursor
 ## Changed
 
 - Frontmatter is `name` and `description` only. The Cursor-only invocation key and the Cursor wiring are dropped.
-- The generated project-local skill goes where the target repo keeps its skills (for Claude Code, `.claude/skills/<name>/SKILL.md`), not `.cursor/skills`.
+- The generated project-local skill goes where the target repo keeps its skills (for Claude Code, `.claude/skills/<name>/SKILL.md`).
 - Other skills are named, not called by slash command. `statechart` is optional: when it is not installed, the generated skill reads the checker's counterexample directly.
 - The description is in the third person.
 
