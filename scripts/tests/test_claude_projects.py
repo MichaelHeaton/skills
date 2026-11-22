@@ -19,8 +19,9 @@ REAL = ROOT / "profiles" / "claude-projects"
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
-        self.dir = self.tmp / "p"
-        shutil.copytree(REAL, self.dir)
+        shutil.copytree(REAL.parent, self.tmp / "profiles")
+        self.dir = self.tmp / "profiles" / "claude-projects"
+        self.envdir = self.tmp / "profiles" / "cloud-environments"
 
     def tearDown(self):
         shutil.rmtree(self.tmp)
@@ -30,6 +31,12 @@ class Base(unittest.TestCase):
         t = p.read_text(encoding="utf-8")
         self.assertIn(old, t, "test setup: text to break not found")
         p.write_text(t.replace(old, new, 1), encoding="utf-8")
+
+    def editenv(self, name, old, new):
+        p = self.envdir / name
+        s = p.read_text(encoding="utf-8")
+        self.assertIn(old, s, "test setup: text to break not found")
+        p.write_text(s.replace(old, new, 1), encoding="utf-8")
 
     def assertFails(self, needle):
         probs = cp.lint(self.dir)
@@ -49,24 +56,37 @@ class RealFiles(Base):
         self.assertEqual(r.returncode, 1)
         self.assertIn("FAIL", r.stdout)
 
-    def test_expected_projects_exist(self):
-        for slug in ["homelab-agent-ops", "skills", "homelab-infra", "agent-terrarium", "rvc", "flyers"]:
+    def test_expected_projects_exist_and_dropped_one_does_not(self):
+        for slug in ["homelab-agent-ops", "nexus", "skills", "agent-terrarium", "colony-protocol",
+                     "flyers-cycling-club", "ride-cedar-valley"]:
             self.assertTrue((REAL / f"{slug}.md").exists(), slug)
+        self.assertFalse((REAL / "homelab-infra.md").exists())
+
+    def test_every_project_has_approved_icon(self):
+        for p in REAL.glob("*.md"):
+            if p.name.startswith("_"):
+                continue
+            meta, _ = cp.parse(p.read_text(encoding="utf-8"))
+            self.assertEqual(meta["icon_status"], "approved", p.name)
 
 
 class KnownBad(Base):
     def test_missing_required_field(self):
-        self.edit("skills.md", "environment: Terrarium-Agent\n", "")
+        self.edit("skills.md", "environment: Home\n", "")
         self.assertFails("skills.md: missing field environment")
 
     def test_empty_list(self):
-        self.edit("flyers.md", "iris_spaces:\n  - FLYERS\n", "iris_spaces:\n")
-        self.assertFails("flyers.md: missing or empty list iris_spaces")
+        self.edit("flyers-cycling-club.md", "iris_spaces:\n  - FLYERS\n", "iris_spaces:\n")
+        self.assertFails("flyers-cycling-club.md: missing or empty list iris_spaces")
 
     def test_template_drops_lab_1352_rule(self):
         self.edit("_template.md", "(LAB-1352)", "")
-        self.assertFails("missing rule: test-per-finding rule LAB-1352")
+        self.assertFails("_template.md: missing rule: test-per-finding rule LAB-1352")
         self.assertFails("skills.md: rendered instructions miss rule: test-per-finding rule LAB-1352")
+
+    def test_club_template_drops_lab_1352_rule(self):
+        self.edit("_template-club.md", "(LAB-1352)", "")
+        self.assertFails("ride-cedar-valley.md: rendered instructions miss rule: test-per-finding rule LAB-1352")
 
     def test_template_drops_patch_mode(self):
         self.edit("_template.md", " in patch mode", "")
@@ -80,19 +100,23 @@ class KnownBad(Base):
         self.edit("_template.md", "PR Review Post", "review tool")
         self.assertFails("PR Review Post reviewer rule")
 
+    def test_ticket_link_rule_needs_slash_ref(self):
+        self.edit("_template.md", "[[ tracker.ticket_url ]]/<REF>", "[[ tracker.ticket_url ]]")
+        self.assertFails("ticket references are links")
+
     def test_unknown_placeholder(self):
-        self.edit("_template.md", "Dates and times in Mountain.", "Dates in [[ project.timezone ]].")
+        self.edit("_template.md", "Dates and times in Mountain.", "Dates in [[ project.timezone ]]. Mountain.")
         self.assertFails("unknown placeholder [[ project.timezone ]]")
 
     def test_duplicate_emoji_and_colour(self):
-        self.edit("flyers.md", "display_name: 🚴", "display_name: 🧰")
-        self.edit("flyers.md", "emoji: 🚴", "emoji: 🧰")
-        self.edit("flyers.md", "colour: red", "colour: purple")
-        self.assertFails("emoji 🧰 already used")
+        self.edit("flyers-cycling-club.md", "display_name: \U0001f6b4", "display_name: \U0001f9f0")
+        self.edit("flyers-cycling-club.md", "emoji: \U0001f6b4", "emoji: \U0001f9f0")
+        self.edit("flyers-cycling-club.md", "colour: pink", "colour: purple")
+        self.assertFails("already used")
         self.assertFails("colour purple already used")
 
     def test_display_name_without_emoji(self):
-        self.edit("skills.md", "display_name: 🧰 Skills", "display_name: Skills")
+        self.edit("skills.md", "display_name: \U0001f9f0 Skills", "display_name: Skills")
         self.assertFails("display_name must start with the emoji")
 
     def test_colour_outside_palette(self):
@@ -107,22 +131,111 @@ class KnownBad(Base):
         self.edit("skills.md", "  - MichaelHeaton/homelab-infra\n", "")
         self.assertFails("repos must include MichaelHeaton/homelab-infra")
 
-    def test_own_setup_project_leaks_homelab_rules(self):
-        self.edit("rvc.md", "no homelab repos", "dispatch the Agent Author PR workflow")
-        self.assertFails("own-setup project mentions homelab term")
+    def test_club_instructions_leak_homelab_rules(self):
+        self.edit("ride-cedar-valley.md", "member details stay out of public repos.",
+                  "member details stay out of public repos. Dispatch the Agent Author PR workflow.")
+        self.assertFails("club instructions mention homelab term 'Agent Author PR'")
 
-    def test_approved_with_open_questions(self):
-        self.edit("flyers.md", "status: draft", "status: approved")
-        self.assertFails("approved but still has to-confirm values")
+    def test_club_without_workspace_suite(self):
+        self.edit("flyers-cycling-club.md", "workspace_suite: google\n", "")
+        self.assertFails("workspace_suite must be one of")
+
+    def test_own_setup_project_leaks_homelab_rules(self):
+        (self.dir / "own-example.md").write_text(
+            (self.dir / "skills.md").read_text(encoding="utf-8")
+            .replace("slug: skills", "slug: own-example").replace("template: _template.md", "template: own")
+            .replace("\U0001f9f0", "\U0001f9ea").replace("colour: purple", "colour: yellow")
+            + "\n## Project instructions\n\nDispatch the Agent Author PR workflow.\n", encoding="utf-8")
+        self.assertFails("own-example.md: own-setup project mentions homelab term")
+
+    def test_approved_with_open_values(self):
+        self.edit("agent-terrarium.md", "status: draft", "status: approved")
+        self.assertFails("approved but still has open values")
+
+    def test_dropped_project_file_is_just_gone(self):
+        # a leftover Homelab Infra file with a clashing emoji would be caught
+        (self.dir / "homelab-infra.md").write_text((self.dir / "skills.md").read_text(encoding="utf-8")
+                                                   .replace("slug: skills", "slug: homelab-infra"), encoding="utf-8")
+        self.assertFails("already used")
+
+
+class Environments(Base):
+    def test_three_environments_exist(self):
+        for slug in ["home", "flyers", "ride-cedar-valley"]:
+            self.assertTrue((REAL.parent / "cloud-environments" / f"{slug}.md").exists(), slug)
+        self.assertFalse((REAL.parent / "cloud-environments" / "terrarium-agent.md").exists())
+
+    def test_project_environment_has_no_file(self):
+        self.edit("skills.md", "environment: Home", "environment: Terrarium-Agent")
+        self.assertFails("skills.md: environment 'Terrarium-Agent' has no file in cloud-environments")
+
+    def test_environment_missing_telemetry_setting(self):
+        self.editenv("home.md", "  - OTEL_LOGS_EXPORTER=otlp\n", "")
+        self.assertFails("home.md: missing telemetry setting OTEL_LOGS_EXPORTER=otlp")
+
+    def test_environment_missing_telemetry_host(self):
+        self.editenv("flyers.md", "  - [[ grafana.otlp_host ]]\n", "")
+        self.assertFails("flyers.md: allowlist missing telemetry host [[ grafana.otlp_host ]]")
+
+    def test_environment_missing_write_secret(self):
+        self.editenv("ride-cedar-valley.md", "  - otlp_write |", "  - something_else |")
+        self.assertFails("missing secret reference otlp_write")
+
+    def test_secret_value_in_a_reference_is_refused(self):
+        self.editenv("home.md", "source: [[ vault.terrarium_home_loki_write ]]", "source: glc_abcdefghijklmnop0123456789")
+        self.assertFails("looks like it holds a secret value")
+
+    def test_secret_value_in_env_var_is_refused(self):
+        self.editenv("home.md", "  - OTEL_METRICS_EXPORTER=otlp\n",
+                     "  - OTEL_METRICS_EXPORTER=otlp\n  - SOME_TOKEN=aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0hJ3\n")
+        self.assertFails("looks like it holds a secret value")
+
+    def test_secret_without_mint_and_rotation_is_refused(self):
+        self.editenv("home.md", " | minted in the Grafana Cloud access policies with the logs:write scope only, named for this environment", "")
+        self.assertFails("secret needs 'name | what | mint | source: ... | rotation: ...'")
+
+    def test_two_environments_cannot_share_a_token(self):
+        self.editenv("flyers.md", "terrarium_flyers_loki_write", "terrarium_home_loki_write")
+        self.assertFails("is also used by")
+
+    def test_club_project_cannot_use_home(self):
+        self.edit("flyers-cycling-club.md", "environment: Flyers", "environment: Home")
+        self.assertFails("environment 'Home' does not list this project")
+        self.editenv("home.md", "  - colony-protocol\n", "  - colony-protocol\n  - flyers-cycling-club\n")
+        self.assertFails("mixes projects from different trust boundaries")
+
+    def test_project_label_not_in_environment(self):
+        self.editenv("home.md", "  - CLAUDE_CODE_ENABLE_TELEMETRY=1\n",
+                     "  - CLAUDE_CODE_ENABLE_TELEMETRY=1\n  - OTEL_RESOURCE_ATTRIBUTES=project=skills\n")
+        self.assertFails("the project label is set per project, not in the environment")
+
+    def test_wrong_telemetry_label(self):
+        self.edit("nexus.md", "telemetry_label: project=nexus", "telemetry_label: project=skills")
+        self.assertFails("telemetry_label must be project=nexus")
+
+    def test_environment_lists_project_that_uses_another(self):
+        self.editenv("home.md", "  - colony-protocol\n", "  - colony-protocol\n  - flyers-cycling-club\n")
+        self.assertFails("lists flyers-cycling-club but that project uses 'Flyers'")
+
+    def test_missing_environments_folder(self):
+        shutil.rmtree(self.envdir)
+        self.assertFails("cloud-environments: folder missing")
 
 
 class Render(Base):
     def test_render_fills_and_leaves_no_placeholder(self):
-        meta, body = cp.parse((REAL / "skills.md").read_text(encoding="utf-8"))
-        out = cp.render_text(cp.template_text(REAL), meta, cp.sections(body), "https://tracker.example/tickets/")
-        self.assertNotIn("[[", out)
-        self.assertIn("https://tracker.example/tickets/<REF>", out)
-        self.assertIn("MichaelHeaton/skills is the target", out)
+        for slug in ["skills", "flyers-cycling-club"]:
+            meta, body = cp.parse((REAL / f"{slug}.md").read_text(encoding="utf-8"))
+            out = cp.render_text(cp.template_text(REAL, meta["template"]), meta, cp.sections(body),
+                                 "https://tracker.example/tickets/")
+            self.assertNotIn("[[", out)
+            self.assertIn("https://tracker.example/tickets/<REF>", out)
+            self.assertNotIn("//<REF>", out.replace("https://", ""))
+
+    def test_club_render_names_its_suite(self):
+        meta, body = cp.parse((REAL / "ride-cedar-valley.md").read_text(encoding="utf-8"))
+        out = cp.render_text(cp.template_text(REAL, meta["template"]), meta, cp.sections(body), "https://t.example/tickets")
+        self.assertIn("office tools are m365", out)
 
 
 if __name__ == "__main__":
