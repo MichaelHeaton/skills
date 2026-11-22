@@ -19,18 +19,29 @@ COLOURS = {"red", "orange", "yellow", "green", "teal", "blue", "purple", "pink",
 ICON_STATUS = {"proposed", "approved"}
 STATUS = {"draft", "approved"}
 ENV_KEYS = {"tracker.ticket_url"}          # filled from the environment's answer file (LAB-1341)
-PROJECT_KEYS = {"project.example_ticket", "project.standing_rules"}
-# Rules every homelab-derived instruction text must carry: (name, regex on the rendered text)
-REQUIRED_RULES = [
+PROJECT_KEYS = {"project.example_ticket", "project.standing_rules", "workspace.suite"}
+WORKSPACE_SUITES = {"google", "m365"}
+OPEN_VALUES = {"to-confirm", "none-yet"}   # allowed only while a project is a draft
+# Rules every instruction text must carry: (name, regex on the rendered text), per template.
+COMMON_RULES = [
+    ("test-per-finding rule LAB-1352", r"LAB-1352"),
+    ("ticket is the one source of truth", r"The ticket is the one source of truth"),
+    ("ticket references are links", r"hand step is a link: .+/<REF>"),
+    ("no ! in double quotes (zsh)", r"containing ! inside double quotes"),
+    ("dates and times in Mountain", r"Mountain"),
+]
+HOMELAB_RULES = COMMON_RULES + [
     ("App PR rule (Agent Author PR, patch mode)", r"Agent Author PR.*patch mode"),
     ("never push a branch", r"Never push a branch"),
     ("PR Review Post reviewer rule", r"PR Review Post"),
-    ("test-per-finding rule LAB-1352", r"LAB-1352"),
     ("attached patch for workflow changes", r"gzip-attached patch"),
-    ("ticket is the one source of truth", r"The ticket is the one source of truth"),
-    ("ticket references are links", r"hand step is a link"),
-    ("no ! in double quotes (zsh)", r"containing ! inside double quotes"),
 ]
+CLUB_RULES = COMMON_RULES + [
+    ("never push a branch", r"Never push a branch"),
+    ("no PRs until the App is installed", r"No pull requests yet"),
+    ("workspace suite", r"office tools are (?:\[\[ workspace\.suite \]\]|google|m365) \("),
+]
+TEMPLATES = {"_template.md": HOMELAB_RULES, "_template-club.md": CLUB_RULES}
 # Own-setup projects (template: own) must carry none of these.
 HOMELAB_TERMS = ["homelab-infra", "Agent Author PR", "Terrarium-Agent", "platform-bootstrap"]
 # Environment-specific or stale terms blocked from the repo (LAB-1325 X1, project rules).
