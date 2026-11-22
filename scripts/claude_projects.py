@@ -258,25 +258,28 @@ def lint(directory):
         secs = sections(body)
         if "What do you want to work on" not in secs or not secs["What do you want to work on"]:
             problems.append(f"{label}: missing section 'What do you want to work on'")
-        # a project may only say to-confirm while it is a draft
+        # a project may only carry open values (to-confirm, none-yet) while it is a draft
         flat = [v for k, v in meta.items() if isinstance(v, str)] + [i for v in meta.values() if isinstance(v, list) for i in v]
-        if meta.get("status") == "approved" and "to-confirm" in flat:
-            problems.append(f"{label}: approved but still has to-confirm values")
+        if meta.get("status") == "approved" and OPEN_VALUES & set(flat):
+            problems.append(f"{label}: approved but still has open values {sorted(OPEN_VALUES & set(flat))}")
         lint_banned(label, body + "\n" + "\n".join(flat), problems)
-        if meta.get("template") == "own":
+        tname = meta.get("template")
+        if tname == "own":
             instr = secs.get("Project instructions", "")
             if not instr:
                 problems.append(f"{label}: template: own needs a 'Project instructions' section")
-            for t in HOMELAB_TERMS:
-                if t in instr or t in secs.get("What do you want to work on", ""):
-                    problems.append(f"{label}: own-setup project mentions homelab term {t!r}")
+            for term in HOMELAB_TERMS:
+                if term in instr or term in secs.get("What do you want to work on", ""):
+                    problems.append(f"{label}: own-setup project mentions homelab term {term!r}")
             if "homelab-infra" in " ".join(meta.get("repos", [])):
                 problems.append(f"{label}: own-setup project lists a homelab repo")
-        elif meta.get("template") == "_template.md":
-            rendered = render_text(tmpl, meta, secs)
+        elif tname in TEMPLATES:
+            if tname not in tmpls:
+                continue
+            rendered = render_text(tmpls[tname], meta, secs)
             if "Standing rules" not in secs:
                 problems.append(f"{label}: missing section 'Standing rules'")
-            for name, rx in REQUIRED_RULES:
+            for name, rx in TEMPLATES[tname]:
                 if not re.search(rx, rendered, re.S):
                     problems.append(f"{label}: rendered instructions miss rule: {name}")
             for k in set(re.findall(r"\[\[\s*([\w.]+)\s*\]\]", rendered)) - ENV_KEYS:
