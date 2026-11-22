@@ -54,6 +54,9 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    0 Nits`), then the mergeability line and the criteria met or not met. Put each finding on the line it concerns,
    tagged as the repository's `REVIEW.md` tags findings, naming the file and line and what goes wrong. Flag the
    class of bug, not one line. Skip style.
+   Also mark every finding `checkable` (a test or linter could catch that class of problem, so the fixer adds one)
+   or `judgement` (design, wording or a call only a reviewer can make), and say what the check would look like for
+   a `checkable` one. Put the count of each next to the severity count (for example `2 checkable, 1 judgement`).
    - `ready for Michael` only if there is no Important finding, every required check passes, GitHub says it can
      merge, and every criterion is met or split off.
    - Otherwise `changes needed`.
