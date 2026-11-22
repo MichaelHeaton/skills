@@ -1,6 +1,6 @@
 # Design: the agent factory (dispatcher, identity broker, hosted agents)
 
-Status: draft for Michael's review. Two choices decided (below); nothing is built. Sign-off: LAB-1370.
+Status: draft for Michael's review. The main choices are decided (below); nothing is built. Sign-off: LAB-1370.
 Source: Michael, 22 Nov 2026, 7:28 to 7:46 AM Mountain. He wants to stop relaying prompts between agents, to follow how others build
 "software factories" instead of a self-built homelab runner, and to avoid another band-aid: the fine-grained personal token proposed for
 the Managed Agents test (LAB-1370) was rejected because it makes the agent act as him and widens Actions write to seven repositories.
@@ -36,42 +36,53 @@ guardrails: Agent Author PR (signed commits, no workflow files) for patches, PR 
 This keeps every GitHub action attributable to an App, never to Michael, and keeps the rules about what may be written in code rather than
 in a prompt.
 
-### 2. A deterministic dispatcher
+### 2. Start by ticket, not by the hour
 
-A plain script, not a model, does what the coordinator prompt does today:
+Every agent run is started the same way: "start role R on ticket or pull request X". That entry point is a webhook (a
+`workflow_dispatch` or `repository_dispatch` on the dispatcher workflow, which creates one Managed Agents session). Anything can call it:
 
-1. Read the kill switch and the work: the agent-ready saved search, plus open App-authored pull requests that need a review or a fix.
-2. Claim one item per free slot (cap from one setting).
-3. Mint the token: a GitHub App installation token narrowed to the one repository and the permissions the role needs (the GitHub
-   API takes `repositories` and `permissions` when the token is created). The App key is read from Vault through the workflow's signed
-   identity, as Agent Author PR and PR Review Post already do; the dispatcher never prints it.
-4. Start the agent session (part 3) with the ticket or pull request reference and the token.
-5. Collect the session's output, apply it through Agent Author PR or PR Review Post, and write the outcome on the Iris ticket.
+- A simple scheduler, every few minutes: reads the agent-ready saved search and the open App-authored pull requests that need a
+  review or a fix, skips any ticket with an open lease, and calls the webhook once per free slot (cap 1 while testing).
+- GitHub events: an agent pull request opened or updated starts a review; `Verdict: changes needed` or a failed check starts a fix.
+- Michael, by hand, for one ticket.
 
-Proposed home: a GitHub Actions workflow in homelab-infra, because the Vault login, the App keys, both write paths and the homelab runner
-are already there. It makes Anthropic API calls only, so it is not the Claude Code GitHub Action and the credit exclusion for that Action
-does not apply (re-check the billing page before go-live).
+A run is not tied to the scheduler's hour. The scheduler only hands out work; a session runs as long as the work needs.
 
-### 3. Hosted agent runtime: Claude Managed Agents
+The webhook step is deterministic: it checks the kill switch, mints the read-only GitHub App token for the one repository
+(the GitHub API takes `repositories` and `permissions` when the token is created; the App key is read from Vault through the
+workflow's signed identity, as Agent Author PR and PR Review Post do), and creates the session with the reference and the token.
 
-Each role is a Managed Agents agent (model, prompt, tools); the environment is a cloud sandbox whose networking allows only GitHub (and
-Iris, if the agent reads it). The dispatcher creates a session per item with the repository as a `github_repository` resource carrying the
-minted read-only token. Nothing runs in the homelab except the dispatcher's workflow job. Usage bills against the monthly API credits
-through the role's Console key.
+### 3. The agent owns the ticket while it works: lease, heartbeat, notes
 
-The scheduled deployments feature of Managed Agents is not used: the dispatcher decides when to run, so selection stays deterministic.
+Decided by Michael (22 Nov 2026, 7:55 AM Mountain): agents take notes on the ticket as they go, and hold a lease that they keep alive.
 
-### 4. Triggers
+1. **Claim.** The agent's first act is `iris_ticket_lease claim` with its run id. A refusal (held by another run, or cooling down
+   after an expired lease) ends the session at once with nothing done.
+2. **Heartbeat.** The agent extends the lease every 5 to 10 minutes while it works, and writes a short progress note on the ticket at
+   the same time: what it has done, what it is doing next, where its work is (branch, patch, findings so far).
+3. **Death.** If the session dies, hangs or runs out of budget, the lease is not extended, expires by itself, and after the cooldown
+   the ticket is back in the queue (NEXUS-1388 already does this; the `expired` count is the retry counter). The next agent reads the
+   notes and carries on instead of starting over. A ticket that expires twice gets a person wait instead of a third try.
+4. **End.** The agent ends the lease with `finished` (output ready), `released` (needs a person: it sets an exact wait first) or
+   `cancelled`.
 
-- GitHub events in the same workflow: a pull request opened or updated by the coding-agents App starts a review; a review with
-  `Verdict: changes needed` or a failed check starts a fix.
-- A schedule (hourly) as the sweep for agent-ready tickets and anything an event missed.
-- Both call the same dispatcher entry point, so a run is identical however it starts.
+This needs each role to have its own Iris agent identity, scoped to read, comment, lease and the status moves its role makes (NEXUS-1022;
+LAB-996 is closed, so Iris accepts agent tokens; NEXUS-1388 QA is the first end-to-end proof). The credential sits in the Managed Agents
+vault as a bearer credential for the Iris MCP address, so the agent never sees its value. Ticket history then shows the agent, not
+Michael.
 
-### 5. Iris
+### 4. Writes to GitHub stay deterministic
 
-Agents read the ticket. Writes to Iris (claim, comments, status, waits) are done by the dispatcher as an agent identity in Iris, so the
-history shows an agent, not Michael (NEXUS-1022 agent identities, NEXUS-1388 leases).
+When a session finishes, Managed Agents sends a webhook. A completion step (same workflow) collects the session's output and applies it:
+a patch through Agent Author PR (signed commits, no workflow files), a review through PR Review Post (comment state only). Then it
+writes the PR link on the ticket. The agent never holds a GitHub write credential.
+
+### 5. Hosted agent runtime: Claude Managed Agents
+
+Each role is a Managed Agents agent (model, prompt, tools). The environment is a cloud sandbox whose networking allows only GitHub and
+the Iris MCP address. The repository comes in as a `github_repository` resource with the minted read-only token. Nothing runs in the
+homelab except the dispatcher workflow's jobs. Usage bills against the monthly API credits through the role's Console key. Managed
+Agents' own scheduled deployments are not used: the scheduler and events decide when runs start.
 
 ## What happens to existing work
 
@@ -87,10 +98,8 @@ history shows an agent, not Michael (NEXUS-1022 agent identities, NEXUS-1388 lea
 1. Dispatcher host: the homelab runner, for now (Vault and the App keys are already there).
 2. Cap: one item at a time while testing, so a bad run cannot burn the monthly credits in a day. Raised only on his approval.
 
-## Open choice for Michael
-
-Asked on LAB-1370: whether agents may comment on Iris tickets themselves through a read and comment Iris credential, or only the
-dispatcher writes to Iris.
+3. Agents write their own notes on the ticket and hold a lease with a heartbeat (7:55 AM, part 3), and runs are started per ticket by
+   webhook, with a simple scheduler handing out work (part 2).
 
 ## Not in this design
 
