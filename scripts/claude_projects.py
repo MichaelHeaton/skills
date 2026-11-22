@@ -158,6 +158,41 @@ def lint_environments(envdir, project_meta, problems):
             problems.append(f"{label}: the project label is set per project, not in the environment")
         for need in sorted(ENV_HOSTS - set(meta.get("network_allowlist", []))):
             problems.append(f"{label}: allowlist missing telemetry host {need}")
+        names = set()
+        for s in meta.get("secrets", []):
+            parts = [p.strip() for p in s.split("|")]
+            if len(parts) != 5 or not parts[3].startswith("source:") or not parts[4].startswith("rotation:") or not all(parts):
+                problems.append(f"{label}: secret needs 'name | what | mint | source: ... | rotation: ...': {parts[0]!r}")
+                continue
+            names.add(parts[0])
+            src = parts[3][len("source:"):].strip()
+            if src in seen_sources:
+                problems.append(f"{label}: secret source {src} is also used by {seen_sources[src]} (one token per environment)")
+            seen_sources[src] = label
+        for need in sorted(ENV_REQUIRED_SECRETS - names):
+            problems.append(f"{label}: missing secret reference {need}")
+        envs[meta.get("name", f.stem)] = (label, meta)
+    used = {}
+    for slug, m in project_meta.items():
+        envname = m.get("environment")
+        if envname not in envs:
+            problems.append(f"{slug}.md: environment {envname!r} has no file in cloud-environments")
+            continue
+        used.setdefault(envname, set()).add(slug)
+        if slug not in envs[envname][1].get("projects", []):
+            problems.append(f"{slug}.md: environment {envname!r} does not list this project")
+        if not re.fullmatch(r"project=" + re.escape(slug), m.get("telemetry_label", "")):
+            problems.append(f"{slug}.md: telemetry_label must be project={slug}")
+    for envname, (label, meta) in envs.items():
+        for slug in meta.get("projects", []):
+            if slug not in project_meta:
+                problems.append(f"{label}: lists unknown project {slug!r}")
+            elif project_meta[slug].get("environment") != envname:
+                problems.append(f"{label}: lists {slug} but that project uses {project_meta[slug].get('environment')!r}")
+        # trust boundary: a club project never shares an environment with a homelab project
+        kinds = {project_meta[s].get("template") for s in meta.get("projects", []) if s in project_meta}
+        if len(kinds) > 1:
+            problems.append(f"{label}: mixes projects from different trust boundaries ({sorted(k for k in kinds if k)})")
 
 
 def lint_banned(label, text, problems):
