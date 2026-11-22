@@ -209,6 +209,12 @@ class Environments(Base):
                      "  - CLAUDE_CODE_ENABLE_TELEMETRY=1\n  - OTEL_RESOURCE_ATTRIBUTES=project=skills\n")
         self.assertFails("the project label is set per project, not in the environment")
 
+    def test_wrong_telemetry_label(self):
+        self.edit("nexus.md", "telemetry_label: project=nexus", "telemetry_label: project=skills")
+        self.assertFails("telemetry_label must be project=nexus")
+
+    def test_environment_lists_project_that_uses_another(self):
+
 
 class Render(Base):
     def test_render_fills_and_leaves_no_placeholder(self):
