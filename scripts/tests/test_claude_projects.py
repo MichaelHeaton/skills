@@ -19,8 +19,9 @@ REAL = ROOT / "profiles" / "claude-projects"
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
-        self.dir = self.tmp / "p"
-        shutil.copytree(REAL, self.dir)
+        shutil.copytree(REAL.parent, self.tmp / "profiles")
+        self.dir = self.tmp / "profiles" / "claude-projects"
+        self.envdir = self.tmp / "profiles" / "cloud-environments"
 
     def tearDown(self):
         shutil.rmtree(self.tmp)

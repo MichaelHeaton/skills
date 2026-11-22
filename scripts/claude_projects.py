@@ -285,10 +285,18 @@ def lint(directory):
             for k in set(re.findall(r"\[\[\s*([\w.]+)\s*\]\]", rendered)) - ENV_KEYS:
                 problems.append(f"{label}: unresolved placeholder [[ {k} ]]")
             lint_banned(label + " (rendered)", rendered, problems)
-            if "homelab-infra" not in " ".join(meta.get("repos", [])):
+            repos = " ".join(meta.get("repos", []))
+            if tname == "_template.md" and "homelab-infra" not in repos:
                 problems.append(f"{label}: repos must include MichaelHeaton/homelab-infra (Agent Author PR lives there)")
-        elif meta.get("template"):
-            problems.append(f"{label}: template must be _template.md or own")
+            if tname == "_template-club.md":
+                if meta.get("workspace_suite") not in WORKSPACE_SUITES:
+                    problems.append(f"{label}: workspace_suite must be one of {sorted(WORKSPACE_SUITES)}")
+                for term in HOMELAB_TERMS:
+                    if term in rendered:
+                        problems.append(f"{label}: club instructions mention homelab term {term!r}")
+        elif tname:
+            problems.append(f"{label}: template must be one of {sorted(TEMPLATES)} or own")
+    lint_environments(d.parent / "cloud-environments", project_meta, problems)
     return problems
 
 
@@ -318,7 +326,7 @@ def main(argv=None):
     if meta["template"] == "own":
         print(secs["Project instructions"])
     else:
-        print(render_text(template_text(a.dir), meta, secs, a.ticket_url))
+        print(render_text(template_text(a.dir, meta["template"]), meta, secs, a.ticket_url))
     return 0
 
 
