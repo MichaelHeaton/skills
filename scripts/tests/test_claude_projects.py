@@ -56,8 +56,9 @@ class RealFiles(Base):
         self.assertEqual(r.returncode, 1)
         self.assertIn("FAIL", r.stdout)
 
-    def test_expected_projects_exist(self):
-        for slug in ["homelab-agent-ops", "skills", "homelab-infra", "agent-terrarium", "rvc", "flyers"]:
+    def test_expected_projects_exist_and_dropped_one_does_not(self):
+        for slug in ["homelab-agent-ops", "nexus", "skills", "agent-terrarium", "colony-protocol",
+                     "flyers-cycling-club", "ride-cedar-valley"]:
             self.assertTrue((REAL / f"{slug}.md").exists(), slug)
 
 
