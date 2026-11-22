@@ -13,9 +13,10 @@ claude.ai cloud environments are not API-managed, so each one is created or upda
 | # | Where in claude.ai | Set it to | Source field |
 | --- | --- | --- | --- |
 | 1 | Environment name | the name in the file | `name` |
-| 2 | Network access | the allowlist entries, with each `[[ ... ]]` replaced from your answer file | `network_allowlist` |
-| 3 | Environment variables | each `NAME=value` line, exactly | `env_vars` |
-| 4 | Network secrets (injected by the proxy, never in the container) | one entry per secret reference, pasted from the store named in its `source:` | `secrets` |
+| 2 | Network access | Limited, no extra domains, package managers on (the file says `none (package managers on)`); the two telemetry hosts are allowed by the network secrets, so do not add them | `network_allowlist` |
+| 3 | Environment variables | each `NAME=value` line, exactly, with `[[ ... ]]` replaced from your answer file: `LOKI_URL` and `LOKI_HOST`. Do not add any `OTEL_*` variable; cloud environments drop them | `env_vars` |
+| 4 | Setup script | paste the output of `make -s cloud-setup` run in agent-terrarium (about 472 lines; it holds no secrets) | `setup_script` |
+| 5 | Network secrets (injected by the proxy, never in the container) | two entries of type Basic, one per host. Loki host: username `[[ grafana.loki_user ]]`, password the logs:write token. OTLP gateway host: username `[[ grafana.otlp_instance_id ]]`, password the metrics:write token. Passwords come from the store named in each `source:` | `secrets` |
 
 ## Mint or re-issue a token (LAB-1256)
 
