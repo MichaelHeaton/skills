@@ -214,6 +214,12 @@ class Environments(Base):
         self.assertFails("telemetry_label must be project=nexus")
 
     def test_environment_lists_project_that_uses_another(self):
+        self.editenv("home.md", "  - colony-protocol\n", "  - colony-protocol\n  - flyers-cycling-club\n")
+        self.assertFails("lists flyers-cycling-club but that project uses 'Flyers'")
+
+    def test_missing_environments_folder(self):
+        shutil.rmtree(self.envdir)
+        self.assertFails("cloud-environments: folder missing")
 
 
 class Render(Base):
