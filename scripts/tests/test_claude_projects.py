@@ -60,6 +60,14 @@ class RealFiles(Base):
         for slug in ["homelab-agent-ops", "nexus", "skills", "agent-terrarium", "colony-protocol",
                      "flyers-cycling-club", "ride-cedar-valley"]:
             self.assertTrue((REAL / f"{slug}.md").exists(), slug)
+        self.assertFalse((REAL / "homelab-infra.md").exists())
+
+    def test_every_project_has_approved_icon(self):
+        for p in REAL.glob("*.md"):
+            if p.name.startswith("_"):
+                continue
+            meta, _ = cp.parse(p.read_text(encoding="utf-8"))
+            self.assertEqual(meta["icon_status"], "approved", p.name)
 
 
 class KnownBad(Base):
