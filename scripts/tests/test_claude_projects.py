@@ -196,6 +196,12 @@ class Environments(Base):
 
     def test_two_environments_cannot_share_a_token(self):
         self.editenv("flyers.md", "terrarium_flyers_loki_write", "terrarium_home_loki_write")
+        self.assertFails("is also used by")
+
+    def test_club_project_cannot_use_home(self):
+        self.edit("flyers-cycling-club.md", "environment: Flyers", "environment: Home")
+        self.assertFails("environment 'Home' does not list this project")
+        self.editenv("home.md", "  - colony-protocol\n", "  - colony-protocol\n  - flyers-cycling-club\n")
 
 
 class Render(Base):
