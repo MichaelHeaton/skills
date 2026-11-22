@@ -29,6 +29,7 @@ COMMON_RULES = [
     ("ticket references are links", r"hand step is a link: .+/<REF>"),
     ("no ! in double quotes (zsh)", r"containing ! inside double quotes"),
     ("dates and times in Mountain", r"Mountain"),
+    ("lease only for agent identities, else a claim: comment (OPS-620)", r"lease only when this session is an agent identity.*\"claim:\" comment"),
 ]
 HOMELAB_RULES = COMMON_RULES + [
     ("App PR rule (Agent Author PR, patch mode)", r"Agent Author PR.*patch mode"),
