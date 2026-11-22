@@ -130,6 +130,34 @@ def lint_environments(envdir, project_meta, problems):
             problems.append(f"{label}: {e}")
             continue
         for k in ENV_SCALARS:
+            if not meta.get(k) or isinstance(meta.get(k), list):
+                problems.append(f"{label}: missing field {k}")
+        for k in ENV_LISTS:
+            if not isinstance(meta.get(k), list) or not meta[k]:
+                problems.append(f"{label}: missing or empty list {k}")
+        if meta.get("slug") and meta["slug"] != f.stem:
+            problems.append(f"{label}: slug {meta['slug']!r} does not match the file name")
+        if meta.get("status") and meta["status"] not in STATUS:
+            problems.append(f"{label}: status must be draft or approved")
+        flat = [v for v in meta.values() if isinstance(v, str)] + [i for v in meta.values() if isinstance(v, list) for i in v]
+        if meta.get("status") == "approved" and OPEN_VALUES & set(flat):
+            problems.append(f"{label}: approved but still has open values {sorted(OPEN_VALUES & set(flat))}")
+        # env var lines are checked by value only (their names are long); everything else as written
+        scan = "\n".join(l for l in text.split("\n") if not re.match(r"^\s+-\s+[A-Z][A-Z0-9_]*=", l))
+        vals = [i.split("=", 1)[1] for i in meta.get("env_vars", []) if "=" in i]
+        if SECRET_VALUE.search(scan) or any(SECRET_VALUE.search(v) for v in vals):
+            problems.append(f"{label}: looks like it holds a secret value; keep references only")
+        lint_banned(label, text, problems)
+        env_vars = meta.get("env_vars", [])
+        for need in sorted(ENV_REQUIRED_VARS - set(env_vars)):
+            problems.append(f"{label}: missing telemetry setting {need}")
+        for item in env_vars:
+            if not re.fullmatch(r"[A-Z][A-Z0-9_]*=[^\s]*", item):
+                problems.append(f"{label}: env var {item!r} must be NAME=value without spaces")
+        if meta.get("project_label_var") and any(i.startswith(meta["project_label_var"] + "=") for i in env_vars):
+            problems.append(f"{label}: the project label is set per project, not in the environment")
+        for need in sorted(ENV_HOSTS - set(meta.get("network_allowlist", []))):
+            problems.append(f"{label}: allowlist missing telemetry host {need}")
 
 
 def lint_banned(label, text, problems):
