@@ -104,6 +104,34 @@ def render_text(tmpl, meta, secs, ticket_url=None):
     return re.sub(r"\[\[\s*([\w.]+)\s*\]\]", lambda m: subs.get(m.group(1), m.group(0)), tmpl)
 
 
+ENV_REQUIRED_VARS = {"CLAUDE_CODE_ENABLE_TELEMETRY=1", "OTEL_METRICS_EXPORTER=otlp", "OTEL_LOGS_EXPORTER=otlp",
+                     "OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf"}
+ENV_REQUIRED_SECRETS = {"loki_write", "otlp_write"}
+ENV_HOSTS = {"[[ grafana.loki_host ]]", "[[ grafana.otlp_host ]]"}
+ENV_SCALARS = ["slug", "name", "status", "purpose", "project_label_var"]
+ENV_LISTS = ["projects", "network_allowlist", "env_vars", "secrets"]
+# A value, not a reference: well-known token prefixes, or a long unbroken token-like run.
+SECRET_VALUE = re.compile(r"(glc_|glsa_|ghp_|gho_|github_pat_|sk-ant|xox[bp]-|AKIA[0-9A-Z]{12}|eyJ[\w-]{8,}|\b[A-Za-z0-9+/=_-]{32,}\b)")
+
+
+def lint_environments(envdir, project_meta, problems):
+    """project_meta: {slug: meta}. Every project's environment must exist, list it back and carry the telemetry settings."""
+    d = Path(envdir)
+    if not d.is_dir():
+        problems.append("cloud-environments: folder missing")
+        return
+    envs, seen_sources = {}, {}
+    for f in sorted(p for p in d.glob("*.md") if not p.name.startswith("_")):
+        label = f"cloud-environments/{f.name}"
+        text = f.read_text(encoding="utf-8")
+        try:
+            meta, body = parse(text)
+        except ValueError as e:
+            problems.append(f"{label}: {e}")
+            continue
+        for k in ENV_SCALARS:
+
+
 def lint_banned(label, text, problems):
     for pat in BANNED:
         scrub = text
