@@ -28,14 +28,25 @@ in full. Then:
    else's branch with a larger change. To resolve a conflict, merge the default branch into the branch.
 4. Fix the review comments one at a time, then the failing checks. Never skip, disable or quarantine a test to get
    green; never push an empty commit or close and reopen the pull request to start CI.
-5. Run the repository's tests and checks and keep the output.
-6. Push the scratch branch, dispatch the job again (rule 4), and confirm the run reached `completed` with conclusion
-   `success`; if it ends `cancelled` or `failure`, re-dispatch the same inputs and check again (LAB-1365). Then reply on each review thread with what changed. Do not resolve a thread the reviewer opened; the
-   reviewer does. Comment on GitHub only to answer a review, and end each comment with the footer the repository
+5. **Every finding gets a check, not only a fix** (LAB-1352). For each review finding you address, either:
+   (a) add a test or deterministic check that fails on the old code and passes on the fix, naming the finding in
+   the test (its name or a comment), so the same class of problem is caught before review next time; or
+   (b) say why no deterministic check fits (judgement, design, wording) and record the finding as `judgement`.
+   A finding the reviewer tagged `checkable` needs (a), or a reason on the thread why it cannot be checked. Run the
+   new test against the old code and keep the failing output, then against the fix. Never weaken, skip, disable or
+   loosen an existing test or check to make a finding go away; a check that is wrong is fixed in its own change
+   with a reason on the ticket. A finding you defer goes to a linked ticket, named on the thread.
+6. Run the repository's tests and checks and keep the output.
+7. Push the scratch branch, dispatch the job again (rule 4), and confirm the run reached `completed` with conclusion
+   `success`; if it ends `cancelled` or `failure`, re-dispatch the same inputs and check again (LAB-1365). Then reply on each review thread, as the coding agents App and never as the owner, with what changed and the test or check you added
+   (its name), the reason none fits, or the ticket that tracks a deferred finding. Never resolve a thread; the
+   reviewer or the owner does, after reading your reply. Comment on GitHub only to answer a review, and end each comment with the footer the repository
    or session requires.
-7. Write one comment on the ticket: what you changed, the commands and output, and what remains. If a reviewer's
+8. Write one comment on the ticket: what you changed, the commands and output, and what remains. End it with the
+   tally `Findings fixed: N. Tests or checks added: N. Left as judgement: N. Deferred to a ticket: N.` and name the
+   new tests, so the owner can see whether reviews get lighter over time. If a reviewer's
    ask cannot be done, say why on the pull request and ask on the ticket with an exact wait (rule 9).
-8. Log effort and stop. Stop after three rounds on one pull request and set a wait for a person.
+9. Log effort and stop. Stop after three rounds on one pull request and set a wait for a person.
 
 ## Access
 

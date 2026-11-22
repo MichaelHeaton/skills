@@ -30,6 +30,9 @@ in full. Then:
    `AGENTS.md` requires. Keep it small. If the ticket needs more than one pull request, do the first and create a
    linked ticket for the rest.
 5. Run the repository's tests and checks and keep the output. A criterion is met only if its verify step passes.
+   When you are fixing review findings on a pull request that already has them (from the reviewer App or from the
+   owner), follow the review-finding rule in [pr-fixer](pr-fixer.md) step 5: each finding gets a test or check
+   that fails on the old code, or a stated reason; never weaken or skip an existing check.
 6. Push the work to a scratch branch `claude/<slug>` with the default branch merged in, then dispatch the Agent
    Author PR job (rule 4) with the pull request description the repository asks for and the ticket reference in
    the title. The job opens the draft pull request and requests the owner's review. If the job cannot run, stop
