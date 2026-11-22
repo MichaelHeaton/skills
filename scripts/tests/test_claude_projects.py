@@ -202,6 +202,12 @@ class Environments(Base):
         self.edit("flyers-cycling-club.md", "environment: Flyers", "environment: Home")
         self.assertFails("environment 'Home' does not list this project")
         self.editenv("home.md", "  - colony-protocol\n", "  - colony-protocol\n  - flyers-cycling-club\n")
+        self.assertFails("mixes projects from different trust boundaries")
+
+    def test_project_label_not_in_environment(self):
+        self.editenv("home.md", "  - CLAUDE_CODE_ENABLE_TELEMETRY=1\n",
+                     "  - CLAUDE_CODE_ENABLE_TELEMETRY=1\n  - OTEL_RESOURCE_ATTRIBUTES=project=skills\n")
+        self.assertFails("the project label is set per project, not in the environment")
 
 
 class Render(Base):
