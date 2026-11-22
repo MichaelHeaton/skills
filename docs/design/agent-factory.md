@@ -1,10 +1,10 @@
 # Design: the agent factory (dispatcher, identity broker, hosted agents)
 
-Status: draft for Michael's review. The main choices are decided (below); nothing is built. Sign-off: LAB-1370.
+Status: draft for Michael's review. The main choices are decided (below); nothing is built. Sign-off: LAB-1370, criterion 5 (agent factory design approved).
 Source: Michael, 22 Nov 2026, 7:28 to 7:46 AM Mountain. He wants to stop relaying prompts between agents, to follow how others build
 "software factories" instead of a self-built homelab runner, and to avoid another band-aid: the fine-grained personal token proposed for
 the Managed Agents test (LAB-1370) was rejected because it makes the agent act as him and widens Actions write to seven repositories.
-Reference: OpenAI's Performance Factory write-up (22 Nov 2026 reading), whose shape is close to what already exists here.
+Reference: OpenAI's Performance Factory write-up, as read by Michael on 22 Nov 2026 (no public URL recorded; Michael to add one), whose shape is close to what already exists here.
 
 ## Purpose
 
@@ -26,12 +26,17 @@ that the pieces built next do not have to be ripped out. It supersedes, if appro
 
 ## Proposed design
 
-### 1. Agents hold read-only, short-lived tokens; every write is deterministic
+### 1. Agents hold read-only, short-lived tokens; every GitHub write is deterministic
 
 An agent session never holds a write credential for GitHub. It reads the repository with a read-only GitHub App installation token
 scoped to the one repository it needs and valid for at most an hour. Its output is data: a patch for a coder or fixer, a review body and
 line comments for a reviewer. The dispatcher (part 2) applies that output through the paths that already exist and already hold the
 guardrails: Agent Author PR (signed commits, no workflow files) for patches, PR Review Post (comment state only) for reviews.
+
+The GitHub token's value is visible inside the sandbox: the session receives it when it is created and needs it to clone and read. That is
+acceptable because it is read-only, scoped to one repository and expires within an hour; a leaked token can read what the run could
+already read and nothing more. The Iris credential is different (part 3): it is injected at egress and the sandbox sees only a
+placeholder.
 
 This keeps every GitHub action attributable to an App, never to Michael, and keeps the rules about what may be written in code rather than
 in a prompt.
@@ -39,7 +44,17 @@ in a prompt.
 ### 2. Start by ticket, not by the hour
 
 Every agent run is started the same way: "start role R on ticket or pull request X". That entry point is a webhook (a
-`workflow_dispatch` or `repository_dispatch` on the dispatcher workflow, which creates one Managed Agents session). Anything can call it:
+`workflow_dispatch` or `repository_dispatch` on the dispatcher workflow, which creates one Managed Agents session). Each caller has its own named credential,
+and none is a personal token or any agent's:
+
+| Caller | Credential |
+| --- | --- |
+| Scheduler | A dispatcher GitHub App installation token (Actions write on the dispatcher repository only), minted by the scheduler's own workflow |
+| GitHub events | The workflow's own `GITHUB_TOKEN` (events trigger the workflow directly; no outside caller) |
+| Michael, by hand | His own sign-in to GitHub (Run workflow), so the actor shows as him |
+| Managed Agents completion webhook | A shared secret in Vault, checked by the receiving step; it can only trigger the completion step for a session id in the dispatch record |
+
+Anything can call it:
 
 - A simple scheduler, every few minutes: reads the agent-ready saved search and the open App-authored pull requests that need a
   review or a fix, skips any ticket with an open lease, and calls the webhook once per free slot (cap 1 while testing).
@@ -48,7 +63,8 @@ Every agent run is started the same way: "start role R on ticket or pull request
 
 A run is not tied to the scheduler's hour. The scheduler only hands out work; a session runs as long as the work needs.
 
-The webhook step is deterministic: it checks the kill switch, mints the read-only GitHub App token for the one repository
+The webhook step is deterministic: it checks the kill switch, writes a dispatch record (role, repository, pull request, head SHA,
+ticket, session id), mints the read-only GitHub App token for the one repository
 (the GitHub API takes `repositories` and `permissions` when the token is created; the App key is read from Vault through the
 workflow's signed identity, as Agent Author PR and PR Review Post do), and creates the session with the reference and the token.
 
@@ -62,18 +78,28 @@ Decided by Michael (22 Nov 2026, 7:55 AM Mountain): agents take notes on the tic
    the same time: what it has done, what it is doing next, where its work is (branch, patch, findings so far).
 3. **Death.** If the session dies, hangs or runs out of budget, the lease is not extended, expires by itself, and after the cooldown
    the ticket is back in the queue (NEXUS-1388 already does this; the `expired` count is the retry counter). The next agent reads the
-   notes and carries on instead of starting over. A ticket that expires twice gets a person wait instead of a third try.
+   notes and carries on instead of starting over. A ticket that expires twice gets a person wait from the dispatcher (on its next sweep) instead of a third try.
 4. **End.** The agent ends the lease with `finished` (output ready), `released` (needs a person: it sets an exact wait first) or
    `cancelled`.
 
 This needs each role to have its own Iris agent identity, scoped to read, comment, lease and the status moves its role makes (NEXUS-1022;
 LAB-996 is closed, so Iris accepts agent tokens; NEXUS-1388 QA is the first end-to-end proof). The credential sits in the Managed Agents
 vault as a bearer credential for the Iris MCP address, so the agent never sees its value. Ticket history then shows the agent, not
-Michael.
+Michael. This Iris credential is the one exception to decision 4's per-run credentials: it is a standing per-role credential because
+Iris identities are per role (NEXUS-1022) and Iris cannot mint run-scoped tokens today. It is limited to read, comment, lease and the
+role's own status moves, and can be rotated or revoked in Vault.
+
+Roles that PRs start (reviewer, fixer) hold no lease: their run is keyed to the pull request and head SHA, the dispatcher skips a
+pull request that already has a run for that head, and the dispatcher, not the agent, counts a failed or timed-out run. After two
+failed runs on the same head the dispatcher sets the person wait on the ticket (an exact ask) instead of a third try. For
+ticket-started roles (coder, groomer) the same actor sets the person wait after two lease expiries, since an expired agent cannot.
 
 ### 4. Writes to GitHub stay deterministic
 
-When a session finishes, Managed Agents sends a webhook. A completion step (same workflow) collects the session's output and applies it:
+When a session finishes, Managed Agents sends a webhook. A completion step (same workflow) collects the session's output and applies it.
+It takes the target (repository, pull request, head SHA, ticket) only from the dispatch record written when the run started, keyed by
+session id; whatever the session sends back for those fields is ignored, and output for a head that is no longer current is dropped.
+It applies:
 a patch through Agent Author PR (signed commits, no workflow files), a review through PR Review Post (comment state only). Then it
 writes the PR link on the ticket. The agent never holds a GitHub write credential.
 
@@ -93,14 +119,15 @@ Agents' own scheduled deployments are not used: the scheduler and events decide 
   the dispatcher's token step.
 - The headless runner and scheduled coordinator designs are marked superseded once this is approved.
 
-## Decided (Michael, 22 Nov 2026, 7:51 AM Mountain)
+## Decided (Michael, 22 Nov 2026)
 
-1. Dispatcher host: the homelab runner, for now (Vault and the App keys are already there).
-2. Cap: one item at a time while testing, so a bad run cannot burn the monthly credits in a day. Raised only on his approval.
-
-3. Agents write their own notes on the ticket and hold a lease with a heartbeat (7:55 AM, part 3), and runs are started per ticket by
-   webhook, with a simple scheduler handing out work (part 2).
-
+1. Dispatcher host (reopened 8:49 AM Mountain; was: the homelab runner, decided 7:51 AM). Michael prefers cloud systems and does not want
+   the dispatcher locked to the homelab runner, which has been problematic. Options: a GitHub-hosted runner (needs another way to reach
+   Vault) or the Anthropic side; AWS possibly later with Nexus. Open until he picks. Coders stay on scheduled tasks started on call
+   (one ticket or PR per run) while everything is tested there; roles move to Managed Agents only after that testing.
+2. Cap (7:51 AM): one item at a time while testing, so a bad run cannot burn the monthly credits in a day. Raised only on his approval.
+3. Notes, lease and start (7:55 AM): agents write their own notes on the ticket and hold a lease with a heartbeat (part 3), and runs are
+   started per ticket by webhook, with a simple scheduler handing out work (part 2).
 4. One agent per role, never one per repository; access is granted per call (Michael, 22 Nov 2026, 8:45 AM Mountain). The
    dispatcher mints each run's credentials for the one repository and permissions that run needs, and the agent definition holds
    none. Claude scheduled tasks cannot take a per-call credential: their reach is fixed when the task is made (its repositories,
