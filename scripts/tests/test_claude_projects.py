@@ -230,6 +230,12 @@ class Render(Base):
                                  "https://tracker.example/tickets/")
             self.assertNotIn("[[", out)
             self.assertIn("https://tracker.example/tickets/<REF>", out)
+            self.assertNotIn("//<REF>", out.replace("https://", ""))
+
+    def test_club_render_names_its_suite(self):
+        meta, body = cp.parse((REAL / "ride-cedar-valley.md").read_text(encoding="utf-8"))
+        out = cp.render_text(cp.template_text(REAL, meta["template"]), meta, cp.sections(body), "https://t.example/tickets")
+        self.assertIn("office tools are m365", out)
 
 
 if __name__ == "__main__":
