@@ -173,6 +173,12 @@ class Environments(Base):
         self.editenv("home.md", "  - OTEL_LOGS_EXPORTER=otlp\n", "")
         self.assertFails("home.md: missing telemetry setting OTEL_LOGS_EXPORTER=otlp")
 
+    def test_environment_missing_telemetry_host(self):
+        self.editenv("flyers.md", "  - [[ grafana.otlp_host ]]\n", "")
+        self.assertFails("flyers.md: allowlist missing telemetry host [[ grafana.otlp_host ]]")
+
+    def test_environment_missing_write_secret(self):
+
 
 class Render(Base):
     def test_render_fills_and_leaves_no_placeholder(self):
