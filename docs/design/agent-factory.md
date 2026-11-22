@@ -1,6 +1,6 @@
 # Design: the agent factory (dispatcher, identity broker, hosted agents)
 
-Status: draft for Michael's review. Nothing here is decided or built. Sign-off: LAB-1370.
+Status: draft for Michael's review. Two choices decided (below); nothing is built. Sign-off: LAB-1370.
 Source: Michael, 22 Nov 2026, 7:28 to 7:46 AM Mountain. He wants to stop relaying prompts between agents, to follow how others build
 "software factories" instead of a self-built homelab runner, and to avoid another band-aid: the fine-grained personal token proposed for
 the Managed Agents test (LAB-1370) was rejected because it makes the agent act as him and widens Actions write to seven repositories.
@@ -82,14 +82,15 @@ history shows an agent, not Michael (NEXUS-1022 agent identities, NEXUS-1388 lea
   the dispatcher's token step.
 - The headless runner and scheduled coordinator designs are marked superseded once this is approved.
 
-## Open choices for Michael
+## Decided (Michael, 22 Nov 2026, 7:51 AM Mountain)
 
-Asked one at a time on LAB-1370.
+1. Dispatcher host: the homelab runner, for now (Vault and the App keys are already there).
+2. Cap: one item at a time while testing, so a bad run cannot burn the monthly credits in a day. Raised only on his approval.
 
-1. Dispatcher host: the homelab runner (where Vault and the App keys are) or a GitHub-hosted runner (no homelab dependency, but it needs
-   another way to reach Vault).
-2. Whether agents may comment on Iris tickets themselves through a read and comment Iris credential, or only the dispatcher writes.
-3. Cap for the first week (1, as today, or more).
+## Open choice for Michael
+
+Asked on LAB-1370: whether agents may comment on Iris tickets themselves through a read and comment Iris credential, or only the
+dispatcher writes to Iris.
 
 ## Not in this design
 
