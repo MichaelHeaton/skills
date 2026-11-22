@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://platform.claude.com/schemas/ant/beta/environment.json
+# Cloud sandbox for the agent roles (LAB-1370). Limited networking: GitHub only, plus package registries for gh.
+name: agents-cloud
+config:
+  type: cloud
+  packages:
+    apt:
+      - gh
+      - jq
+  networking:
+    type: limited
+    allowed_hosts:
+      - api.github.com
+      - github.com
+      - codeload.github.com
+      - objects.githubusercontent.com
+    allow_mcp_servers: false
+    allow_package_managers: true
