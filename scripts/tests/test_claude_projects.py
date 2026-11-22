@@ -190,6 +190,12 @@ class Environments(Base):
                      "  - OTEL_METRICS_EXPORTER=otlp\n  - SOME_TOKEN=aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0hJ3\n")
         self.assertFails("looks like it holds a secret value")
 
+    def test_secret_without_mint_and_rotation_is_refused(self):
+        self.editenv("home.md", " | minted in the Grafana Cloud access policies with the logs:write scope only, named for this environment", "")
+        self.assertFails("secret needs 'name | what | mint | source: ... | rotation: ...'")
+
+    def test_two_environments_cannot_share_a_token(self):
+        self.editenv("flyers.md", "terrarium_flyers_loki_write", "terrarium_home_loki_write")
 
 
 class Render(Base):
