@@ -57,8 +57,14 @@ and none is a personal token or any agent's:
 A GitHub Actions step cannot receive an HTTP webhook, and `workflow_dispatch` or `repository_dispatch` takes only a GitHub credential, so a
 small **receiver** sits in front of the dispatcher workflow. It is a deterministic service (no model) that takes the App webhook and the
 Managed Agents completion webhook, checks the signature or shared secret, and then calls GitHub with the dispatcher GitHub App
-installation token (Actions write on the dispatcher repository only, minted from the App key in Vault). It holds that App key access and the two
-secrets and nothing else. Where it runs is decision 1. A forwarding workflow in each agent repository was rejected: it would put a
+installation token (Actions write on the dispatcher repository only). It holds the two secrets and nothing else. Where it runs is decision 1.
+
+Two GitHub Apps keep the receiver's reach small, because an App key can mint whatever its App is granted. The **dispatcher App** is
+installed on the agent repositories with read permission on pull request, review and check events only (no contents access), and on the
+dispatcher repository with Actions write. The receiver gets a Vault role that issues only the dispatcher-repository Actions-write token
+from that App's key; it can neither read repository contents nor mint tokens for the agent repositories. A separate **read-token App**,
+installed on the agent repositories with contents read, mints the agents' read-only tokens (part 2, last paragraph). Its key is
+reachable only through the dispatch step's Vault role, never by the receiver or by an agent. A forwarding workflow in each agent repository was rejected: it would put a
 dispatch credential in every repository, and a repository's `GITHUB_TOKEN` cannot dispatch a workflow in another repository anyway.
 
 Anything can call it:
@@ -71,7 +77,7 @@ Anything can call it:
 A run is not tied to the scheduler's hour. The scheduler only hands out work; a session runs as long as the work needs.
 
 The webhook step is deterministic: it checks the kill switch, writes a dispatch record (role, repository, pull request, head SHA,
-ticket, session id), mints the read-only GitHub App token for the one repository
+ticket, session id), mints the read-only token for the one repository from the read-token App
 (the GitHub API takes `repositories` and `permissions` when the token is created; the App key is read from Vault through the
 workflow's signed identity, as Agent Author PR and PR Review Post do), and creates the session with the reference and the token.
 
