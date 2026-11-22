@@ -101,6 +101,13 @@ Agents' own scheduled deployments are not used: the scheduler and events decide 
 3. Agents write their own notes on the ticket and hold a lease with a heartbeat (7:55 AM, part 3), and runs are started per ticket by
    webhook, with a simple scheduler handing out work (part 2).
 
+4. One agent per role, never one per repository; access is granted per call (Michael, 22 Nov 2026, 8:45 AM Mountain). The
+   dispatcher mints each run's credentials for the one repository and permissions that run needs, and the agent definition holds
+   none. Claude scheduled tasks cannot take a per-call credential: their reach is fixed when the task is made (its repositories,
+   connectors and Michael's GitHub connection), and choosing one repository only limits what is cloned, not what `gh` can read.
+   So scheduled tasks stay for testing and for jobs where Michael accepts that broader reach; production roles run through the
+   dispatcher on Managed Agents, whose sessions take their repository and token when created.
+
 ## Not in this design
 
 Self-repair checks, skill backtesting and evals, auto-merge of low-risk pull requests. Each is a later ticket once runs are steady.
