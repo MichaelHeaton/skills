@@ -19,6 +19,6 @@ secrets:
 ## Notes
 
 - Trust boundary: Ride Cedar Valley. Only that project runs here; no homelab token and no other club's token is ever placed in this environment.
-- The project label is the `OTEL_RESOURCE_ATTRIBUTES` value `project=<slug>` from the project's `telemetry_label`. How it reaches a session is an open question on LAB-1364.
-- The allowlist holds placeholders for the two telemetry hosts, filled from the local answer file. `to-confirm` stands for the rest of the allowlist, to be captured when the environment is created.
+- Same shape as `home.md`: network access Limited with no extra domains and package managers on (the telemetry hosts are allowed by the network secrets); two variables; the setup script from `make -s cloud-setup` carries the metrics settings (cloud environments drop `OTEL_*` variables); no repositories on the environment.
+- The `LOKI_HOST` value claude-ride-cedar-valley is a proposed label, set when the environment is created; it must differ from every other environment's. Telemetry is labelled per environment, not per project.
 - Token minting for this environment is part of LAB-1256 (widened by Michael to cover the three environments).
