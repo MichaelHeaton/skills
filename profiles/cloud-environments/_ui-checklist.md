@@ -6,7 +6,7 @@ claude.ai cloud environments are not API-managed, so each one is created or upda
 
 1. Run the lint: `python3 scripts/claude_projects.py lint`. It must print `OK`.
 2. Open the environment's file (`profiles/cloud-environments/<slug>.md`). `to-confirm` entries and `[[ ... ]]` placeholders are filled in below from your local answer file; a `to-confirm` means decide it now and update the file in a PR first.
-3. Migrating `Home` from Terrarium-Agent: open Terrarium-Agent in claude.ai and write down its network allowlist and variable names (not secret values) and compare them with `home.md`. Add anything missing to the file in a PR. Keep Terrarium-Agent until every project that uses it is on `Home` and logs arrive.
+3. `Home` is the old Terrarium-Agent, renamed in claude.ai, so its settings and tokens are already live. Compare `home.md` with the live environment once (network access, variable names, secret names; never values) and fix the file in a PR if they differ.
 
 ## Per environment
 

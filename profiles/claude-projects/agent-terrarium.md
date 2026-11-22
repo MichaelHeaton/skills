@@ -27,8 +27,8 @@ Keep; its 🍣 style is the model for the other icons (Michael, LAB-1364). I fou
 
 ## What do you want to work on
 
-Agent Terrarium: where agent logs, metrics and metadata from every project's Terrarium-Agent cloud environment land and are observed. No Iris project yet; tickets in the OPS space (proposed).
+Agent Terrarium: where agent logs, metrics and metadata from every project's Home cloud environment land and are observed. No Iris project yet; tickets in the OPS space (proposed).
 
 ## Standing rules
 
-- Agent logs, metrics and metadata flow here from every project's Terrarium-Agent cloud environment; keep that path working and don't log secrets or ticket bodies.
+- Agent logs, metrics and metadata flow here from every project's Home cloud environment; keep that path working and don't log secrets or ticket bodies.
