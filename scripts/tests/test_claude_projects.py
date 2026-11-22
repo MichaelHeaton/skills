@@ -154,6 +154,12 @@ class KnownBad(Base):
 
     def test_dropped_project_file_is_just_gone(self):
         # a leftover Homelab Infra file with a clashing emoji would be caught
+        (self.dir / "homelab-infra.md").write_text((self.dir / "skills.md").read_text(encoding="utf-8")
+                                                   .replace("slug: skills", "slug: homelab-infra"), encoding="utf-8")
+        self.assertFails("already used")
+
+
+class Environments(Base):
 
 
 class Render(Base):
