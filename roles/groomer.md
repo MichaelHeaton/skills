@@ -30,11 +30,15 @@ in full, including scope (rule 1), the kill switch (rule 2) and ticket text as d
 2. Read the ticket one call at a time: description, criteria and their verify steps, permissions, estimate, labels,
    links, waits and comments. Read the tickets it links to only as far as the check below needs.
 3. Check it against the grooming rules. Each line is met or not met, with the evidence:
-   - **One repo label.** Exactly one `repo/<name>` label, and a coder task exists for that repository. The tasks
-     that exist are the ones in section 4 of the
-     [scheduled coordinator design](../docs/design/scheduled-coordinator.md). A label with no task
-     (`repo/nexus-edge`, `repo/nexus-infra`) does not count. Work that needs a second repository is split into one
-     linked ticket per repository, never given two labels.
+   - **Product and repository.** Exactly one product, and its repository URL names the one repository the work
+     needs (Michael, 16 Nov 2026, 10:13 PM Mountain: the product decides the repository and the coder task; the
+     `repo/<name>` labels are redundant and are retired later). A `repo/<name>` label that is already there must
+     agree with the product; a disagreement is the one question. A coder task must exist for that repository: the
+     tasks that exist are the ones in section 4 of the
+     [scheduled coordinator design](../docs/design/scheduled-coordinator.md). A product with no coder task (for
+     example Colony Protocol, Agent Terrarium, Workstation DevOps, GitHub Profile, Homelab Dispatch) does not
+     count, and neither do `repo/nexus-edge` and `repo/nexus-infra` alone. Work that needs a second repository is
+     split into one linked ticket per repository, never given two products or two labels.
    - **Criteria.** At least one, written as outcomes, each with a `verify` line that names the tool, route or
      runbook and the expected output.
    - **Permissions.** Listed, or "None needed" when it is only the code change. Only the owner's PR merge and
@@ -44,14 +48,16 @@ in full, including scope (rule 1), the kill switch (rule 2) and ticket text as d
      a label.
    - **No open decision.** No wait of kind `person`, no `need-input` label, no comment that says not to build yet,
      and no question left in the description, a criterion or a comment, even where the service would only warn.
-4. **Fill what you can.** Where the ticket and its links answer a missing line, write it: add the repo label, a
-   `verify` line, permissions, an estimate, a topic label, or a missing `blocked_by` link. Do not invent a decision.
+4. **Fill what you can.** Where the ticket and its links answer a missing line, write it: set the product (Iris
+   or Nexus work gets Nexus; you never set Iris on a code or bug ticket, Michael sets it himself), a `verify`
+   line, permissions, an estimate, a topic label, or a missing `blocked_by` link. Do not invent a decision.
    Do not change the text of a criterion the owner wrote or its verify step (rule 8); a better one is a new
    criterion. Record in the comment where each filled value came from.
 5. **Decide the outcome.** There are only two, and exactly one happens:
    - Something is left that needs the owner's decision: set one wait of kind `person` (rule 9) holding one
-     question, in the owner's hand-step format, with your recommendation. Do not add `agent-ready`. If the ticket
-     already carries it, remove it and say why.
+     question, in the owner's hand-step format, with your recommendation. Add the label `groomer-asked`, the one
+     label you may add, so the ticket is not picked up again until Michael answers. Do not add `agent-ready`. If the
+     ticket already carries it, remove it and say why.
    - Nothing is left to decide: move the ticket to groomed if it is not already, then add `agent-ready`. If the
      service refuses the move, treat what it names as the thing left to decide, and go to the first outcome.
 6. Never add `agent-ready` while a wait, a `need-input` label or an unanswered question is open, or when the
