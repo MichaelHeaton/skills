@@ -92,6 +92,14 @@ class KnownBad(Base):
         self.edit("_template.md", " in patch mode", "")
         self.assertFails("App PR rule")
 
+    def test_template_tells_every_session_to_take_a_lease(self):
+        self.edit("_template.md", "Take a lease only when this session is an agent identity", "Take a lease")
+        self.assertFails("lease only for agent identities")
+
+    def test_club_template_tells_every_session_to_take_a_lease(self):
+        self.edit("_template-club.md", "Take a lease only when this session is an agent identity", "Take a lease")
+        self.assertFails("lease only for agent identities")
+
     def test_template_drops_source_of_truth(self):
         self.edit("_template.md", "The ticket is the one source of truth.", "Tickets are useful.")
         self.assertFails("ticket is the one source of truth")
