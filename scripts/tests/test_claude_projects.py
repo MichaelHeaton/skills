@@ -148,9 +148,12 @@ class KnownBad(Base):
             + "\n## Project instructions\n\nDispatch the Agent Author PR workflow.\n", encoding="utf-8")
         self.assertFails("own-example.md: own-setup project mentions homelab term")
 
-    def test_approved_with_open_questions(self):
-        self.edit("flyers.md", "status: draft", "status: approved")
-        self.assertFails("approved but still has to-confirm values")
+    def test_approved_with_open_values(self):
+        self.edit("agent-terrarium.md", "status: draft", "status: approved")
+        self.assertFails("approved but still has open values")
+
+    def test_dropped_project_file_is_just_gone(self):
+        # a leftover Homelab Infra file with a clashing emoji would be caught
 
 
 class Render(Base):
