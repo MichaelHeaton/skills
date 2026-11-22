@@ -25,15 +25,15 @@ For each secret reference in the file, in this order and stopping at each check:
 1. Mint a new token as the `mint` text says, with only the scope it names, tagged to this environment. One token per environment: never copy a token from another environment.
 2. Store it at the `source:` location (the answer file says where), not in a file or chat.
 3. Paste it into the environment's network secret for that host in claude.ai.
-4. Check it worked: start a session in a project that uses this environment and confirm new logs and metrics arrive in Agent Terrarium, tagged with the project's label.
+4. Check it worked: start a session in a project that uses this environment and confirm new logs and metrics arrive in Agent Terrarium, labelled with this environment's `LOKI_HOST`.
 5. Revoke the old token. Check: a session started now still reports telemetry.
 
 ## Check it worked
 
-1. Reopen the environment: rows 1 to 4 match the file, and no `to-confirm` or `[[ ... ]]` text is left in the claude.ai fields.
+1. Reopen the environment: rows 1 to 5 match the file, and no `to-confirm` or `[[ ... ]]` text is left in the claude.ai fields.
 2. Each project listed in the file shows this environment in its project settings.
 3. Reply on LAB-1364 with the environment name and "applied".
 
-## Project label
+## Telemetry label
 
-Telemetry for a project is told apart by a label, not by a separate environment: the value `project=<slug>` (the project's `telemetry_label`) for the variable named in the file's `project_label_var`. Every project's label is in its file. How the label reaches a session is an open question on LAB-1364; until it is decided, nothing sets it.
+Telemetry is told apart per environment, not per project: `LOKI_HOST` is the Loki host label and `terrarium.host` on metrics. Home keeps `claude-cloud`; the proposed values for the clubs are in their files and must differ from each other. All five homelab projects therefore show as one host. How a per-project label would reach a session is an open question on LAB-1364; until it is decided, nothing sets one.
