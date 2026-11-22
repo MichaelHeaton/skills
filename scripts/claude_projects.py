@@ -43,7 +43,7 @@ CLUB_RULES = COMMON_RULES + [
 ]
 TEMPLATES = {"_template.md": HOMELAB_RULES, "_template-club.md": CLUB_RULES}
 # Own-setup projects (template: own) must carry none of these.
-HOMELAB_TERMS = ["homelab-infra", "Agent Author PR", "Terrarium-Agent", "platform-bootstrap"]
+HOMELAB_TERMS = ["homelab-infra", "Agent Author PR", "Terrarium-Agent", "platform-bootstrap", "Vault", "PR Review Post"]
 # Environment-specific or stale terms blocked from the repo (LAB-1325 X1, project rules).
 BANNED = [r"specterrealm", r"\bKong\b", r"336090301942", r"\bPlane\b", r"\bAdobe\b", r"\bUV Cyber\b", r"\bUVCYBER\b",
           r"https?://\S*\.(?:specterrealm|mccleaton)\.", r"\brealm\b"]
@@ -87,8 +87,8 @@ def sections(body):
     return {k: "\n".join(v).strip() for k, v in out.items()}
 
 
-def template_text(directory):
-    lines = (Path(directory) / "_template.md").read_text(encoding="utf-8").split("\n")
+def template_text(directory, name="_template.md"):
+    lines = (Path(directory) / name).read_text(encoding="utf-8").split("\n")
     idx = [i for i, l in enumerate(lines) if l.strip() == "---"]
     if len(idx) < 2:
         raise ValueError("_template.md needs the instruction text between two --- lines")
@@ -97,9 +97,10 @@ def template_text(directory):
 
 def render_text(tmpl, meta, secs, ticket_url=None):
     subs = {"project.example_ticket": meta.get("example_ticket", ""),
-            "project.standing_rules": secs.get("Standing rules", "")}
+            "project.standing_rules": secs.get("Standing rules", ""),
+            "workspace.suite": meta.get("workspace_suite", "")}
     if ticket_url is not None:
-        subs["tracker.ticket_url"] = ticket_url
+        subs["tracker.ticket_url"] = ticket_url.rstrip("/")
     return re.sub(r"\[\[\s*([\w.]+)\s*\]\]", lambda m: subs.get(m.group(1), m.group(0)), tmpl)
 
 
