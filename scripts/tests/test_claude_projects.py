@@ -100,19 +100,23 @@ class KnownBad(Base):
         self.edit("_template.md", "PR Review Post", "review tool")
         self.assertFails("PR Review Post reviewer rule")
 
+    def test_ticket_link_rule_needs_slash_ref(self):
+        self.edit("_template.md", "[[ tracker.ticket_url ]]/<REF>", "[[ tracker.ticket_url ]]")
+        self.assertFails("ticket references are links")
+
     def test_unknown_placeholder(self):
-        self.edit("_template.md", "Dates and times in Mountain.", "Dates in [[ project.timezone ]].")
+        self.edit("_template.md", "Dates and times in Mountain.", "Dates in [[ project.timezone ]]. Mountain.")
         self.assertFails("unknown placeholder [[ project.timezone ]]")
 
     def test_duplicate_emoji_and_colour(self):
-        self.edit("flyers.md", "display_name: 🚴", "display_name: 🧰")
-        self.edit("flyers.md", "emoji: 🚴", "emoji: 🧰")
-        self.edit("flyers.md", "colour: red", "colour: purple")
-        self.assertFails("emoji 🧰 already used")
+        self.edit("flyers-cycling-club.md", "display_name: \U0001f6b4", "display_name: \U0001f9f0")
+        self.edit("flyers-cycling-club.md", "emoji: \U0001f6b4", "emoji: \U0001f9f0")
+        self.edit("flyers-cycling-club.md", "colour: pink", "colour: purple")
+        self.assertFails("already used")
         self.assertFails("colour purple already used")
 
     def test_display_name_without_emoji(self):
-        self.edit("skills.md", "display_name: 🧰 Skills", "display_name: Skills")
+        self.edit("skills.md", "display_name: \U0001f9f0 Skills", "display_name: Skills")
         self.assertFails("display_name must start with the emoji")
 
     def test_colour_outside_palette(self):
@@ -127,9 +131,22 @@ class KnownBad(Base):
         self.edit("skills.md", "  - MichaelHeaton/homelab-infra\n", "")
         self.assertFails("repos must include MichaelHeaton/homelab-infra")
 
+    def test_club_instructions_leak_homelab_rules(self):
+        self.edit("ride-cedar-valley.md", "member details stay out of public repos.",
+                  "member details stay out of public repos. Dispatch the Agent Author PR workflow.")
+        self.assertFails("club instructions mention homelab term 'Agent Author PR'")
+
+    def test_club_without_workspace_suite(self):
+        self.edit("flyers-cycling-club.md", "workspace_suite: google\n", "")
+        self.assertFails("workspace_suite must be one of")
+
     def test_own_setup_project_leaks_homelab_rules(self):
-        self.edit("rvc.md", "no homelab repos", "dispatch the Agent Author PR workflow")
-        self.assertFails("own-setup project mentions homelab term")
+        (self.dir / "own-example.md").write_text(
+            (self.dir / "skills.md").read_text(encoding="utf-8")
+            .replace("slug: skills", "slug: own-example").replace("template: _template.md", "template: own")
+            .replace("\U0001f9f0", "\U0001f9ea").replace("colour: purple", "colour: yellow")
+            + "\n## Project instructions\n\nDispatch the Agent Author PR workflow.\n", encoding="utf-8")
+        self.assertFails("own-example.md: own-setup project mentions homelab term")
 
     def test_approved_with_open_questions(self):
         self.edit("flyers.md", "status: draft", "status: approved")
