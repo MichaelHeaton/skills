@@ -32,6 +32,12 @@ class Base(unittest.TestCase):
         self.assertIn(old, t, "test setup: text to break not found")
         p.write_text(t.replace(old, new, 1), encoding="utf-8")
 
+    def editenv(self, name, old, new):
+        p = self.envdir / name
+        s = p.read_text(encoding="utf-8")
+        self.assertIn(old, s, "test setup: text to break not found")
+        p.write_text(s.replace(old, new, 1), encoding="utf-8")
+
     def assertFails(self, needle):
         probs = cp.lint(self.dir)
         self.assertTrue(any(needle in p for p in probs), f"expected {needle!r} in {probs}")
