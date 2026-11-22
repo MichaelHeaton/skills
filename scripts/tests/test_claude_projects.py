@@ -72,16 +72,16 @@ class RealFiles(Base):
 
 class KnownBad(Base):
     def test_missing_required_field(self):
-        self.edit("skills.md", "environment: Terrarium-Agent\n", "")
+        self.edit("skills.md", "environment: Home\n", "")
         self.assertFails("skills.md: missing field environment")
 
     def test_empty_list(self):
-        self.edit("flyers.md", "iris_spaces:\n  - FLYERS\n", "iris_spaces:\n")
-        self.assertFails("flyers.md: missing or empty list iris_spaces")
+        self.edit("flyers-cycling-club.md", "iris_spaces:\n  - FLYERS\n", "iris_spaces:\n")
+        self.assertFails("flyers-cycling-club.md: missing or empty list iris_spaces")
 
     def test_template_drops_lab_1352_rule(self):
         self.edit("_template.md", "(LAB-1352)", "")
-        self.assertFails("missing rule: test-per-finding rule LAB-1352")
+        self.assertFails("_template.md: missing rule: test-per-finding rule LAB-1352")
         self.assertFails("skills.md: rendered instructions miss rule: test-per-finding rule LAB-1352")
 
     def test_template_drops_patch_mode(self):
