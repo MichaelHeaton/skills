@@ -84,6 +84,10 @@ class KnownBad(Base):
         self.assertFails("_template.md: missing rule: test-per-finding rule LAB-1352")
         self.assertFails("skills.md: rendered instructions miss rule: test-per-finding rule LAB-1352")
 
+    def test_club_template_drops_lab_1352_rule(self):
+        self.edit("_template-club.md", "(LAB-1352)", "")
+        self.assertFails("ride-cedar-valley.md: rendered instructions miss rule: test-per-finding rule LAB-1352")
+
     def test_template_drops_patch_mode(self):
         self.edit("_template.md", " in patch mode", "")
         self.assertFails("App PR rule")
