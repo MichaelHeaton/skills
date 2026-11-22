@@ -185,6 +185,12 @@ class Environments(Base):
         self.editenv("home.md", "source: [[ vault.terrarium_home_loki_write ]]", "source: glc_abcdefghijklmnop0123456789")
         self.assertFails("looks like it holds a secret value")
 
+    def test_secret_value_in_env_var_is_refused(self):
+        self.editenv("home.md", "  - OTEL_METRICS_EXPORTER=otlp\n",
+                     "  - OTEL_METRICS_EXPORTER=otlp\n  - SOME_TOKEN=aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0hJ3\n")
+        self.assertFails("looks like it holds a secret value")
+
+
 
 class Render(Base):
     def test_render_fills_and_leaves_no_placeholder(self):
