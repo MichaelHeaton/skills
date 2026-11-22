@@ -1,6 +1,6 @@
 ---
 name: statechart
-description: "Check a TLA+ model of a system that moves between states (a product flow, protocol or service) and draw it as a Mermaid statechart. The report gives the shortest path to each state that breaks a rule. Use to show a bug as a path through states."
+description: "Checks a TLA+ model of a system that moves between states (a product flow, protocol or service) and draws it as a Mermaid statechart. The report gives the shortest path to each state that breaks a rule. Use to show a bug as a path through states."
 ---
 
 # Statechart
@@ -17,7 +17,7 @@ sh <skill dir>/scripts/statechart SPEC.tla [--config FILE] [--view FILE] [--out 
 
 `scripts/statechart.ts` is TypeScript, so run it with a runtime that can execute TypeScript. `scripts/statechart` is a POSIX shell script that picks one; it is stored without the executable bit, so run it with `sh` as shown. On native Windows, run `node --disable-warning=ExperimentalWarning <skill dir>/scripts/statechart.ts` with Node 22.18 to 22.x, or Node 23.6 or later.
 
-The first run installs TLC and Java with mise and needs the network.
+The first run installs TLC and Java with mise and needs the network. Drawing an image is optional and needs a second network fetch: on first use `references/render.md` installs `pele@1.9.0` from npm (pinned by version, not by hash). The Mermaid text in `chart.mmd` needs no install.
 
 ## Write the spec
 

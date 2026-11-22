@@ -1,6 +1,6 @@
 ---
 name: create-formal-verification-skill
-description: "Generate a project-local skill that formally verifies the code where a bug costs most and tests reach least, using whichever tool fits (model checker, prover, code verifier). Use when concurrency, retries, state machines or parsers need more than tests, or when asked to model-check or prove code."
+description: "Generates a project-local skill that formally verifies the code where a bug costs most and tests reach least, using whichever tool fits (model checker, prover, code verifier). Use when concurrency, retries, state machines or parsers need more than tests, or when asked to model-check or prove code."
 ---
 
 # Create a formal verification skill

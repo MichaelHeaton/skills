@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: "Use only when asked for TDD, a failing test or a regression test, or when a bug has an obvious cheap local test target. Skip when the test path is unclear, expensive, integration-heavy or not requested."
+description: "Fixes a bug test-first: writes a failing test, watches it fail, then fixes the code. Use only when asked for TDD, a failing test or a regression test, or when a bug has an obvious cheap local test target. Skip when the test path is unclear, expensive, integration-heavy or not requested."
 ---
 
 # TDD Bug Fix

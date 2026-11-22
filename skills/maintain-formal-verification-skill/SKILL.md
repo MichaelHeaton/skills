@@ -1,6 +1,6 @@
 ---
 name: maintain-formal-verification-skill
-description: "Bring a project's formal verification back in line with the code after changes: find commits that touched verified code, update the model or properties, rerun, and say whether each failure is drift or a bug. Use after merges or refactors that touched verified code without rechecking it."
+description: "Brings a project's formal verification back in line with the code after changes: finds commits that touched verified code, updates the model or properties, reruns, and says whether each failure is drift or a bug. Use after merges or refactors that touched verified code without rechecking it."
 ---
 
 # Maintain a formal verification skill
