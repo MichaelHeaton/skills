@@ -178,6 +178,12 @@ class Environments(Base):
         self.assertFails("flyers.md: allowlist missing telemetry host [[ grafana.otlp_host ]]")
 
     def test_environment_missing_write_secret(self):
+        self.editenv("ride-cedar-valley.md", "  - otlp_write |", "  - something_else |")
+        self.assertFails("missing secret reference otlp_write")
+
+    def test_secret_value_in_a_reference_is_refused(self):
+        self.editenv("home.md", "source: [[ vault.terrarium_home_loki_write ]]", "source: glc_abcdefghijklmnop0123456789")
+        self.assertFails("looks like it holds a secret value")
 
 
 class Render(Base):
