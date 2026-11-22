@@ -2,8 +2,7 @@
 slug: home
 name: Home
 status: draft
-purpose: Agent sessions for the homelab, Nexus, skills, Terrarium and Colony Protocol work. Replaces Terrarium-Agent; migrate its settings first.
-project_label_var: OTEL_RESOURCE_ATTRIBUTES
+purpose: Agent sessions for the homelab, Nexus, skills, Terrarium and Colony Protocol work. Home is the renamed Terrarium-Agent, with its settings and tokens unchanged.
 projects:
   - homelab-agent-ops
   - nexus
