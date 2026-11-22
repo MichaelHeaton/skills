@@ -124,7 +124,7 @@ def lint_environments(envdir, project_meta, problems):
     if not d.is_dir():
         problems.append("cloud-environments: folder missing")
         return
-    envs, seen_sources = {}, {}
+    envs, seen_sources, seen_hosts = {}, {}, {}
     for f in sorted(p for p in d.glob("*.md") if not p.name.startswith("_")):
         label = f"cloud-environments/{f.name}"
         text = f.read_text(encoding="utf-8")
@@ -156,18 +156,33 @@ def lint_environments(envdir, project_meta, problems):
         for need in sorted(ENV_REQUIRED_VARS - set(env_vars)):
             problems.append(f"{label}: missing telemetry setting {need}")
         for item in env_vars:
-            if not re.fullmatch(r"[A-Z][A-Z0-9_]*=[^\s]*", item):
+            if not re.fullmatch(r"[A-Z][A-Z0-9_]*=(?:\[\[ [\w.]+ \]\]|\S)+", item):
                 problems.append(f"{label}: env var {item!r} must be NAME=value without spaces")
-        if meta.get("project_label_var") and any(i.startswith(meta["project_label_var"] + "=") for i in env_vars):
-            problems.append(f"{label}: the project label is set per project, not in the environment")
-        for need in sorted(ENV_HOSTS - set(meta.get("network_allowlist", []))):
-            problems.append(f"{label}: allowlist missing telemetry host {need}")
+            if item.startswith("OTEL_"):
+                problems.append(f"{label}: {item.split('=')[0]} is dropped before the session starts; set it in the setup script, not as a variable")
+        host = next((i.split("=", 1)[1] for i in env_vars if i.startswith(ENV_LABEL_VAR + "=")), "")
+        if not host:
+            problems.append(f"{label}: missing {ENV_LABEL_VAR} (telemetry is labelled per environment)")
+        elif host in seen_hosts:
+            problems.append(f"{label}: {ENV_LABEL_VAR}={host} is also used by {seen_hosts[host]} (one label per environment)")
+        else:
+            seen_hosts[host] = label
+        setup = meta.get("setup_script", "")
+        if isinstance(setup, str) and setup and (not setup.startswith(SETUP_SCRIPT_PREFIX) or len(setup) > 200):
+            problems.append(f"{label}: setup_script must be a one-line reference starting '{SETUP_SCRIPT_PREFIX}', never the script itself")
+        allow = meta.get("network_allowlist", [])
+        for h in sorted(ENV_HOSTS & set(allow)):
+            problems.append(f"{label}: telemetry host {h} is allowed by its network secret, not the allowlist")
+        if OPEN_VALUES & set(allow):
+            problems.append(f"{label}: allowlist must be the live list, not an open value")
         names = set()
         for s in meta.get("secrets", []):
             parts = [p.strip() for p in s.split("|")]
             if len(parts) != 5 or not parts[3].startswith("source:") or not parts[4].startswith("rotation:") or not all(parts):
                 problems.append(f"{label}: secret needs 'name | what | mint | source: ... | rotation: ...': {parts[0]!r}")
                 continue
+            if "type Basic" not in parts[1] or "username" not in parts[1]:
+                problems.append(f"{label}: secret {parts[0]} must say 'type Basic' and where its username comes from")
             names.add(parts[0])
             src = parts[3][len("source:"):].strip()
             if src in seen_sources:

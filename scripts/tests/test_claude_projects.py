@@ -169,9 +169,9 @@ class Environments(Base):
         self.edit("skills.md", "environment: Home", "environment: Terrarium-Agent")
         self.assertFails("skills.md: environment 'Terrarium-Agent' has no file in cloud-environments")
 
-    def test_environment_missing_telemetry_setting(self):
-        self.editenv("home.md", "  - OTEL_LOGS_EXPORTER=otlp\n", "")
-        self.assertFails("home.md: missing telemetry setting OTEL_LOGS_EXPORTER=otlp")
+    def test_environment_missing_loki_url(self):
+        self.editenv("home.md", "  - LOKI_URL=[[ grafana.loki_url ]]\n", "")
+        self.assertFails("home.md: missing telemetry setting LOKI_URL=[[ grafana.loki_url ]]")
 
     def test_environment_missing_telemetry_host(self):
         self.editenv("flyers.md", "  - [[ grafana.otlp_host ]]\n", "")
