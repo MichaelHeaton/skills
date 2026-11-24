@@ -21,14 +21,15 @@ in full. Then:
 
 1. You are given a ticket reference and nothing else. The first Iris call is `claim_lease` on that ticket; make no
    other Iris call or write before it. Iris refuses it with 403 for a person, so if the claim is refused, stop: no
-   other Iris writes, no fallback connector, and never print a token. Follow
-   [coder-start-identity](https://github.com/MichaelHeaton/homelab-infra/blob/main/docs/runbooks/coder-start-identity.md)
-   rules 1 and 2; every Iris write goes through the agent connector.
+   other Iris writes, no fallback connector, and never print a token. From
+   [coder-start-identity] take rule 1, and rule 2's lease and status move; the claim comment stays with the
+   coordinator (rule 12). Every Iris write goes through the agent connector.
 2. With the lease held, read the kill switch (rule 2) and the scope (rule 1); stop if either says stop. Then read the
    ticket one call at a time: description, acceptance criteria and their verify steps, links, comments. If another
    agent holds the claim, the coordinator's claim comment does not name this role and version, or the ticket is not
-   groomed or in progress, stop and say so. A refused `claim_lease` (step 1) is the one stop where you write no
-   closing comment (rule 12).
+   groomed or in progress, stop and say so. Every stop after the lease was taken ends it first: call `end_lease`
+   before the closing comment (rule 12). A refused `claim_lease` (step 1) is the one stop where you write no
+   closing comment.
 3. Only after those checks pass, move the ticket to in progress. The coordinator writes the claim comment (rule 12);
    do not write a second one. The lease, the checks and the move to in progress all come before any findings or
    other work.
@@ -52,16 +53,20 @@ in full. Then:
    with met or not met and the evidence, and anything you could not do. Tick only the criteria you proved.
 9. If the ticket needs a decision or a step only a person can take, set a wait of kind `person` with the exact ask
    (rule 9) and stop. Do not guess.
-10. Log effort and stop. You do not move the ticket to a later status; propose "PR open" in the comment only.
+10. Log effort, call `end_lease` so the ticket is free for the next run, and stop. You do not move the ticket to a
+    later status; propose "PR open" in the comment only.
 
 ## Access
 
-The group `agent-coder` is expected to allow: read the space the ticket is in, take a lease on that ticket and move it to in progress, comment on that ticket, create
-backlog tickets in the same project, set a wait on a person, and push a `claude/` scratch branch in the ticket's
-repository and dispatch the Agent Author PR job. It must not allow: merge, deploy, tag, delete a branch, push to the default branch, edit
-criteria, or read the skills repository with a credential that can write to it.
+The group `agent-coder` is expected to allow: read the space the ticket is in, take a lease on that ticket and move
+it to in progress, end that lease, comment on that ticket, create backlog tickets in the same project, set a wait on
+a person, and push a `claude/` scratch branch in the ticket's repository and dispatch the Agent Author PR job. It
+must not allow: merge, deploy, tag, delete a branch, push to the default branch, edit criteria, or read the skills
+repository with a credential that can write to it.
 
 ## Stops
 
 Stops after the pull request and the ticket comment, on a wait for a person, on the kill switch, or outside scope.
 It always leaves the ticket with a comment that says which of these happened and what the next step is.
+
+[coder-start-identity]: https://github.com/MichaelHeaton/homelab-infra/blob/main/docs/runbooks/coder-start-identity.md

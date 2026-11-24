@@ -30,6 +30,22 @@ class CoderLease(unittest.TestCase):
     def test_coordinator_writes_claim_comment(self):
         self.assertRegex(self.steps[3], r"(?is)coordinator writes the claim comment")
 
+    def test_runbook_rule_2_taken_without_claim_comment(self):
+        self.assertRegex(self.steps[1], r"(?is)rule 1.{0,200}lease and status move.{0,200}claim comment stays with\s+the\s+coordinator")
+
+    def test_stops_after_lease_end_it_before_closing_comment(self):
+        self.assertRegex(self.steps[2], r"(?is)end_lease.{0,80}before the closing comment")
+
+    def test_handoff_ends_lease(self):
+        self.assertRegex(self.steps[10], r"(?is)end_lease")
+
+    def test_lines_wrapped(self):
+        body = self.text.split("---", 2)[2]
+        for n, line in enumerate(body.splitlines(), 1):
+            if line.startswith("[") and "]: http" in line:
+                continue
+            self.assertLessEqual(len(line), 118, f"roles/coder.md body line {n} is {len(line)} characters")
+
     def test_links_runbook(self):
         self.assertIn(RUNBOOK, self.text)
 
@@ -46,7 +62,7 @@ class CoderLease(unittest.TestCase):
 
     def test_access_lists_lease_and_in_progress(self):
         access = self.text.split("## Access", 1)[1]
-        self.assertRegex(access, r"(?is)take a lease.{0,60}move it to in progress")
+        self.assertRegex(access, r"(?is)take a lease.{0,60}move\s+it\s+to in progress")
 
 
 if __name__ == "__main__":
