@@ -46,7 +46,7 @@ class ReviewerRole(unittest.TestCase):
         for f in FIX_AT:
             self.assertIn(f"`{f}`", t)
 
-    def test_class_and_fix_at_go_in_the_tldr_count(self):
+    def test_class_and_fix_at_go_on_the_count_line(self):
         self.assertIn("count of each class and fix-at next to the checkable and judgement count on the count line", reviewer())
 
     def test_files_through_the_named_report_never_an_ad_hoc_query(self):
@@ -78,6 +78,7 @@ class ReviewerRole(unittest.TestCase):
         t = reviewer()
         self.assertIn("create a ticket (class tickets only) and add a relates link", t)
         self.assertIn("They are not granted by this file", t)
+        self.assertIn("The grant is tracked on LAB-1478", t)
 
     def test_none_findings_are_not_filed(self):
         self.assertIn("A finding marked `none` gets no class ticket", reviewer())

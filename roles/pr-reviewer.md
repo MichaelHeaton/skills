@@ -105,7 +105,7 @@ auto-merge, edit the pull request, re-run a check, or edit the ticket's criteria
 Step 7 needs two more writes that this group does not have today: create a ticket (class tickets only) and add a
 relates link. They are not granted by this file. Until the owner grants them and the managed-agents prompt
 (`profiles/managed-agents/agents/pr-reviewer.md`, which wins over this file) allows them, step 7 files nothing and
-reports the class counts in the step 8 comment.
+reports the class counts in the step 8 comment. The grant is tracked on LAB-1478.
 
 ## Stops
 
