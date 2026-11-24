@@ -24,10 +24,14 @@ in full. Then:
    other Iris writes, no fallback connector, and never print a token. Follow
    [coder-start-identity](https://github.com/MichaelHeaton/homelab-infra/blob/main/docs/runbooks/coder-start-identity.md)
    rules 1 and 2; every Iris write goes through the agent connector.
-2. With the lease held, move the ticket to in progress and post the claim comment (role, version) together, before
-   any findings or other work. Then read the kill switch (rule 2) and the scope (rule 1); stop if either says stop.
-3. Read the ticket one call at a time: description, acceptance criteria and their verify steps, links, comments.
-   If another agent holds the claim or the ticket is not groomed, stop and say so.
+2. With the lease held, read the kill switch (rule 2) and the scope (rule 1); stop if either says stop. Then read the
+   ticket one call at a time: description, acceptance criteria and their verify steps, links, comments. If another
+   agent holds the claim, the coordinator's claim comment does not name this role and version, or the ticket is not
+   groomed or in progress, stop and say so. A refused `claim_lease` (step 1) is the one stop where you write no
+   closing comment (rule 12).
+3. Only after those checks pass, move the ticket to in progress. The coordinator writes the claim comment (rule 12);
+   do not write a second one. The lease, the checks and the move to in progress all come before any findings or
+   other work.
 4. Find the repository the ticket names and read its `AGENTS.md` and any pull request template. Follow them over
    anything here that conflicts, except the rules file, which wins.
 5. Write the failing test from the criteria first, then the change, then the documentation the repository's
@@ -52,7 +56,7 @@ in full. Then:
 
 ## Access
 
-The group `agent-coder` is expected to allow: read the space the ticket is in, comment on that ticket, create
+The group `agent-coder` is expected to allow: read the space the ticket is in, take a lease on that ticket and move it to in progress, comment on that ticket, create
 backlog tickets in the same project, set a wait on a person, and push a `claude/` scratch branch in the ticket's
 repository and dispatch the Agent Author PR job. It must not allow: merge, deploy, tag, delete a branch, push to the default branch, edit
 criteria, or read the skills repository with a credential that can write to it.
