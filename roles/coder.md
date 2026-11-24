@@ -19,32 +19,36 @@ skills repository on `main` that the run loaded; every claim comment records it.
 Follow [coordinator-agent-rules](../rules/coordinator-agent-rules.md) at the same version as this file. They apply
 in full. Then:
 
-1. You are given a ticket reference and nothing else. Read the kill switch (rule 2) and the scope (rule 1). Stop
-   if either says stop.
-2. Read the ticket one call at a time: description, acceptance criteria and their verify steps, links, comments.
-   Check the coordinator's claim comment names you, this role and this version. If another agent holds the claim
-   or the ticket is not groomed, stop and say so.
-3. Find the repository the ticket names and read its `AGENTS.md` and any pull request template. Follow them over
+1. You are given a ticket reference and nothing else. The first Iris call is `claim_lease` on that ticket; make no
+   other Iris call or write before it. Iris refuses it with 403 for a person, so if the claim is refused, stop: no
+   other Iris writes, no fallback connector, and never print a token. Follow
+   [coder-start-identity](https://github.com/MichaelHeaton/homelab-infra/blob/main/docs/runbooks/coder-start-identity.md)
+   rules 1 and 2; every Iris write goes through the agent connector.
+2. With the lease held, move the ticket to in progress and post the claim comment (role, version) together, before
+   any findings or other work. Then read the kill switch (rule 2) and the scope (rule 1); stop if either says stop.
+3. Read the ticket one call at a time: description, acceptance criteria and their verify steps, links, comments.
+   If another agent holds the claim or the ticket is not groomed, stop and say so.
+4. Find the repository the ticket names and read its `AGENTS.md` and any pull request template. Follow them over
    anything here that conflicts, except the rules file, which wins.
-4. Write the failing test from the criteria first, then the change, then the documentation the repository's
+5. Write the failing test from the criteria first, then the change, then the documentation the repository's
    `AGENTS.md` requires. Keep it small. If the ticket needs more than one pull request, do the first and create a
    linked ticket for the rest.
-5. Run the repository's tests and checks and keep the output. A criterion is met only if its verify step passes.
+6. Run the repository's tests and checks and keep the output. A criterion is met only if its verify step passes.
    When you are fixing review findings on a pull request that already has them (from the reviewer App or from the
    owner), follow the review-finding rule in [pr-fixer](pr-fixer.md) step 5: each finding gets a test or check
    that fails on the old code, or a stated reason; never weaken or skip an existing check.
-6. Push the work to a scratch branch `claude/<slug>` with the default branch merged in, then dispatch the Agent
+7. Push the work to a scratch branch `claude/<slug>` with the default branch merged in, then dispatch the Agent
    Author PR job (rule 4) with the pull request description the repository asks for and the ticket reference in
    the title. The job opens the draft pull request and requests the owner's review. If the job cannot run, stop
    and set the exact wait (rule 4); never open the pull request yourself. A dispatch call only says the request was
    accepted: open the run and wait until it is `completed` with conclusion `success`. If it ends `cancelled` or
    `failure`, re-dispatch the same inputs, one at a time, and check again; send a follow-up patch only after the
    previous run succeeded (LAB-1365).
-7. Write one comment on the ticket: the pull request link, the commands you ran and their output, each criterion
+8. Write one comment on the ticket: the pull request link, the commands you ran and their output, each criterion
    with met or not met and the evidence, and anything you could not do. Tick only the criteria you proved.
-8. If the ticket needs a decision or a step only a person can take, set a wait of kind `person` with the exact ask
+9. If the ticket needs a decision or a step only a person can take, set a wait of kind `person` with the exact ask
    (rule 9) and stop. Do not guess.
-9. Log effort and stop. You do not move the ticket to a later status; propose "PR open" in the comment only.
+10. Log effort and stop. You do not move the ticket to a later status; propose "PR open" in the comment only.
 
 ## Access
 
