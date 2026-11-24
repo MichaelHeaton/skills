@@ -37,10 +37,11 @@ Proposed verdicts across the 120 ai-skills skills: fix 31, keep 35, merge 36, re
 | groomer | role | `roles/groomer.md` | Checks a ticket against grooming rules, makes it agent-ready or sets one wait | keep | none | overlaps ai-skills `issue-triage`, `issue-update` | Scheduled coordinator (pinned SHA) | yes |
 | pr-fixer | role | `roles/pr-fixer.md` | Fixes review comments and failing checks on one agent PR | keep | none | none | Scheduled coordinator (pinned SHA) | yes |
 | pr-reviewer | role | `roles/pr-reviewer.md` | Reviews one agent PR against REVIEW.md and its ticket | keep | none | overlaps ai-skills `contextual-pr-review`, `deep-review`, `reviewer` agent | Scheduled coordinator (pinned SHA) | yes |
+| qa | role | `roles/qa.md` | Verifies one deployed ticket against each criterion's verify step, ticks with evidence, moves it on or back with the gap | keep | none | none | n8n QA watcher (LAB-1443), pinned SHA | yes |
 | scheduled-coordinator | design doc | `docs/design/scheduled-coordinator.md` | Approved design of the scheduled coordinator (moved from nexus) | keep | none by search; its "First live run" and "Not yet verified" sections (lines 95-97) are dated 16 Nov 2026 and may be out of date | none | Read by people; it states that roles load from this repo at a pinned SHA | no (design doc) |
 | README.md, CODEOWNERS | repo files | root | README and owner (`* @MichaelHeaton`) | keep | none | none | n/a | no |
 
-Roles carry `access_group` (agent-coder, agent-groomer, agent-pr-fixer, agent-pr-reviewer) and `pins: []` in frontmatter; two roles name `model: Opus 5.5`. This frontmatter is not the Agent Skills spec (`name` + `description`), which matters for the design step.
+Roles carry `access_group` (agent-coder, agent-groomer, agent-pr-fixer, agent-pr-reviewer, agent-qa) and `pins: []` in frontmatter; two roles name `model: Opus 5.5`. This frontmatter is not the Agent Skills spec (`name` + `description`), which matters for the design step.
 
 ## Repo 2: MichaelHeaton/ai-skills (old)
 
