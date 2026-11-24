@@ -47,7 +47,7 @@ class ReviewerRole(unittest.TestCase):
             self.assertIn(f"`{f}`", t)
 
     def test_class_and_fix_at_go_in_the_tldr_count(self):
-        self.assertIn("count of each class and fix-at next to the checkable and judgement count", reviewer())
+        self.assertIn("count of each class and fix-at next to the checkable and judgement count on the count line", reviewer())
 
     def test_files_through_the_named_report_never_an_ad_hoc_query(self):
         t = reviewer()
@@ -68,6 +68,16 @@ class ReviewerRole(unittest.TestCase):
         t = reviewer()
         self.assertIn("<repo>#<pr> @ <sha>: <one line>", t)
         self.assertIn("relates link to the pull request's ticket", t)
+
+    def test_missing_report_or_access_files_nothing_and_reports_counts(self):
+        t = reviewer()
+        self.assertIn("file nothing and put the unfiled class counts in the step 8 comment", t)
+        self.assertIn("Never read an error as \"not found\"", t)
+
+    def test_access_section_says_ticket_create_and_link_are_not_granted(self):
+        t = reviewer()
+        self.assertIn("create a ticket (class tickets only) and add a relates link", t)
+        self.assertIn("They are not granted by this file", t)
 
     def test_none_findings_are_not_filed(self):
         self.assertIn("A finding marked `none` gets no class ticket", reviewer())

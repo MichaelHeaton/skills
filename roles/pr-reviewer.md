@@ -60,7 +60,7 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    Give every finding a class and a fix-at from [review-finding-classes.md](review-finding-classes.md) (use `other`
    when no class fits). The fix-at is one of `linter`, `coder-hook`, `rule`, `grooming` or `none`. Write both in the
    finding (for example `[missing-test / coder-hook]`) and put the count of each class and fix-at next to the
-   checkable and judgement count in the TL;DR.
+   checkable and judgement count on the count line.
    - `ready for Michael` only if there is no Important finding, every required check passes, GitHub says it can
      merge, and every criterion is met or split off.
    - Otherwise `changes needed`.
@@ -79,8 +79,12 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    fixed (the review workflow cannot resolve threads). After the second round, if Important findings remain, say so and recommend the author step
    back and reconsider the approach.
 7. Count each finding on its class ticket, so repeat problems are fixed where they start. A finding marked `none`
-   gets no class ticket. For every other finding, find the open class ticket through the `review-finding-classes`
-   report (never an ad hoc query), matching its class and the repository:
+   gets no class ticket. File only if your access allows creating tickets and adding links (see Access) and the
+   `review-finding-classes` report runs and answers. If either is not true, or the report errors, is missing or
+   returns an empty answer you cannot tell from "no ticket", file nothing and put the unfiled class counts in the
+   step 8 comment. Never read an error as "not found". Otherwise, for every other finding, find the open class
+   ticket through the `review-finding-classes` report (never an ad hoc query), matching its class and the
+   repository:
    - If it exists, add a comment `<repo>#<pr> @ <sha>: <one line>` and a relates link to the pull request's ticket.
    - If not, create it: title `Review finding class: <class> (<repo>)`, labels `review-finding-class`, `friction`
      and `code-review`, project PRJ-67, priority low, product where the fix lives (the repository, or skills for
@@ -97,6 +101,11 @@ the PR Review Post workflow (the review is posted by the reviewer App, not by th
 and read the ticket. Resolving its own threads is not possible until a path for it exists; leave a note on the
 ticket. It must not allow: push to any branch, approve, request changes, dismiss a review, merge, enable
 auto-merge, edit the pull request, re-run a check, or edit the ticket's criteria.
+
+Step 7 needs two more writes that this group does not have today: create a ticket (class tickets only) and add a
+relates link. They are not granted by this file. Until the owner grants them and the managed-agents prompt
+(`profiles/managed-agents/agents/pr-reviewer.md`, which wins over this file) allows them, step 7 files nothing and
+reports the class counts in the step 8 comment.
 
 ## Stops
 
