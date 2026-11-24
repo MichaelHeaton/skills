@@ -1,0 +1,77 @@
+"""LAB-1474: the PR reviewer gives every finding a class and a fix-at, and counts it on one class ticket per class and
+repo through the review-finding-classes report. Run: python3 -m unittest scripts.tests.test_roles_review_finding_classes -v"""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CLASSES = ROOT / "roles" / "review-finding-classes.md"
+FIX_AT = ["linter", "coder-hook", "rule", "grooming", "none"]
+START_IDS = ["lint-format", "missing-test", "doc-drift", "ticket-mismatch", "error-handling", "security",
+             "naming-glossary", "dead-code", "wording-style", "other"]
+
+
+def reviewer():
+    return re.sub(r"\s+", " ", (ROOT / "roles" / "pr-reviewer.md").read_text())
+
+
+def class_ids():
+    section = CLASSES.read_text().split("## Fix-at", 1)[0]
+    return re.findall(r"^- `([a-z-]+)`: ", section, re.M)
+
+
+class ClassList(unittest.TestCase):
+    def test_class_list_has_the_starting_ids_once_each(self):
+        ids = class_ids()
+        self.assertEqual(sorted(ids), sorted(START_IDS))
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_every_class_line_has_a_description(self):
+        for line in re.findall(r"^- `[a-z-]+`: .*$", CLASSES.read_text(), re.M):
+            self.assertGreater(len(line.split(": ", 1)[1].strip()), 10, line)
+
+    def test_class_list_defines_every_fix_at(self):
+        t = CLASSES.read_text().split("## Fix-at", 1)[1]
+        for f in FIX_AT:
+            self.assertRegex(t, rf"(?m)^- `{f}`: ")
+
+
+class ReviewerRole(unittest.TestCase):
+    def test_role_names_the_class_list(self):
+        self.assertIn("review-finding-classes.md", reviewer())
+
+    def test_every_finding_gets_a_class_and_a_fix_at(self):
+        t = reviewer()
+        self.assertIn("every finding a class and a fix-at", t)
+        for f in FIX_AT:
+            self.assertIn(f"`{f}`", t)
+
+    def test_class_and_fix_at_go_in_the_tldr_count(self):
+        self.assertIn("count of each class and fix-at next to the checkable and judgement count", reviewer())
+
+    def test_files_through_the_named_report_never_an_ad_hoc_query(self):
+        t = reviewer()
+        self.assertIn("`review-finding-classes` report", t)
+        self.assertIn("never an ad hoc query", t)
+
+    def test_never_more_than_one_class_ticket_per_class_and_repo(self):
+        t = reviewer()
+        self.assertIn("Review finding class: <class> (<repo>)", t)
+        self.assertIn("never more than one open ticket per class and repo", t)
+
+    def test_new_class_ticket_has_the_agreed_labels_project_and_priority(self):
+        t = reviewer()
+        for s in ["`review-finding-class`", "`friction`", "`code-review`", "PRJ-67", "priority low"]:
+            self.assertIn(s, t)
+
+    def test_existing_ticket_gets_a_comment_and_a_relates_link(self):
+        t = reviewer()
+        self.assertIn("<repo>#<pr> @ <sha>: <one line>", t)
+        self.assertIn("relates link to the pull request's ticket", t)
+
+    def test_none_findings_are_not_filed(self):
+        self.assertIn("A finding marked `none` gets no class ticket", reviewer())
+
+
+if __name__ == "__main__":
+    unittest.main()
