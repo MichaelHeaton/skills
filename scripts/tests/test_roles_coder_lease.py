@@ -36,6 +36,17 @@ class CoderLease(unittest.TestCase):
     def test_stops_after_lease_end_it_before_closing_comment(self):
         self.assertRegex(self.steps[2], r"(?is)end_lease.{0,80}before the closing comment")
 
+    def test_stops_section_covers_refused_claim_and_end_lease(self):
+        stops = self.text.split("## Stops", 1)[1]
+        self.assertRegex(stops, r"(?is)claim_lease.{0,20}is refused")
+        self.assertRegex(stops, r"(?is)end_lease")
+        self.assertRegex(stops, r"(?is)refused.{0,40}writes nothing to Iris")
+        self.assertNotRegex(stops, r"(?i)always leaves the ticket with a comment")
+
+    def test_wait_stops_end_lease(self):
+        for n in (7, 9):
+            self.assertRegex(self.steps[n], r"(?is)end(ing)? the lease")
+
     def test_handoff_ends_lease(self):
         self.assertRegex(self.steps[10], r"(?is)end_lease")
 

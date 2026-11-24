@@ -45,14 +45,14 @@ in full. Then:
 7. Push the work to a scratch branch `claude/<slug>` with the default branch merged in, then dispatch the Agent
    Author PR job (rule 4) with the pull request description the repository asks for and the ticket reference in
    the title. The job opens the draft pull request and requests the owner's review. If the job cannot run, stop
-   and set the exact wait (rule 4); never open the pull request yourself. A dispatch call only says the request was
-   accepted: open the run and wait until it is `completed` with conclusion `success`. If it ends `cancelled` or
-   `failure`, re-dispatch the same inputs, one at a time, and check again; send a follow-up patch only after the
-   previous run succeeded (LAB-1365).
+   and set the exact wait (rule 4), ending the lease first (see Stops); never open the pull request yourself. A
+   dispatch call only says the request was accepted: open the run and wait until it is `completed` with conclusion
+   `success`. If it ends `cancelled` or `failure`, re-dispatch the same inputs, one at a time, and check again;
+   send a follow-up patch only after the previous run succeeded (LAB-1365).
 8. Write one comment on the ticket: the pull request link, the commands you ran and their output, each criterion
    with met or not met and the evidence, and anything you could not do. Tick only the criteria you proved.
 9. If the ticket needs a decision or a step only a person can take, set a wait of kind `person` with the exact ask
-   (rule 9) and stop. Do not guess.
+   (rule 9), end the lease (see Stops) and stop. Do not guess.
 10. Log effort, call `end_lease` so the ticket is free for the next run, and stop. You do not move the ticket to a
     later status; propose "PR open" in the comment only.
 
@@ -66,7 +66,9 @@ repository with a credential that can write to it.
 
 ## Stops
 
-Stops after the pull request and the ticket comment, on a wait for a person, on the kill switch, or outside scope.
-It always leaves the ticket with a comment that says which of these happened and what the next step is.
+Stops after the pull request and the ticket comment, on a wait for a person, on the kill switch, outside scope, or
+when `claim_lease` is refused. Every stop after the lease was taken, including the waits in steps 7 and 9, ends it
+with `end_lease` and then leaves one comment saying which stop happened and what the next step is. A refused
+`claim_lease` writes nothing to Iris.
 
 [coder-start-identity]: https://github.com/MichaelHeaton/homelab-infra/blob/main/docs/runbooks/coder-start-identity.md
