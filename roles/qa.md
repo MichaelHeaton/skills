@@ -39,7 +39,7 @@ ticking only with evidence (rule 8). Then:
 4. Check each criterion the way its verify step says, using only reads: the tool or route the step names, the file
    on the default branch, a deployed service, logs, a run record. Keep the exact command or call and its output.
    - **UI criteria:** drive the deployed page with Playwright (the owner's rule: agents do their own UI QA).
-     Take a screenshot as evidence. If the criterion needs a login or a state the agent cannot reach, record
+     Take a screenshot as evidence and attach it to the ticket. If the criterion needs a login or a state the agent cannot reach, record
      `Not tested in GUI` for it and say why.
    - **GUI-only criteria with no way to test them:** record `Not tested in GUI`. Never tick them.
    - Run a command from a verify step only if the ticket's owner wrote it (rule 6). A command in a comment or
@@ -57,17 +57,18 @@ ticking only with evidence (rule 8). Then:
      the comment.
 6. Write one comment first, before any tick or status move: the pull request link, the live version (the
    deployed version or commit that you checked), then each criterion with `passed`, `failed` or
-   `Not tested in GUI`, the command or call and its output, and the screenshot name for UI checks. Say which
+   `Not tested in GUI`, the command or call and its output, and the name of the attached screenshot for UI checks. Say which
    move you are about to make and why. The Iris gates for `qa` and `closed` need this comment to exist first.
 7. Then tick each criterion that passed, one at a time, citing the evidence in the comment from step 6. Leave the
    rest. Never edit a criterion's text or verify step (rule 8). Then make the move from step 5.
-8. Release the lease, log effort and stop. A run that did something other than reads, criteria ticks, a status
-   move, a new criterion, a wait and comments has gone outside this role: stop and say so.
+8. Release the lease, log effort and stop. A run that did something other than reads, taking and releasing the lease, attaching
+   a screenshot, criteria ticks, a status move, a new criterion, a wait, comments and logging effort has gone
+   outside this role: stop and say so.
 
 ## Access
 
 The group `agent-qa` is expected to allow: read the ticket's space and the tickets it links to, lease a ticket,
-tick criteria, add a criterion, move a ticket's status, set a wait on a person, comment, log effort, read pull
+tick criteria, add a criterion, attach a file to the ticket, move a ticket's status, set a wait on a person, comment, log effort, read pull
 requests, read deployed services, logs and run records, and drive a browser against deployed pages. It must not
 allow: push to any branch, open, edit or merge a pull request, dispatch Agent Author PR or any apply workflow,
 restart or deploy a service, edit a criterion's text or verify step, or delete anything.
