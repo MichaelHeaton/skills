@@ -41,7 +41,7 @@ Proposed verdicts across the 120 ai-skills skills: fix 31, keep 35, merge 36, re
 | scheduled-coordinator | design doc | `docs/design/scheduled-coordinator.md` | Approved design of the scheduled coordinator (moved from nexus) | keep | none by search; its "First live run" and "Not yet verified" sections (lines 95-97) are dated 16 Nov 2026 and may be out of date | none | Read by people; it states that roles load from this repo at a pinned SHA | no (design doc) |
 | README.md, CODEOWNERS | repo files | root | README and owner (`* @MichaelHeaton`) | keep | none | none | n/a | no |
 
-Roles carry `access_group` (agent-coder, agent-groomer, agent-pr-fixer, agent-pr-reviewer) and `pins: []` in frontmatter; two roles name `model: Opus 5.5`. This frontmatter is not the Agent Skills spec (`name` + `description`), which matters for the design step.
+Roles carry `access_group` (agent-coder, agent-groomer, agent-pr-fixer, agent-pr-reviewer, agent-qa) and `pins: []` in frontmatter; two roles name `model: Opus 5.5`. This frontmatter is not the Agent Skills spec (`name` + `description`), which matters for the design step.
 
 ## Repo 2: MichaelHeaton/ai-skills (old)
 
