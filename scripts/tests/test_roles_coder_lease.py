@@ -22,7 +22,8 @@ class CoderLease(unittest.TestCase):
         self.assertRegex(self.text, r"(?is)no\s+fallback\s+connector")
 
     def test_refused_claim_writes_no_closing_comment(self):
-        self.assertRegex(self.text, r"(?is)refused .claim_lease.{0,200}no\s+closing\s+comment")
+        stops = self.text.split("## Stops", 1)[1]
+        self.assertRegex(stops, r"(?is)refused\s+.claim_lease.{0,20}writes nothing to Iris")
 
     def test_in_progress_move_before_any_findings(self):
         self.assertRegex(self.steps[3], r"(?is)move the ticket to in progress.{0,300}before any findings")
@@ -33,8 +34,10 @@ class CoderLease(unittest.TestCase):
     def test_runbook_rule_2_taken_without_claim_comment(self):
         self.assertRegex(self.steps[1], r"(?is)rule 1.{0,200}lease and status move.{0,200}claim comment stays with\s+the\s+coordinator")
 
-    def test_stops_after_lease_end_it_before_closing_comment(self):
-        self.assertRegex(self.steps[2], r"(?is)end_lease.{0,80}before the closing comment")
+    def test_step_2_points_to_stops_without_restating_them(self):
+        self.assertRegex(self.steps[2], r"(?is)every stop from here on follows Stops")
+        self.assertNotIn("end_lease", self.steps[2])
+        self.assertNotIn("rule 12", self.steps[2])
 
     def test_stops_section_covers_refused_claim_and_end_lease(self):
         stops = self.text.split("## Stops", 1)[1]

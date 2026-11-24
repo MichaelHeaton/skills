@@ -27,9 +27,7 @@ in full. Then:
 2. With the lease held, read the kill switch (rule 2) and the scope (rule 1); stop if either says stop. Then read the
    ticket one call at a time: description, acceptance criteria and their verify steps, links, comments. If another
    agent holds the claim, the coordinator's claim comment does not name this role and version, or the ticket is not
-   groomed or in progress, stop and say so. Every stop after the lease was taken ends it first: call `end_lease`
-   before the closing comment (rule 12). A refused `claim_lease` (step 1) is the one stop where you write no
-   closing comment.
+   groomed or in progress, stop and say so. Every stop from here on follows Stops.
 3. Only after those checks pass, move the ticket to in progress. The coordinator writes the claim comment (rule 12);
    do not write a second one. The lease, the checks and the move to in progress all come before any findings or
    other work.
