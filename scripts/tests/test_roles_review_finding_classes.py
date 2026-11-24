@@ -80,7 +80,7 @@ class ReviewerRole(unittest.TestCase):
         self.assertIn("create a class ticket", t)
         self.assertIn("comment on a class ticket", t)
         self.assertIn("add a relates link between the class ticket and the pull request's ticket", t)
-        for forbidden in ["No status moves", "edits to any other ticket", "no deletes"]:
+        for forbidden in ["No status moves", "edits to any other ticket", "no deletes", "create nothing but class tickets"]:
             self.assertIn(forbidden, t)
         self.assertIn("never pushes, approves, merges or requests changes", t)
         self.assertNotIn("They are not granted by this file", t)
@@ -91,10 +91,15 @@ class ReviewerRole(unittest.TestCase):
         self.assertIn("create a class ticket", t)
         self.assertIn("comment on a class ticket", t)
         self.assertIn("add a relates link between the class ticket and the pull request's ticket", t)
-        for forbidden in ["no status moves", "no edits to any other ticket", "no deletes"]:
+        for forbidden in ["no status moves", "no edits to any other ticket", "no deletes", "no tickets other than class tickets"]:
             self.assertIn(forbidden, t)
         self.assertIn("Never push, approve, merge, request changes or edit anything on GitHub", t)
         self.assertNotIn("You only comment. Never push, approve, merge, request changes or edit anything.", t)
+
+    def test_prompt_runs_step_7_and_the_ticket_comment(self):
+        t = re.sub(r"\s+", " ", (ROOT / "profiles" / "managed-agents" / "agents" / "pr-reviewer.md").read_text())
+        self.assertIn("Follow step 7 of the role file for the class tickets, then write the one comment on the pull request's ticket", t)
+        self.assertIn("6. Finish with one line", t)
 
     def test_none_findings_are_not_filed(self):
         self.assertIn("A finding marked `none` gets no class ticket", reviewer())
