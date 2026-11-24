@@ -102,10 +102,13 @@ and read the ticket. Resolving its own threads is not possible until a path for 
 ticket. It must not allow: push to any branch, approve, request changes, dismiss a review, merge, enable
 auto-merge, edit the pull request, re-run a check, or edit the ticket's criteria.
 
-Step 7 needs two more writes that this group does not have today: create a ticket (class tickets only) and add a
-relates link. They are not granted by this file. Until the owner grants them and the managed-agents prompt
-(`profiles/managed-agents/agents/pr-reviewer.md`, which wins over this file) allows them, step 7 files nothing and
-reports the class counts in the step 8 comment. The grant is tracked on LAB-1478.
+Step 7 allows exactly three more Iris writes (decided by the owner, 24 Nov 2026, 9:21 AM Mountain, LAB-1478):
+create a class ticket (title `Review finding class: <class> (<repo>)`, labels, project PRJ-67, priority low, product),
+comment on a class ticket, and add a relates link between the class ticket and the pull request's ticket. Iris cannot
+limit ticket creation to class tickets, so this file does: create nothing but class tickets. No status moves, no
+edits to any other ticket, no deletes. The managed-agents prompt
+(`profiles/managed-agents/agents/pr-reviewer.md`, which wins over this file) allows the same three and nothing more.
+On GitHub the reviewer never pushes, approves, merges or requests changes.
 
 ## Stops
 
