@@ -15,7 +15,7 @@ Inventory of `MichaelHeaton/ai-skills` (the old repo) and `MichaelHeaton/skills`
 
 | Repo | Item | Count |
 | --- | --- | --- |
-| skills | roles | 4 |
+| skills | roles | 6 |
 | skills | rules | 1 |
 | skills | design docs | 1 |
 | ai-skills | skills (`ai/claude/skills/*/SKILL.md`) | 120 |
