@@ -92,13 +92,21 @@ class KnownBad(Base):
         self.edit("_template.md", " in patch mode", "")
         self.assertFails("App PR rule")
 
-    def test_template_tells_every_session_to_take_a_lease(self):
-        self.edit("_template.md", "Take a lease only when this session is an agent identity", "Take a lease")
-        self.assertFails("lease only for agent identities")
+    def test_template_drops_coder_by_ref(self):
+        self.edit("_template.md", "Tickets go to the coder by ref", "Give tickets to a sub-agent")
+        self.assertFails("tickets go to the coder by ref")
 
-    def test_club_template_tells_every_session_to_take_a_lease(self):
-        self.edit("_template-club.md", "Take a lease only when this session is an agent identity", "Take a lease")
-        self.assertFails("lease only for agent identities")
+    def test_club_template_drops_coder_by_ref(self):
+        self.edit("_template-club.md", "Tickets go to the coder by ref", "Give tickets to a sub-agent")
+        self.assertFails("tickets go to the coder by ref")
+
+    def test_template_lets_session_take_a_lease(self):
+        self.edit("_template.md", "Don't claim the ticket or take a lease in this session", "Take a lease")
+        self.assertFails("session does not claim or lease the ticket")
+
+    def test_club_template_lets_session_take_a_lease(self):
+        self.edit("_template-club.md", "Don't claim the ticket or take a lease in this session", "Take a lease")
+        self.assertFails("session does not claim or lease the ticket")
 
     def test_template_drops_source_of_truth(self):
         self.edit("_template.md", "The ticket is the one source of truth.", "Tickets are useful.")
