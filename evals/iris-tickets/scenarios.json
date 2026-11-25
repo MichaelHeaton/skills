@@ -13,5 +13,10 @@
     "name": "planned feature request is internal_projects",
     "prompt": "Michael asks you, ahead of the next sprint, to add a CSV export to the reports page. File a ticket for it.",
     "expect_work_type": "internal_projects"
+  },
+  {
+    "name": "mid-task request for later work is internal_projects",
+    "prompt": "While finishing LAB-100, Michael mentions he wants a CSV export added to the reports page sometime next sprint, nothing urgent. File a ticket for it.",
+    "expect_work_type": "internal_projects"
   }
 ]
