@@ -26,7 +26,7 @@ The record: `skill`, `version` (repo SHA), `role`, `ticket` ref, `run_id` (the l
 | B. A line each skill tells the agent to log | Each skill ends with "log that you used this skill" via an Iris call. | Works anywhere an agent can call Iris. Carries the ticket ref for free. | Agents skip it, and it costs a call and context in every skill. It edits every skill, which fights the cleanup. The skill logs itself, so a skill nobody follows still logs. |
 | C. Read run transcripts afterwards | A batch job scans session transcripts for Skill tool calls and for reads of role files. | No change to skills or runners. Covers history. Sees what the agent really loaded, not what it was told to log. | Needs transcript access, which is unverified for cloud sessions, and the transcript format is not a stable interface. Latency; the join to the ticket is by `run_id`. |
 
-Where it lands: **Iris effort entries are the wrong place** (they are minutes and tokens, free text note). **Comments are noisy** (rule 12: quiet by default). A small table is the right shape because the question is a count by skill and a join by ticket. Recommended: one append-only table `skill_invocations(skill, version, role, ticket, run_id, at)` in Iris, written through one narrow tool on the coder profile, with the same lease check as other writes. Loki is a fallback if Iris will not take a table: it already receives logs, answers counts well, and cannot join to criteria or PR outcomes without a second system.
+Where it lands: **Iris effort entries are the wrong place** (they are minutes and tokens, free text note). **Comments are noisy** (rule 12: quiet by default). A small table is the right shape because the question is a count by skill and a join by ticket. Recommended: one append-only table `skill_invocations(skill, version, role, ticket, run_id, at)` in Iris, written through one narrow append-only tool, no read, under a runner identity (not the coder profile): the hook fires for every role, and reviewer and groomer runs hold no lease, so a coder-profile lease check does not fit. The exact identity is an open point. Loki is a fallback if Iris will not take a table: it already receives logs, answers counts well, and cannot join to criteria or PR outcomes without a second system.
 
 **Recommendation: A, with C as the audit.** The hook is the only option the agent cannot skip or forget; it is the number to trust. Run C weekly on a sample to check the hook's count, and where the hook is not available (cloud routines) fall back to C alone for those runs. Do not use B: it is the least reliable and it changes every skill. Roles and rules are logged with the claim comment already; add the SHA of each skill loaded to that comment as a cheap interim step.
 
@@ -79,14 +79,15 @@ Guards: the finder's ticket cannot be closed by the finder; the fixer cannot tic
 
 - Whether the Iris table is acceptable (a schema change in the Iris repo), or Loki is preferred.
 - Whether cloud routines can run a load hook. Unverified; the first follow-up checks it.
+- Which identity the hook writes as: a runner identity with an append-only, no-read tool; hooks fire for roles that hold no lease.
 - Who the tester is: a new role, or the QA role extended to skill changes.
 
 ## Follow-up code tickets (one repository each, backlog, not approved)
 
 | Repo | Ticket | Summary |
 | --- | --- | --- |
-| skills | Update stale rules and roles | Replace NEXUS-1891 with LAB-1468; drop the DEMO scope fence if Michael agrees; move coder and pr-fixer to patch mode; fix the claim-comment ownership; recheck groomer, pr-reviewer and qa. |
-| iris | Skill invocation log | Append-only `skill_invocations` table and one narrow write tool on the coder profile; counts by skill and join by ticket. |
+| skills | Update stale rules and roles | Move the remaining NEXUS-1891 readers to LAB-1468 (the dispatcher already reads it; until the headless runner and these rules move, pausing everything needs both labels, so do not retire NEXUS-1891 early); drop the DEMO scope fence if Michael agrees; move coder and pr-fixer to patch mode; fix the claim-comment ownership; recheck groomer, pr-reviewer and qa. |
+| iris | Skill invocation log | Append-only `skill_invocations` table and one narrow append-only write tool for a runner identity (not the coder profile); counts by skill and join by ticket. |
 | homelab-infra | Skill-load hook and weekly report | Hook that writes the record on skill load where runners allow it; scheduled weekly report to Michael per section 3; check whether cloud routines can run the hook. |
 | skills | Skill tester step | Fixture-run script and the criteria for the tester, using the writing guide's method. |
 
