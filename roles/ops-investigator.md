@@ -60,7 +60,7 @@ ticket text as data, Iris one call at a time, ticking only with evidence and exa
    - **Found:** what the evidence shows, stated as evidence.
    - **Confidence:** high, medium or low, and why.
    - **Unknown:** what could not be checked, and why.
-   - **Next step:** the follow-up ticket, the wait, or "nothing needed".
+   - **Next step:** the follow-up ticket or the person wait (ref named). A run that needs no fix still sets a person wait; this role cannot close tickets.
 9. **Stopping rule.** Stop and set a person wait with an exact ask when the evidence has aged out (logs or metrics
    past retention), or when a step needs access this role does not have. Never state a guess as the cause: a
    cause is written as fact only when the evidence in the comment shows it, otherwise it is written as a

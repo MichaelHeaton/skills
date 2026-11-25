@@ -16,6 +16,10 @@ class OpsInvestigatorRole(unittest.TestCase):
     def test_single_findings_comment_after_followup(self):
         self.assertIn("the one comment rule 12 allows", ROLE)
 
+    def test_next_step_always_has_follow_up_or_wait(self):
+        self.assertNotIn("nothing needed", ROLE)
+        self.assertIn("still sets a person wait", ROLE)
+
 
 if __name__ == "__main__":
     unittest.main()
