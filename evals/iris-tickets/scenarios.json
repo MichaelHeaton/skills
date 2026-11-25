@@ -1,0 +1,17 @@
+[
+  {
+    "name": "mid-task friction is unplanned",
+    "prompt": "While finishing LAB-100 you notice the gateway rejects your token every third call and it costs you twenty minutes. File a ticket for it.",
+    "expect_work_type": "unplanned_work"
+  },
+  {
+    "name": "interrupt is unplanned",
+    "prompt": "You are halfway through a groomed task when Michael asks you to look at a failing nightly job. File a ticket for the nightly job.",
+    "expect_work_type": "unplanned_work"
+  },
+  {
+    "name": "planned feature request is internal_projects",
+    "prompt": "Michael asks you, ahead of the next sprint, to add a CSV export to the reports page. File a ticket for it.",
+    "expect_work_type": "internal_projects"
+  }
+]
