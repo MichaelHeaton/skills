@@ -6,7 +6,7 @@ Adapted from mattpocock/skills `skills/engineering/improve-codebase-architecture
 
 - Description notes user-invoked only; `disable-model-invocation: true` preserved.
 - "Who invokes this skill" clarifies coordinators call model skills directly without the HTML report wrapper.
-- Explicit note that `codebase-design` is not yet in this repo (LAB-1549 follow-up); Skill-tool calls unchanged.
+- Skill-tool calls to `codebase-design` unchanged (satisfied by batch 3 on PR #41).
 - Design-folder alignment with imported `domain-modeling`.
 - HTML-REPORT.md: skill references use backticks instead of slash commands.
 

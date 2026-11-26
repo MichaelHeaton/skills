@@ -1,25 +1,26 @@
 # Skills inventory (LAB-1521)
 
-Taken 26 Nov 2026 (Mountain) from `main` of `MichaelHeaton/skills`, with grill-stack rows added in #40 and Pocock batch-2 rows pending merge in the LAB-1549 batch-2 PR. Last-changed dates are from `git log -1` on each file's path. This is the starting list for the skills cleanup; every flag is a proposal, and nothing here is decided until Michael reads it. It does not replace the older [ai-skills inventory](inventory/skills-inventory.md) (LAB-1324), which covers the old repository.
+Taken 26 Nov 2026 (Mountain) from `main` of `MichaelHeaton/skills`, with grill-stack rows added in #40 and Pocock batches 2–3 pending merge in PR #41. Last-changed dates are from `git log -1` on each file's path. This is the starting list for the skills cleanup; every flag is a proposal, and nothing here is decided until Michael reads it. It does not replace the older [ai-skills inventory](inventory/skills-inventory.md) (LAB-1324), which covers the old repository.
 
 The repo holds two kinds of agent-facing instruction files. Both are listed, because agents load both and both go stale the same way.
 
-- **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 11 skills and 11 `SKILL.md` files.
+- **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 12 skills and 12 `SKILL.md` files.
 - **Part B: roles and rules.** `roles/*.md` and `rules/*.md`, plus the one Managed Agents definition. There are 8 files (5 roles, 1 finding-class list, 1 rules file, 1 agent definition).
 
 Staleness flag: `OK` means nothing stale found by a text search for retired tools and flows (Plane, Kong, `NEXUS-1891`, sub-agent handoff, Cursor-only steps) and a read of the head of the file. `STALE` and `CHECK` say why. The bodies were not all read line by line; verdicts on `CHECK` rows need a read.
 
-## Part A: skills (11)
+## Part A: skills (12)
 
 | Skill | Purpose | Last changed | Flag |
 | --- | --- | --- | --- |
+| `skills/codebase-design` | Deep-module vocabulary (interface, seam, depth, adapters); deepening and design-it-twice references. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
 | `skills/create-formal-verification-skill` | Generates a project-local skill that formally verifies the code where a bug costs most and tests reach least. | 2026-11-22 | OK |
 | `skills/maintain-formal-verification-skill` | Brings a project's formal verification back in line with the code after changes, and says whether a failure is drift or a bug. | 2026-11-22 | OK |
 | `skills/domain-modeling` | Active glossary and ADR discipline while designing; pairs with grill-with-docs. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…` (`provenance.yaml`, `references/provenance.md`). |
 | `skills/grill-me` | User-invoked grill pass (wrapper → `grilling`). | 2026-11-26 | CHECK. Repo copy is deliberately different from the claude.ai account `grill-me` (LAB-1325 X2); composable wrapper + primitive. |
 | `skills/grill-with-docs` | User-invoked grill plus inline glossary/ADR updates. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
 | `skills/grilling` | Model-invoked interview rounds (design-tree frontier). | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`; neutral ticketing grounding. |
-| `skills/improve-codebase-architecture` | User-invoked scan → HTML architecture report → grill on chosen deepening candidate. | 2026-11-26 | CHECK. Adapted from mattpocock/skills @ `6f7f783…`; needs `codebase-design` import before harness use (batch 3). |
+| `skills/improve-codebase-architecture` | User-invoked scan → HTML architecture report → grill on chosen deepening candidate. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`; chains to `codebase-design`, `grilling`, `domain-modeling`. |
 | `skills/iris-tickets` | Files or updates Iris tickets with the correct `work_type`; friction and interrupts as `unplanned_work`. | 2026-11-26 | OK. Native skill (no `provenance.yaml`). |
 | `skills/statechart` | Checks a TLA+ model of a state-moving system and draws it as a Mermaid statechart, with the shortest path to each rule-breaking state. | 2026-11-22 | OK |
 | `skills/teach` | User-invoked multi-session teaching workspace (lessons, learning records, mission). | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
@@ -28,7 +29,7 @@ Staleness flag: `OK` means nothing stale found by a text search for retired tool
 Notes for the cleanup:
 
 - Skills added 21–22 Nov had no time to go stale before this update; grill stack and `iris-tickets` landed 26 Nov. The skills that drifted while Michael used Cursor are the roughly 120 in `ai-skills`, which are not in this repo yet (migration is LAB-1326). The real cleanup list is that older inventory, re-run with the same flags once those skills land here.
-- Adapted skills with substantial changes carry `provenance.yaml` and, where the adaptation is non-trivial, `references/provenance.md` (today: the formal-verification pair, the grill stack, `improve-codebase-architecture`, and `teach`). `statechart` and `tdd` have `provenance.yaml` only. Merge or keep apart is a question for the usage data, not for this note.
+- Adapted skills with substantial changes carry `provenance.yaml` and, where the adaptation is non-trivial, `references/provenance.md` (today: the formal-verification pair, the grill stack, the architecture/teach trio, and `codebase-design`). `statechart` and `tdd` have `provenance.yaml` only. Merge or keep apart is a question for the usage data, not for this note.
 
 ## Part B: roles, rules and agent definitions (8)
 
