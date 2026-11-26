@@ -1,6 +1,6 @@
 # Skills inventory (LAB-1521)
 
-Taken 26 Nov 2026 (Mountain) from `main` of `MichaelHeaton/skills`, with grill-stack rows added in #40 and Pocock batches 2–3 pending merge in PR #41. Last-changed dates are from `git log -1` on each file's path. This is the starting list for the skills cleanup; every flag is a proposal, and nothing here is decided until Michael reads it. It does not replace the older [ai-skills inventory](inventory/skills-inventory.md) (LAB-1324), which covers the old repository.
+Taken 26 Nov 2026 (Mountain) from `main` of `MichaelHeaton/skills`, with grill-stack rows added in #40 and Pocock batches 2–3 added in #41. Last-changed dates are from `git log -1` on each file's path. This is the starting list for the skills cleanup; every flag is a proposal, and nothing here is decided until Michael reads it. It does not replace the older [ai-skills inventory](inventory/skills-inventory.md) (LAB-1324), which covers the old repository.
 
 The repo holds two kinds of agent-facing instruction files. Both are listed, because agents load both and both go stale the same way.
 
@@ -49,3 +49,4 @@ Notes for the cleanup:
 - Every STALE row traces to two retired facts: the old kill switch (NEXUS-1891; the dispatcher now reads LAB-1468, other readers still read NEXUS-1891) and the scratch-branch dispatch flow (replaced by patch mode). Fixing `rules/coordinator-agent-rules.md` first removes most of the drift in the roles, because each role says it applies those rules in full.
 - No file mentions Plane or Kong. The sub-agent handoff flow is not in any file here; the closest is the coordinator-starts-everything model in the rules and the groomer.
 - This inventory was produced by one agent in one run. Per the loop in the [design note](design/skill-usage-and-improvement.md), a different agent should check the flags before any file is retired.
+

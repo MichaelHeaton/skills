@@ -4,6 +4,7 @@ Adapted from mattpocock/skills `skills/productivity/teach` (https://github.com/m
 
 ## Changed
 
+- Omitted upstream `agents/openai.yaml` (harness display metadata only; not used in Cursor package render).
 - Description notes user-invoked only; `disable-model-invocation: true` and `argument-hint` preserved.
 - Short human-only paragraph at top (coordinators must not load this skill).
 - Explicit link to `GLOSSARY-FORMAT.md` in reference-documents section (upstream assumed glossary discipline without naming the file).
