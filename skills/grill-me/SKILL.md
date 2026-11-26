@@ -16,6 +16,6 @@ Do not call another user-invoked skill from here. Do not reimplement the intervi
 
 This skill is **human-only** (`disable-model-invocation: true`). Coordinator-started agents must not load this wrapper; when a ticket or run needs a grill pass, they invoke `grilling` directly with the Skill tool.
 
-**Human at the desk** (`/grill-me` in the chat harness): the person in the session is the decision-maker. Invoke `grilling` as above. Post interview rounds in the thread; wait for answers. If the session is async or the human is unavailable within the run's wait policy, stop after one complete round with an explicit wait — do not assume defaults for unsettled branches.
+**Human at the desk** (`/grill-me` in the chat harness): the person in the session is the decision-maker. Invoke `grilling` as above. Post **one question per turn** in the thread; wait for the answer before the next. If the session is async or the human is unavailable within the run's wait policy, stop after one complete question with an explicit wait — do not assume defaults for unsettled branches.
 
 Completion means an empty frontier and explicit confirmation of shared understanding before implementation or ticket updates.

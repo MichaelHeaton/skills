@@ -7,27 +7,23 @@ description: Grill the user relentlessly about a plan, decision, or idea. Use wh
 
 Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
 
-Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the whole frontier in one round: number each question and give your recommended answer. Then wait for the user's answers before the next round.
+Work the tree in **turns**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask **one frontier question per assistant turn**: number it sequentially across the session and give your recommended answer. Then stop and wait for the user's answer before the next turn.
 
-Format a round like so:
+When several decisions sit on the frontier at once, pick one (for example the highest-leverage branch or the fewest downstream dependents) and ask only that question this turn. Do not batch the whole frontier into one message.
+
+Format each turn like so:
 
 ```
 ❓ **Q1** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
-
-➡️ <your recommended answer>
-
----
-
-❓ **Q2** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
 
 ➡️ <your recommended answer>
 ```
 
 Word each question so "yes" accepts your recommended answer.
 
-Each round the user answers reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
+Each answer reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the **next single question**. A question whose answer depends on another question still open belongs to a _later_ turn, not this one.
 
-Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, ticket body, another repo, tools), dispatch a subagent with a fresh context window to find it; do not ask the user for anything you could look up yourself. Do not block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the subagent to report; ask the rest of the frontier now. The _decisions_ are the user's: put each to them and wait.
+Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, ticket body, another repo, tools), dispatch a subagent with a fresh context window to find it; do not ask the user for anything you could look up yourself. Do not block the interview on a slow lookup: a running exploration is an unsettled prerequisite, so questions downstream of that fact wait until the subagent reports; on a later turn you may ask the user another independent frontier question while exploration runs. The _decisions_ are the user's: put each to them one at a time and wait.
 
 When the session is tied to a ticket from the ticketing system, ground rounds in that ticket's acceptance criteria and scope. If grilling exposes new decisions that belong on the ticket, say so explicitly before acting.
 
