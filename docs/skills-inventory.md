@@ -4,17 +4,21 @@ Taken 25 Nov 2026 (Mountain) from `main` of `MichaelHeaton/skills`. Last-changed
 
 The repo holds two kinds of agent-facing instruction files. Both are listed, because agents load both and both go stale the same way.
 
-- **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 4 skills and 4 `SKILL.md` files.
+- **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 8 skills and 8 `SKILL.md` files.
 - **Part B: roles and rules.** `roles/*.md` and `rules/*.md`, plus the one Managed Agents definition. There are 8 files (5 roles, 1 finding-class list, 1 rules file, 1 agent definition).
 
 Staleness flag: `OK` means nothing stale found by a text search for retired tools and flows (Plane, Kong, `NEXUS-1891`, sub-agent handoff, Cursor-only steps) and a read of the head of the file. `STALE` and `CHECK` say why. The bodies were not all read line by line; verdicts on `CHECK` rows need a read.
 
-## Part A: skills (4)
+## Part A: skills (8)
 
 | Skill | Purpose | Last changed | Flag |
 | --- | --- | --- | --- |
 | `skills/create-formal-verification-skill` | Generates a project-local skill that formally verifies the code where a bug costs most and tests reach least. | 2026-11-22 | OK |
 | `skills/maintain-formal-verification-skill` | Brings a project's formal verification back in line with the code after changes, and says whether a failure is drift or a bug. | 2026-11-22 | OK |
+| `skills/domain-modeling` | Active glossary and ADR discipline while designing; pairs with grill-with-docs. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…` (`provenance.yaml`). |
+| `skills/grill-me` | User-invoked grill pass (wrapper → `grilling`). | 2026-11-26 | CHECK. Repos copy is deliberately different from the claude.ai account `grill-me` (LAB-1325 X2); composable wrapper + primitive. |
+| `skills/grill-with-docs` | User-invoked grill plus inline glossary/ADR updates. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
+| `skills/grilling` | Model-invoked interview rounds (design-tree frontier). | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`; Iris ticket grounding added. |
 | `skills/statechart` | Checks a TLA+ model of a state-moving system and draws it as a Mermaid statechart, with the shortest path to each rule-breaking state. | 2026-11-22 | OK |
 | `skills/tdd` | Fixes a bug test-first: failing test, watch it fail, then fix. Only when asked or when the test path is cheap. | 2026-11-22 | OK. Imported from `cursor/plugins` at a pinned SHA (`provenance.yaml`, 2026-11-21); the Cursor origin is provenance, not a stale instruction. |
 
