@@ -1,6 +1,6 @@
 # Skills inventory (LAB-1521)
 
-Taken 26 Nov 2026 (Mountain) from `main` of `MichaelHeaton/skills`, with grill-stack rows added on this branch. Last-changed dates are from `git log -1` on each file's path. This is the starting list for the skills cleanup; every flag is a proposal, and nothing here is decided until Michael reads it. It does not replace the older [ai-skills inventory](inventory/skills-inventory.md) (LAB-1324), which covers the old repository.
+Taken 26 Nov 2026 (Mountain) from `main` of `MichaelHeaton/skills`, with grill-stack rows added in #40. Last-changed dates are from `git log -1` on each file's path. This is the starting list for the skills cleanup; every flag is a proposal, and nothing here is decided until Michael reads it. It does not replace the older [ai-skills inventory](inventory/skills-inventory.md) (LAB-1324), which covers the old repository.
 
 The repo holds two kinds of agent-facing instruction files. Both are listed, because agents load both and both go stale the same way.
 
@@ -26,7 +26,7 @@ Staleness flag: `OK` means nothing stale found by a text search for retired tool
 Notes for the cleanup:
 
 - Skills added 21–22 Nov had no time to go stale before this update; grill stack and `iris-tickets` landed 26 Nov. The skills that drifted while Michael used Cursor are the roughly 120 in `ai-skills`, which are not in this repo yet (migration is LAB-1326). The real cleanup list is that older inventory, re-run with the same flags once those skills land here.
-- Adapted skills with substantial changes carry `provenance.yaml` and `references/provenance.md` (formal-verification family, grill stack, `statechart`, `tdd`). Merge or keep apart is a question for the usage data, not for this note.
+- Adapted skills with substantial changes carry `provenance.yaml` and, where the adaptation is non-trivial, `references/provenance.md` (today: the formal-verification pair and the four grill-stack skills). `statechart` and `tdd` have `provenance.yaml` only. Merge or keep apart is a question for the usage data, not for this note.
 
 ## Part B: roles, rules and agent definitions (8)
 
