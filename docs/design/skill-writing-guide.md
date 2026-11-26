@@ -137,7 +137,13 @@ deterministic scripts and runbooks over prompts for repeatable steps.
 ## Templates
 
 Both templates keep the frontmatter to the Agent Skills fields `name` and `description` only (Q1, Q3). Role or
-profile files may carry their own extra frontmatter; skills do not.
+profile files may carry their own extra frontmatter; model-invoked skills do not.
+
+**Exception — user-invoked orchestrators.** Skills that only run when a person types `/name` (not when the model
+autoloads) may add `disable-model-invocation: true`, following the Pocock composable pattern (`grill-me`,
+`grill-with-docs`). That key is invocation wiring, not provenance; do not put adaptation metadata in frontmatter.
+Coordinator agents call the **model** skills (`grilling`, `domain-modeling`, …) directly; they never load a
+user wrapper.
 
 ### Template A: goal-oriented skill (default)
 
