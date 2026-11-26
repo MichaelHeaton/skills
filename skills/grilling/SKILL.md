@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, when a groomed ticket still has open design branches, or when any grill trigger phrase appears.
+description: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, when an agent-ready ticket still has open design branches, or when any grill trigger phrase appears.
 ---
 
 # Grilling
@@ -29,6 +29,6 @@ Each round the user answers reshapes the tree: settled decisions push the fronti
 
 Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, ticket body, another repo, tools), dispatch a subagent with a fresh context window to find it; do not ask the user for anything you could look up yourself. Do not block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the subagent to report; ask the rest of the frontier now. The _decisions_ are the user's: put each to them and wait.
 
-When the session is tied to an Iris ticket (`LAB-*`, `NEXUS-*`, etc.), ground rounds in that ticket's acceptance criteria and scope. If grilling exposes new decisions that belong on the ticket, say so explicitly before acting.
+When the session is tied to a ticket from the ticketing system, ground rounds in that ticket's acceptance criteria and scope. If grilling exposes new decisions that belong on the ticket, say so explicitly before acting.
 
 The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.

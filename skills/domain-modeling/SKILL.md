@@ -21,7 +21,7 @@ Most repos have a single context:
 └── src/
 ```
 
-In `MichaelHeaton/skills` and similar doc-heavy repos, **design proposals** may also live under `docs/design/*.md` until promoted or superseded. Prefer `docs/adr/` for decisions that are hard to reverse; use `docs/design/` for in-flight proposals that are still being grilled.
+Repos that keep in-flight proposals in a **design folder** (for example `docs/design/`) may hold proposals there until promoted or superseded. Prefer `docs/adr/` for decisions that are hard to reverse; use the design folder for in-flight proposals that are still being grilled.
 
 If a `GLOSSARY-MAP.md` exists at the root, the repo has multiple contexts. The map points to where each one lives:
 

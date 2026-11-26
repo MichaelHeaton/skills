@@ -12,10 +12,10 @@ Call the Skill tool with `grilling`.
 
 Do not call another user-invoked skill from here. Do not reimplement the interview in prose instead of invoking `grilling`.
 
-## Coordinator vs human at the desk
+## Who invokes this skill
 
-**Coordinator-started run** (Cloud Agent, Project worker, Iris-driven groom/coder chain): the agent loads this skill because the ticket or coordinator asked for a grill pass. Post interview rounds in the run thread or ticket-visible channel. The human (usually Michael) answers when at the desk. If the ticket or run says async, or no answer is available within the run's wait policy, stop after one complete round with an explicit wait on the human — do not assume defaults for unsettled branches.
+This skill is **human-only** (`disable-model-invocation: true`). Coordinator-started agents must not load this wrapper; when a ticket or run needs a grill pass, they invoke `grilling` directly with the Skill tool.
 
-**Human-invoked** (`/grill-me` in Claude Code, Cursor, or claude.ai): the person in the chat is the decision-maker. Same round format and frontier rules as `grilling`; the agent still resolves facts via tools and subagents without pushing lookup work onto the user.
+**Human at the desk** (`/grill-me` in the chat harness): the person in the session is the decision-maker. Invoke `grilling` as above. Post interview rounds in the thread; wait for answers. If the session is async or the human is unavailable within the run's wait policy, stop after one complete round with an explicit wait — do not assume defaults for unsettled branches.
 
-In both modes, completion means an empty frontier and explicit confirmation of shared understanding before implementation or ticket moves.
+Completion means an empty frontier and explicit confirmation of shared understanding before implementation or ticket updates.

@@ -12,10 +12,10 @@ Call the Skill tool twice: first with `grilling`, then with `domain-modeling`. K
 
 Do not call another user-invoked skill from here. Do not link to `domain-modeling` in markdown as a substitute for invoking it with the Skill tool.
 
-## Coordinator vs human at the desk
+## Who invokes this skill
 
-**Coordinator-started run**: typical when an Iris ticket needs design hardening before groomed → in_progress, or when a Cloud Agent is shaping `MichaelHeaton/skills` (or another repo) and should leave `GLOSSARY.md` / `docs/adr/` or `docs/design/` artifacts. Publish rounds where Michael can see them; pause for answers when frontier questions need a human. If the run cannot wait, one round plus a clear wait beats silent assumptions.
+This skill is **human-only** (`disable-model-invocation: true`). Coordinator-started agents must not load this wrapper; they invoke `grilling` and `domain-modeling` directly when design hardening should produce glossary or ADR files.
 
-**Human-invoked**: same pairing of skills; the human answers in chat and approves file writes as terms and ADRs are offered.
+**Human at the desk**: same pairing of skills via the Skill tool; the human answers in chat and approves file writes as terms and ADRs are offered. Publish rounds where the decision-maker can see them. If the run cannot wait, one round plus a clear wait beats silent assumptions.
 
-When grilling settles scope that belongs on the ticket, say what should change on the Iris ticket before moving status.
+When grilling settles scope that belongs on the ticket, say what should change on the ticket before moving its status.
