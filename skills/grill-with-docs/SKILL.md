@@ -16,6 +16,6 @@ Do not call another user-invoked skill from here. Do not link to `domain-modelin
 
 This skill is **human-only** (`disable-model-invocation: true`). Coordinator-started agents must not load this wrapper; they invoke `grilling` and `domain-modeling` directly when design hardening should produce glossary or ADR files.
 
-**Human at the desk**: same pairing of skills via the Skill tool; the human answers in chat and approves file writes as terms and ADRs are offered. Publish rounds where the decision-maker can see them. If the run cannot wait, one round plus a clear wait beats silent assumptions.
+**Human at the desk**: same pairing of skills via the Skill tool; the human answers in chat and approves file writes as terms and ADRs are offered. Publish **one grilling question per turn** where the decision-maker can see them. If the run cannot wait, one question plus a clear wait beats silent assumptions.
 
 When grilling settles scope that belongs on the ticket, say what should change on the ticket before moving its status.
