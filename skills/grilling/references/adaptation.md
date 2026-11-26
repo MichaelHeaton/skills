@@ -1,8 +1,8 @@
-# Adaptation: MichaelHeaton/skills vs mattpocock/skills
+# Adaptation: skills repo vs mattpocock/skills
 
 Upstream `grilling` @ `6f7f7831a625f040a8e06a0e7954826b87ce775a` (`skills/productivity/grilling`) batches **every question on the current frontier into one round**, then waits for answers before the next round.
 
-This copy keeps the design-tree model, frontier recompute, recommended answers, fact-finding via subagents, and explicit wait-for-user discipline, but changes **pacing for ADHD-friendly Cursor use**: **one numbered question per assistant turn**, then wait. Frontier logic is unchanged; only serialization of questions differs.
+This copy keeps the design-tree model, frontier recompute, recommended answers, fact-finding via subagents, and explicit wait-for-user discipline, but changes **pacing**: **one numbered question per assistant turn**, then wait. Frontier logic is unchanged; only serialization of questions differs.
 
 ## What changed
 

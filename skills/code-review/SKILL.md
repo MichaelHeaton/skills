@@ -12,6 +12,8 @@ Both axes run as **parallel sub-agents** so they don't pollute each other's cont
 
 The issue tracker should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills` once so `docs/agents/issue-tracker.md` exists.
 
+Parallel **sub-agents** for Standards and Spec are for **human-at-the-desk** or explicit review runs (for example after `/implement`). Coordinator-started agents should run both axes **sequentially in one context** unless a human is in the loop and approves parallel sub-agents.
+
 ## Process
 
 ### 1. Pin the fixed point

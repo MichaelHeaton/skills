@@ -7,7 +7,7 @@ Adapted from mattpocock/skills `skills/productivity/grilling` (https://github.co
 - Added a title heading and ticket grounding using neutral “ticketing system” wording (no environment-specific tracker names).
 - Description mentions agent-ready tickets with open design branches.
 - Subagent/fact-finding wording kept harness-neutral.
-- **ADHD-friendly pacing:** one frontier question per assistant turn (upstream batches the full frontier per round). Details in `adaptation.md`.
+- **Serialized pacing:** one frontier question per assistant turn (upstream batches the full frontier per round). Details in `adaptation.md`.
 
 ## Kept in meaning
 

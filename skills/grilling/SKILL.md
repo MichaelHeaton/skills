@@ -25,6 +25,6 @@ Each answer reshapes the tree: settled decisions push the frontier outward and u
 
 Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, ticket body, another repo, tools), dispatch a subagent with a fresh context window to find it; do not ask the user for anything you could look up yourself. Do not block the interview on a slow lookup: a running exploration is an unsettled prerequisite, so questions downstream of that fact wait until the subagent reports; on a later turn you may ask the user another independent frontier question while exploration runs. The _decisions_ are the user's: put each to them one at a time and wait.
 
-When the session is tied to a ticket from the ticketing system, ground rounds in that ticket's acceptance criteria and scope. If grilling exposes new decisions that belong on the ticket, say so explicitly before acting.
+When the session is tied to a ticket from the ticketing system, ground questions in that ticket's acceptance criteria and scope. If grilling exposes new decisions that belong on the ticket, say so explicitly before acting.
 
 The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.

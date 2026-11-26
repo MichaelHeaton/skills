@@ -20,4 +20,4 @@ Commit your work to the current branch.
 
 ## Who invokes this skill
 
-This skill is **human-only** (`disable-model-invocation: true`). Coordinator-started agents implement from the ticket body directly and invoke `tdd` and `code-review` model skills without loading this wrapper.
+This skill is **human-only** (`disable-model-invocation: true`). Coordinator-started agents implement from the ticket body directly, invoke `tdd`, and run `code-review` **in one context** (not parallel sub-agents) without loading this wrapper.

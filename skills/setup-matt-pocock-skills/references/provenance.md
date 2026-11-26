@@ -4,10 +4,11 @@ Adapted from mattpocock/skills `skills/engineering/setup-matt-pocock-skills` (ht
 
 ## Changed
 
-- **Substantial adaptation** for Michael's stack: see [adaptation.md](./adaptation.md).
-- New [issue-tracker-iris.md](./issue-tracker-iris.md); [domain.md](./domain.md) adds `docs/design/`; upstream tracker templates copied to `references/`.
+- **Substantial adaptation** for Iris + `docs/design/`: see [adaptation.md](./adaptation.md) (no environment-specific install handoff).
+- New [issue-tracker-iris.md](./issue-tracker-iris.md); [domain.md](./domain.md) adds `docs/design/` and keeps upstream multi-context tree; upstream tracker templates copied to `references/`.
 - Omitted upstream `agents/openai.yaml`.
-- Human-only framing; Iris default in Section A; triage section skip unchanged.
+- Human-only framing; Q6 **AGENTS.md** canonical file-selection and in-place `## Agent skills` update restored.
+- Explore step: restored legacy `CONTEXT.md` migration, monorepo signals, and `src/*/docs/adr/` checks from upstream.
 
 ## Kept in meaning
 
