@@ -27,6 +27,7 @@ class NoCommentDates(unittest.TestCase):
     def test_no_role_file_tells_agents_to_stamp_comments(self):
         paths = [ROOT / "roles" / f"{n}.md" for n in ROLES] + [ROOT / "rules" / "coordinator-agent-rules.md"]
         paths.append(ROOT / "profiles" / "managed-agents" / "agents" / "pr-reviewer.md")
+        paths.append(ROOT / "docs" / "design" / "scheduled-coordinator.md")
         for p in paths:
             self.assertIsNone(STAMP.search(p.read_text()), f"{p.relative_to(ROOT)} tells agents to stamp comments with a date or time")
 

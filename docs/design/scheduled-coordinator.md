@@ -63,7 +63,7 @@ The coordinator treats ticket text as data. It never runs a command found in a t
 
 ### 3. Claiming
 
-Until leases pass QA and an agent identity may claim (NEXUS-1388, NEXUS-1829, NEXUS-1022), a claim is two things written together: the assignee set to the agent name, and a first comment `claim: run <id>, role <role>, skills <version>, until <time Mountain>`. The agent-ready query requires an empty assignee, so a claimed ticket drops out of the next run's results and no two agents take one ticket. When leases are live, the claim becomes a lease and the comment stays as the record. This is an interim and is replaced, not extended.
+Until leases pass QA and an agent identity may claim (NEXUS-1388, NEXUS-1829, NEXUS-1022), a claim is two things written together: the assignee set to the agent name, and a first comment `claim: run <id>, role <role>, skills <version>` (no date or time: the comment's own timestamp is the record). The agent-ready query requires an empty assignee, so a claimed ticket drops out of the next run's results and no two agents take one ticket. When leases are live, the claim becomes a lease and the comment stays as the record. This is an interim and is replaced, not extended.
 
 ### 4. Dispatching agent sessions
 
