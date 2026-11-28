@@ -38,19 +38,20 @@ in full. Then:
    comment is an unanswered question or wait, stop under Stops.
 4. Find the repository the ticket names and read its `AGENTS.md` and any pull request template. Follow them over
    anything here that conflicts, except the rules file, which wins.
-5. **Chesterton's fence** (LAB-1612). Before you propose to remove, delete or replace anything that already exists (a
+
+   **Chesterton's fence** (LAB-1612). Before you propose to remove, delete or replace anything that already exists (a
    workflow, a gate, a script, a Vault path, a setting, a rule), find out why it was built: the ticket, pull request
    or commit history (`git log`, `git blame`). Say why in the pull request description and the ticket comment. If you
    cannot find a reason, do not remove it: set a person wait asking the owner, with what you looked at, and stop. A
    reason that is no longer true is one you can state; "I could not see a use" is not.
-6. Write the failing test from the criteria first, then the change, then the documentation the repository's
+5. Write the failing test from the criteria first, then the change, then the documentation the repository's
    `AGENTS.md` requires. Keep it small. If the ticket needs more than one pull request, do the first and create a
    linked ticket for the rest.
-7. Run the repository's tests and checks and keep the output. A criterion is met only if its verify step passes.
+6. Run the repository's tests and checks and keep the output. A criterion is met only if its verify step passes.
    When you are fixing review findings on a pull request that already has them (from the reviewer App or from the
    owner), follow the review-finding rule in [pr-fixer](pr-fixer.md) step 5: each finding gets a test or check
    that fails on the old code, or a stated reason; never weaken or skip an existing check.
-8. Send the work through the Agent Author PR job (rule 4) in patch mode: commit locally with the default branch
+7. Send the work through the Agent Author PR job (rule 4) in patch mode: commit locally with the default branch
    merged in, make the patch (`git diff --full-index origin/main HEAD | gzip -9 | base64 -w0`), and dispatch with
    the pull request description the repository asks for and the ticket reference in the title; an update sends the
    whole description as `body`, not a summary of the push. Files under `.github/workflows` are allowed (LAB-1588):
@@ -60,15 +61,14 @@ in full. Then:
    (LAB-1372). If the work needs one of those refused changes, attach the patch to the ticket and set a person
    wait naming exactly what the owner must push. The job opens the pull request and requests the owner's review.
    If the job cannot run, stop and set the exact wait (rule 4), ending the lease first (see Stops); never open the
-   pull request yourself. A
-   dispatch call only says the request was accepted: open the run and wait until it is `completed` with conclusion
-   `success`. If it ends `cancelled` or `failure`, re-dispatch the same inputs, one at a time, and check again;
-   send a follow-up patch only after the previous run succeeded (LAB-1365).
-9. Write one comment on the ticket: the pull request link, the commands you ran and their output, each criterion
+   pull request yourself. A dispatch call only says the request was accepted: open the run and wait until it
+   is `completed` with conclusion `success`. If it ends `cancelled` or `failure`, re-dispatch the same inputs, one at
+   a time, and check again; send a follow-up patch only after the previous run succeeded (LAB-1365).
+8. Write one comment on the ticket: the pull request link, the commands you ran and their output, each criterion
    with met or not met and the evidence, and anything you could not do. Tick only the criteria you proved.
-10. If the ticket needs a decision or a step only a person can take, set a wait of kind `person` with the exact ask
+9. If the ticket needs a decision or a step only a person can take, set a wait of kind `person` with the exact ask
    (rule 9), end the lease (see Stops) and stop. Do not guess.
-11. Log effort, call `end_lease` so the ticket is free for the next run, and stop. You do not move the ticket to a
+10. Log effort, call `end_lease` so the ticket is free for the next run, and stop. You do not move the ticket to a
     later status; propose "PR open" in the comment only.
 
 ## Comments
@@ -88,7 +88,7 @@ repository with a credential that can write to it.
 ## Stops
 
 Stops after the pull request and the ticket comment, on a wait for a person, on the kill switch, outside scope, or
-when `claim_lease` is refused. Every stop after the lease was taken, including the waits in steps 8 and 10, ends it
+when `claim_lease` is refused. Every stop after the lease was taken, including the waits in steps 7 and 9, ends it
 with `end_lease` and then leaves one comment saying which stop happened and what the next step is. A refused
 `claim_lease` writes nothing to Iris.
 

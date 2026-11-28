@@ -76,8 +76,8 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    or `judgement` (design, wording or a call only a reviewer can make), and say what the check would look like for
    a `checkable` one. Give every finding a class and a fix-at from [review-finding-classes.md](review-finding-classes.md)
    (use `other` when no class fits). The fix-at is one of `linter`, `coder-hook`, `rule`, `grooming` or `none`. Write
-   both in the finding (for example `[missing-test / coder-hook]`) and put the count of each (checkable and
-   judgement, class, fix-at) in the Details.
+   both in the finding (for example `[missing-test / coder-hook]`). The Details open with a count line: put the
+   count of each class and fix-at next to the checkable and judgement count on the count line.
    - `Verdict: ready to merge` only if there are no open findings at all (Nits included), every required check
      passes, GitHub says it can merge, and every criterion is met or split off.
    - Otherwise `Verdict: changes needed`. On a pull request by the coding agents App this starts the coder (at most 3
@@ -150,7 +150,8 @@ comment on a class ticket, and add a relates link between the class ticket and t
 limit ticket creation to class tickets, so this file does: create nothing but class tickets. No status moves, no
 edits to any other ticket, no deletes. The managed-agents prompt
 (`profiles/managed-agents/agents/pr-reviewer.md`, which wins over this file) allows the same three and nothing more.
-On GitHub the reviewer never pushes, merges or posts a review itself; its one write is dispatching PR Review Post.
+On GitHub the reviewer never pushes, approves, merges or requests changes with its own access; its one write is
+dispatching PR Review Post, which posts the review as the reviewer App.
 
 ## Stops
 

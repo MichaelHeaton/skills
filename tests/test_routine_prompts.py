@@ -131,5 +131,25 @@ class RoutineSources(unittest.TestCase):
                 self.assertIn("deployed from", text)
 
 
+class InventoryAndWording(unittest.TestCase):
+    def test_inventory_row_matches_the_rules_file(self):
+        # Review nit on skills#44: the row said 13 rules, 2026-11-16 and flagged rule 4 as a scratch-branch push.
+        row = next(l for l in read("docs/skills-inventory.md").splitlines() if l.startswith("| `rules/coordinator-agent-rules.md`"))
+        self.assertIn("The 15 rules", row)
+        self.assertIn("2026-11-28", row)
+        self.assertNotIn("scratch-branch push", row)
+        self.assertEqual(len(re.findall(r"^\d+\. \*\*", RULES, re.M)), 15)
+
+    def test_reviewer_state_comes_from_the_verdict(self):
+        # The old pinned wording ("approves", "approve") is kept in the prompts; the new rule is pinned here.
+        self.assertIn("sets its state from your verdict line", MANAGED)
+        self.assertIn("with its own access; its one write is\ndispatching PR Review Post", REVIEWER_ROLE)
+
+    def test_fence_does_not_renumber_the_coder_steps(self):
+        steps = re.findall(r"^(\d+)\. ", CODER_ROLE, re.M)
+        self.assertEqual(steps, [str(n) for n in range(1, 11)])
+        self.assertIn("Chesterton's fence", CODER_ROLE)
+
+
 if __name__ == "__main__":
     unittest.main()
