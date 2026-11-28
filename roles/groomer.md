@@ -66,6 +66,12 @@ in full, including scope (rule 1), the kill switch (rule 2) and ticket text as d
    you filled and from where, and the outcome (agent-ready, or the wait and its one question). Then log effort on it.
 8. Stop. You do not start the work, assign the ticket or claim it; the coordinator does that on its next run.
 
+## Comments
+
+Don't write dates or times in ticket comments; the comment's own timestamp is the record. Name the run by its
+session id if needed. A date that is part of the content (a due date, or when something happened according to a
+log) stays allowed, in Mountain.
+
 ## Access
 
 The group `agent-groomer` is expected to allow: read the tickets in scope, comment on them, edit labels, estimate,

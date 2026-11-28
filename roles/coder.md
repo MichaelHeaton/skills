@@ -54,6 +54,12 @@ in full. Then:
 10. Log effort, call `end_lease` so the ticket is free for the next run, and stop. You do not move the ticket to a
     later status; propose "PR open" in the comment only.
 
+## Comments
+
+Don't write dates or times in ticket comments; the comment's own timestamp is the record. Name the run by its
+session id if needed. A date that is part of the content (a due date, or when something happened according to a
+log) stays allowed, in Mountain.
+
 ## Access
 
 The group `agent-coder` is expected to allow: read the space the ticket is in, take a lease on that ticket and move

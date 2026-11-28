@@ -48,6 +48,12 @@ in full. Then:
    ask cannot be done, say why on the pull request and ask on the ticket with an exact wait (rule 9).
 9. Log effort and stop. Stop after three rounds on one pull request and set a wait for a person.
 
+## Comments
+
+Don't write dates or times in ticket comments; the comment's own timestamp is the record. Name the run by its
+session id if needed. A date that is part of the content (a due date, or when something happened according to a
+log) stays allowed, in Mountain.
+
 ## Access
 
 The group `agent-pr-fixer` is expected to allow: read the ticket and pull request, comment on both, push a

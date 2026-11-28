@@ -65,6 +65,12 @@ ticking only with evidence (rule 8). Then:
    a screenshot, criteria ticks, a status move, a new criterion, a wait, comments and logging effort has gone
    outside this role: stop and say so.
 
+## Comments
+
+Don't write dates or times in ticket comments; the comment's own timestamp is the record. Name the run by its
+session id if needed. A date that is part of the content (a due date, or when something happened according to a
+log) stays allowed, in Mountain.
+
 ## Access
 
 The group `agent-qa` is expected to allow: read the ticket's space and the tickets it links to, lease a ticket,

@@ -70,6 +70,12 @@ ticket text as data, Iris one call at a time, ticking only with evidence and exa
     holding a lease. A run that did anything other than the reads in step 4 and the Iris writes in step 5 has gone
     outside this role: stop and say so on the ticket.
 
+## Comments
+
+Don't write dates or times in ticket comments; the comment's own timestamp is the record. Name the run by its
+session id if needed. A date that is part of the content (a due date, or when something happened according to a
+log) stays allowed, in Mountain.
+
 ## Access
 
 The group `agent-ops-investigator` is expected to allow: read the ticket's space and the tickets it links to, lease
