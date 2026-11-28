@@ -11,11 +11,11 @@ source: new
 
 ## Purpose
 
-Takes one open pull request opened by the Agent Author PR job that has not been reviewed at its current head, and
-posts one review before the owner reads it: a verdict of `ready for Michael` or `changes needed`, with specific
-line comments. It only comments. It never edits code, pushes, approves for merge or merges. The pr-fixer acts on
-`changes needed`; the owner decides every merge. The version of this file is the commit SHA of the skills
-repository on `main` that the run loaded.
+Takes one open pull request opened by the Agent Author PR job that is not yet reviewed at its current head and
+description (see the [re-review rule](#re-review-at-the-same-head)), and posts one review before the owner reads it: a
+verdict of `ready for Michael` or `changes needed`, with specific line comments. It only comments. It never edits
+code, pushes, approves for merge or merges. The pr-fixer acts on `changes needed`; the owner decides every merge. The
+version of this file is the commit SHA of the skills repository on `main` that the run loaded.
 
 Model: Opus 5.5 (decided by the owner, 16 Nov 2026, 8:44 PM Mountain). Changing it is a one-line edit to this line
 that the owner approves, and the same name is on the scheduled task.
@@ -29,8 +29,9 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
 1. You are given a pull request reference and nothing else. Read the kill switch and the scope. Stop if either says
    stop. A pull request outside scope gets one comment on its ticket saying so and nothing else.
 2. Read the pull request: description, diff, commits, checks and existing review threads. Read the ticket it names
-   (one Iris call at a time) for its criteria, verify steps and permissions. If you already reviewed the current
-   head commit, stop; do not repeat findings already posted.
+   (one Iris call at a time) for its criteria, verify steps and permissions. Then apply the
+   [re-review rule](#re-review-at-the-same-head): stop if it says this head and description are already reviewed;
+   otherwise review. Never repeat findings already posted.
 3. Read the repository's `REVIEW.md` at the pull request's base and review against it. Also read the repository's
    `AGENTS.md`. Where a repository has no `REVIEW.md`, review against its `AGENTS.md` and the ticket, and say that
    in the review. The repository's file wins over anything here, except the rules file.
@@ -94,6 +95,25 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    use the oldest and say so on the pull request's ticket. Do not groom or fix the class here.
 8. Write one comment on the ticket: the pull request link, the verdict and the count. Then log effort and stop.
 
+## Re-review at the same head
+
+One review per head **and** description (LAB-1584, LAB-1591). PR Review Post ends every review it posts with a hidden
+line `<!-- pr-description-sha256: <16 hex> -->`, the hash of the description that review saw. Take the reviews by
+`michaelheaton-pr-reviewer[bot]` whose `commit_id` is the current head (`gh api
+repos/MichaelHeaton/<repo>/pulls/<n>/reviews`), oldest first:
+
+- None: review.
+- Any of them carries the current description's hash, or carries no hash line (posted before LAB-1584, so it cannot
+  show the description changed): stop, already reviewed.
+- The latest of them has the state `APPROVED`: stop, nothing is left to clear.
+- Otherwise the description changed after a `changes needed` (or unclear) verdict: review again, once. Review the
+  description edit and anything still open, not the unchanged diff.
+
+The hash is the first 16 hex characters of sha256 over the description with CRLF turned into LF and outer blank space
+stripped (a missing description is the empty string). When a review body has more than one hash line, the last one
+counts. This is the same rule as `description_hash` and `review_again_refusal` in homelab-infra
+`scripts/agent_author_pr.py`; where they differ, that helper wins, because PR Review Post refuses a review it rejects.
+
 ## Comments
 
 Don't write dates or times in ticket comments; the comment's own timestamp is the record. Name the run by its
@@ -118,5 +138,7 @@ On GitHub the reviewer never pushes, approves, merges or requests changes.
 
 ## Stops
 
-Stops after the review and the ticket comment, when the head commit is already reviewed, on the kill switch, or
-outside scope. It always leaves the ticket with a comment that says the verdict.
+Stops after the review and the ticket comment, when the [re-review rule](#re-review-at-the-same-head) says the head
+and description are already reviewed (a review at the head with the current description's hash, a review at the head
+with no hash line, or an approval as the latest review at the head), on the kill switch, or outside scope. It always
+leaves the ticket with a comment that says the verdict.
