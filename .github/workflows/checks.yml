@@ -1,0 +1,43 @@
+# Pull-request checks for the skills repo (LAB-1598).
+#
+# One job, named `checks`, on every pull request to main with no path filter, so it always reports and can be a
+# required check. It runs what this repo already has and nothing new: the provenance lint, the Claude project
+# profile lint, and every unit test (tests/ and scripts/tests/). Standard library only, no install step.
+# GitHub-hosted, like agentic-workspace. The required check name is `checks` (platform-bootstrap, LAB-1595).
+name: Checks
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Provenance lint
+        run: python3 scripts/lint_provenance.py
+
+      - name: Claude project profiles lint
+        run: python3 scripts/claude_projects.py lint
+
+      - name: Unit tests (tests/)
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Unit tests (scripts/tests/)
+        run: python3 -m unittest discover -s scripts/tests -v
