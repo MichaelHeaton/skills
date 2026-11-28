@@ -11,11 +11,11 @@ source: new
 
 ## Purpose
 
-Takes one open pull request opened by the Agent Author PR job that has not been reviewed at its current head, and
-posts one review before the owner reads it: a verdict of `ready for Michael` or `changes needed`, with specific
-line comments. It only comments. It never edits code, pushes, approves for merge or merges. The pr-fixer acts on
-`changes needed`; the owner decides every merge. The version of this file is the commit SHA of the skills
-repository on `main` that the run loaded.
+Takes one open pull request opened by the Agent Author PR job that is not yet reviewed at its current head and
+description (see the [re-review rule](#re-review-at-the-same-head)), and posts one review before the owner reads it: a
+verdict of `ready for Michael` or `changes needed`, with specific line comments. It only comments. It never edits
+code, pushes, approves for merge or merges. The pr-fixer acts on `changes needed`; the owner decides every merge. The
+version of this file is the commit SHA of the skills repository on `main` that the run loaded.
 
 Model: Opus 5.5 (decided by the owner, 16 Nov 2026, 8:44 PM Mountain). Changing it is a one-line edit to this line
 that the owner approves, and the same name is on the scheduled task.

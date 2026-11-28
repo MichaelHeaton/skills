@@ -59,6 +59,12 @@ class ReviewAgainRule(unittest.TestCase):
         for case in ("current description's hash", "no hash line", "an approval"):
             self.assertIn(case, stops_section)
 
+    def test_purpose_points_at_the_rule(self):
+        purpose = ROLE.split("## Purpose", 1)[1].split("## Prompt", 1)[0]
+        self.assertNotIn("that has not been reviewed at its current head,", purpose)
+        self.assertIn("not yet reviewed at its current head and description", purpose)
+        self.assertIn("(#re-review-at-the-same-head)", purpose)
+
     def test_managed_prompt_matches(self):
         self.assertNotIn("Drop any that already has a review by `michaelheaton-pr-reviewer[bot]` whose `commit_id` equals", MANAGED)
         self.assertIn("pr-description-sha256", MANAGED)
