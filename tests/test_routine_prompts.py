@@ -92,6 +92,11 @@ class ReviewerPrompts(unittest.TestCase):
         self.assertNotIn("no review by `michaelheaton-pr-reviewer[bot]` exists at its current head", REVIEWER_ROUTINE)
         self.assertIn("Never skip a PR because of its state", REVIEWER_ROUTINE)
 
+    def test_repo_list_matches_the_coder(self):
+        # The reviewer must find agent PRs in every repo the coder can open them in.
+        for name, text in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
+            self.assertIn("homelab-dispatch, nexus-infra, nexus-edge", text, f"{name} repo list lacks the nexus repos")
+
     def test_coder_start_is_on_changes_needed(self):
         self.assertNotIn("after an Important finding", REVIEWER_ROUTINE)
 
@@ -124,7 +129,6 @@ class RoutineSources(unittest.TestCase):
                 self.assertNotIn("pastes", text)
                 self.assertNotIn("hand step", text)
                 self.assertIn("deployed from", text)
-
 
 
 if __name__ == "__main__":
