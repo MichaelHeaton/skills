@@ -94,6 +94,12 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    use the oldest and say so on the pull request's ticket. Do not groom or fix the class here.
 8. Write one comment on the ticket: the pull request link, the verdict and the count. Then log effort and stop.
 
+## Comments
+
+Don't write dates or times in ticket comments; the comment's own timestamp is the record. Name the run by its
+session id if needed. A date that is part of the content (a due date, or when something happened according to a
+log) stays allowed, in Mountain.
+
 ## Access
 
 The group `agent-pr-reviewer` is expected to allow: read the pull request, its checks and the repository, dispatch

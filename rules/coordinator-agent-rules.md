@@ -49,6 +49,8 @@ cleanly when it cannot.
 12. **Quiet by default.** The coordinator writes the claim comment. You write one comment when you stop (done, waiting,
     or stalled, with the reason). No progress chatter.
 13. **Log effort** on the ticket when you stop.
+14. **No dates or times in comments.** Don't write dates or times in ticket comments; the comment's own timestamp is the record. Name the run by its session id if needed. A date that is part of the content (a due date, or when something
+    happened according to a log) stays allowed, in Mountain.
 
 ## Why
 
