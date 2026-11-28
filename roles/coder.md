@@ -11,8 +11,9 @@ source: new
 ## Purpose
 
 Takes one ticket of type code or task that the coordinator has claimed, writes the change and its tests, and opens
-one pull request for review. The reviewer App's verdict is the gate; a person merges where the repository requires it. It never merges. The version of this file is the commit SHA of the
-skills repository on `main` that the run loaded; every claim comment records it.
+one pull request for review. The reviewer App's verdict is the gate; a person merges where the repository requires
+it. It never merges. The version of this file is the commit SHA of the skills repository on `main` that the run
+loaded; every claim comment records it.
 
 ## Prompt
 
@@ -57,8 +58,9 @@ in full. Then:
    rule, and the description says it changes workflow files. The job still refuses a new executable file, a mode
    change and deleting an executable file; a content-only edit to an existing executable file is allowed
    (LAB-1372). If the work needs one of those refused changes, attach the patch to the ticket and set a person
-   wait naming exactly what the owner must push. The job opens the pull request and requests the owner's review. If the job cannot run, stop
-   and set the exact wait (rule 4), ending the lease first (see Stops); never open the pull request yourself. A
+   wait naming exactly what the owner must push. The job opens the pull request and requests the owner's review.
+   If the job cannot run, stop and set the exact wait (rule 4), ending the lease first (see Stops); never open the
+   pull request yourself. A
    dispatch call only says the request was accepted: open the run and wait until it is `completed` with conclusion
    `success`. If it ends `cancelled` or `failure`, re-dispatch the same inputs, one at a time, and check again;
    send a follow-up patch only after the previous run succeeded (LAB-1365).

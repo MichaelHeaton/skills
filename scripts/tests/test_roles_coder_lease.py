@@ -47,11 +47,12 @@ class CoderLease(unittest.TestCase):
         self.assertNotRegex(stops, r"(?i)always leaves the ticket with a comment")
 
     def test_wait_stops_end_lease(self):
-        for n in (7, 9):
+        # Steps 8 (job cannot run) and 10 (needs a person); numbered after the Chesterton's fence step 5 (LAB-1612).
+        for n in (8, 10):
             self.assertRegex(self.steps[n], r"(?is)end(ing)? the lease")
 
     def test_handoff_ends_lease(self):
-        self.assertRegex(self.steps[10], r"(?is)end_lease")
+        self.assertRegex(self.steps[11], r"(?is)end_lease")
 
     def test_lines_wrapped(self):
         body = self.text.split("---", 2)[2]

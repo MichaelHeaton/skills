@@ -46,8 +46,12 @@ class ReviewerRole(unittest.TestCase):
         for f in FIX_AT:
             self.assertIn(f"`{f}`", t)
 
-    def test_class_and_fix_at_go_on_the_count_line(self):
-        self.assertIn("count of each class and fix-at next to the checkable and judgement count on the count line", reviewer())
+    def test_class_and_fix_at_counts_go_in_the_details(self):
+        # The post-pr-review layout has no count line (PR Review Post's banner counts severities), so the class and
+        # fix-at counts moved to the Details section (LAB-1612).
+        t = reviewer()
+        self.assertIn("put the count of each (checkable and judgement, class, fix-at) in the Details", t)
+        self.assertNotIn("on the count line", t)
 
     def test_files_through_the_named_report_never_an_ad_hoc_query(self):
         t = reviewer()
@@ -82,7 +86,7 @@ class ReviewerRole(unittest.TestCase):
         self.assertIn("add a relates link between the class ticket and the pull request's ticket", t)
         for forbidden in ["No status moves", "edits to any other ticket", "no deletes", "create nothing but class tickets"]:
             self.assertIn(forbidden, t)
-        self.assertIn("never pushes, approves, merges or requests changes", t)
+        self.assertIn("never pushes, merges or posts a review itself; its one write is dispatching PR Review Post", t)
         self.assertNotIn("They are not granted by this file", t)
 
     def test_managed_agents_prompt_allows_the_same_three_and_nothing_more(self):
@@ -93,7 +97,8 @@ class ReviewerRole(unittest.TestCase):
         self.assertIn("add a relates link between the class ticket and the pull request's ticket", t)
         for forbidden in ["no status moves", "no edits to any other ticket", "no deletes", "no tickets other than class tickets"]:
             self.assertIn(forbidden, t)
-        self.assertIn("Never push, approve, merge, request changes or edit anything on GitHub", t)
+        self.assertIn("Never push, merge, approve, request changes or edit anything on GitHub yourself", t)
+        self.assertIn("sets its state from your verdict line", t)
         self.assertNotIn("You only comment. Never push, approve, merge, request changes or edit anything.", t)
 
     def test_prompt_runs_step_7_and_the_ticket_comment(self):
