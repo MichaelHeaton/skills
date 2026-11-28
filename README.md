@@ -10,4 +10,4 @@
 
 ## Routine prompts
 
-`profiles/routines/` holds the exact prompt text of the claude.ai routines `coder` and `pr-reviewer` (LAB-1612). Routines are stored in claude.ai and are not synced from this repository, so a change to a prompt here reaches the routine only when Michael pastes it (a hand step on the ticket). Guards: `python3 -m unittest discover -s tests`.
+`profiles/routines/` holds the exact prompt text of the claude.ai routines `coder` and `pr-reviewer` (LAB-1612). These files are the source of truth: the live routines are deployed from them, with a drift check, and how that deploy works is its own ticket (Michael's decision on LAB-1612). Change a prompt here only, never by hand in the routine. Guards: `python3 -m unittest discover -s tests`.

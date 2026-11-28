@@ -41,6 +41,16 @@ class CoderPrompts(unittest.TestCase):
     def test_repo_list_includes_homelab_dispatch(self):
         self.assertIn("agentic-workspace, homelab-dispatch", CODER_ROUTINE)
 
+    def test_repo_list_includes_nexus_infra_and_edge(self):
+        # Michael on LAB-1612: the repo list is step 2's text, so nexus-infra and nexus-edge go in the source file.
+        self.assertIn("homelab-dispatch, nexus-infra, nexus-edge", CODER_ROUTINE)
+
+    def test_groomed_gate_states_why_it_holds(self):
+        # Chesterton's fence both ways: the gate stays, with its reason next to the prompt.
+        text = read("profiles/routines/coder.md")
+        self.assertIn("groomed or in progress", CODER_ROUTINE)
+        self.assertIn("LAB-1610", text)
+
     def test_resume_carries_on(self):
         for prompt in (CODER_ROUTINE, CODER_ROLE):
             self.assertIn("Resume", prompt)
@@ -99,6 +109,22 @@ class ChestertonsFence(unittest.TestCase):
     def test_coder_asks_instead_of_removing(self):
         self.assertIn("do not remove it", CODER_ROUTINE)
         self.assertIn("do not remove it", CODER_ROLE)
+
+
+class RoutineSources(unittest.TestCase):
+    def test_no_paste_hand_step(self):
+        # Michael on LAB-1612: no hand patches to the live routines; they get the repo version by a deploy (own ticket).
+        sources = {
+            "README": read("README.md"),
+            "coder": read("profiles/routines/coder.md"),
+            "pr-reviewer": read("profiles/routines/pr-reviewer.md"),
+        }
+        for name, text in sources.items():
+            with self.subTest(name):
+                self.assertNotIn("pastes", text)
+                self.assertNotIn("hand step", text)
+                self.assertIn("deployed from", text)
+
 
 
 if __name__ == "__main__":

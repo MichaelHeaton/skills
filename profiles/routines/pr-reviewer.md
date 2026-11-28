@@ -8,9 +8,9 @@ source: LAB-1612
 
 # PR reviewer routine prompt
 
-The text below is the prompt of the claude.ai routine `pr-reviewer` (trigger above). Routines are stored in claude.ai
-and are not synced from this repository (LAB-1612): after a change here, Michael pastes the fenced text into the
-routine's prompt field and the Iris ticket for that hand step records it. The role file
+The text below is the prompt of the claude.ai routine `pr-reviewer` (trigger above). This file is the source of
+truth: the live routine is deployed from this file, with a drift check; how that deploy works is its own ticket
+(Michael's decision on LAB-1612). Change the prompt here only, never by hand in the routine. The role file
 [roles/pr-reviewer.md](../../roles/pr-reviewer.md) is the longer form; where the two differ for a routine run, this
 prompt wins. The posting format is the layout in the homelab-infra runbook `post-pr-review`.
 
