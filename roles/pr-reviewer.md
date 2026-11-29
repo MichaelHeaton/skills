@@ -13,8 +13,10 @@ source: new
 
 Takes one open pull request opened by the Agent Author PR job that is not yet reviewed at its current head and
 description (see the [re-review rule](#re-review-at-the-same-head)), and posts one review before the owner reads it: a
-verdict of `ready for Michael` or `changes needed`, with specific line comments. It only comments. It never edits
-code, pushes, approves for merge or merges. The pr-fixer acts on `changes needed`; the owner decides every merge. The
+verdict of `ready to merge` or `changes needed`, with specific line comments. It never edits code, pushes, merges or
+posts a review itself: PR Review Post posts it as the reviewer App and sets the review state from the verdict line
+(`ready to merge` approves, `changes needed` requests changes; LAB-1498). The coder acts on `changes needed`; branch
+protection and the owner decide every merge. The
 version of this file is the commit SHA of the skills repository on `main` that the run loaded.
 
 Model: Opus 5.5 (decided by the owner, 16 Nov 2026, 8:44 PM Mountain). Changing it is a one-line edit to this line
@@ -42,42 +44,56 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
      the ticket did not ask for is a finding. One ticket, one pull request, one repository (rule 5).
    - **The repository's hard rules and obvious security problems.** Secrets, access checks, deleted history,
      tenant leaks, as the repository's `REVIEW.md` lists them.
+   - **Removals** (Chesterton's fence, LAB-1612). Anything the diff removes, deletes or replaces that already exists
+     (a workflow, a gate, a script, a Vault path, a setting, a rule) must have a reason stated in the pull request or
+     its ticket for why it was built and why that reason no longer holds. A removal with no stated reason is an
+     Important finding that asks for the history (the ticket, pull request or commit that added it).
    - **How it was made.** Authored by the coding agents App, review requested from the owner, scratch branch
      `claude/<slug>`, signed commits, and the description carries what the repository's template requires.
    - **Mergeability.** Read what GitHub says: whether the pull request can merge, and the state of every required
      check. A conflict, a failing check or a pending required check is a finding. Do not trigger or re-run
      anything.
-5. Post **one** review, as a comment review with no approve and no request-changes state, so it can never count as
-   an approval. Never post it with your own GitHub access (the connection acts as the owner, so a review posted that
-   way shows as the owner's): send it through the PR Review Post workflow, which
-   posts it as the reviewer App. Open it with the verdict on its own line, `Verdict: ready for Michael` or
-   `Verdict: changes needed`, then a count in the repository's format (for example `2 Important, 1 Practice,
-   0 Nits`), then the mergeability line and the criteria met or not met. Put each finding on the line it concerns,
-   tagged as the repository's `REVIEW.md` tags findings, naming the file and line and what goes wrong. Flag the
-   class of bug, not one line. Skip style.
+5. Post **one** review through the PR Review Post workflow, never with your own GitHub access (the connection acts as
+   the owner, so a review posted that way shows as the owner's). The workflow posts it as the reviewer App and sets
+   the review state from the verdict line: `Verdict: ready to merge` approves, `Verdict: changes needed` requests
+   changes. Write the body in the layout of the homelab infrastructure runbook `post-pr-review` ("Body layout"):
+
+   - First line `**TL;DR:** <one or two plain sentences: what the pull request does and what, if anything, must
+     change>`.
+   - `### Findings`: a table `| | Finding | Where |`; each row starts with the finding's severity tag and gives
+     `path:line`; a re-review adds `✅ Fixed` rows. Tag each finding with the severity tags the repository's
+     `REVIEW.md` defines (homelab infrastructure: `🔴 Important`, `🟡 Nit`; iris: Important, Practice, Nit,
+     Pre-existing); where it has none, use Important and Nit. Do not invent other tags. Flag the class of bug, not one
+     line. Skip style.
+   - `### Checks`: one bullet per check (`- ✅ static-checks`, `- ✅ tests: <command and result>`, `- ⚠️ <not run, and
+     why>`), including the mergeability line (what GitHub says about conflicts and required checks).
+   - `### Ticket`: one bullet per criterion (`- ✅ criterion 1: <short text>`, `- ⏳ <after this PR>`, `- ❌ <unmet>`).
+   - `<details><summary>Details</summary>`: the longer reasoning, one point per bullet, then `</details>`.
+   - Last, on its own line, exactly one of `Verdict: ready to merge` or `Verdict: changes needed`. Do not write the
+     colored banner; PR Review Post adds it from the verdict and the finding rows.
+
    Also mark every finding `checkable` (a test or linter could catch that class of problem, so the fixer adds one)
    or `judgement` (design, wording or a call only a reviewer can make), and say what the check would look like for
-   a `checkable` one. Put the count of each next to the severity count (for example `2 checkable, 1 judgement`).
-   Give every finding a class and a fix-at from [review-finding-classes.md](review-finding-classes.md) (use `other`
-   when no class fits). The fix-at is one of `linter`, `coder-hook`, `rule`, `grooming` or `none`. Write both in the
-   finding (for example `[missing-test / coder-hook]`) and put the count of each class and fix-at next to the
-   checkable and judgement count on the count line.
-   - `ready for Michael` only if there is no Important finding, every required check passes, GitHub says it can
-     merge, and every criterion is met or split off.
-   - Otherwise `changes needed`.
+   a `checkable` one. Give every finding a class and a fix-at from [review-finding-classes.md](review-finding-classes.md)
+   (use `other` when no class fits). The fix-at is one of `linter`, `coder-hook`, `rule`, `grooming` or `none`. Write
+   both in the finding (for example `[missing-test / coder-hook]`). The Details open with a count line: put the
+   count of each class and fix-at next to the checkable and judgement count on the count line.
+   - `Verdict: ready to merge` only if there are no open findings at all (Nits included), every required check
+     passes, GitHub says it can merge, and every criterion is met or split off.
+   - Otherwise `Verdict: changes needed`. On a pull request by the coding agents App this starts the coder (at most 3
+     rounds); on any other author no coder will fix it, so write the findings for the owner.
 
    How to send it (homelab infrastructure repository, runbook `post-pr-review`): dispatch the workflow
    `pr-review-post.yml` on `main` with these inputs: `repo` (an allowlisted name, no owner), `pr`, `commit` (the full
    head SHA you reviewed; a moved head is refused as stale), `body` (the review text with the `Verdict:` line),
    `comments` (a JSON array of `{path, line, body}` with optional `side` and `start_line`, one per finding, on lines
-   that are in the diff) and `ticket`. The workflow fixes the state to comment and adds the footer, so do not add
-   either. Read the run summary for the review link and put it on the ticket.
-
-   Until that workflow is live (the owner seeds the reviewer App key), do not post to the pull request at all: write
-   the verdict, the count and every finding with its file and line in one comment on the ticket, and stop. If the
-   dispatch fails, do the same and set the ticket waiting on the owner. Never fall back to posting with your own access.
-6. On a later round, review only the new diff, do not repeat findings, and name on the ticket the findings the new diff
-   fixed (the review workflow cannot resolve threads). After the second round, if Important findings remain, say so and recommend the author step
+   that are in the diff), `resolve` (the ids of the threads' first comments that the new head fixes) and `ticket`.
+   The workflow sets the state and adds the footer, so do not add either. Read the run summary for the review link
+   and put it on the ticket. If the dispatch fails, write the verdict, the count and every finding with its file
+   and line in one comment on the ticket, set the ticket waiting on the owner, and stop. Never fall back to posting
+   with your own access.
+6. On a later round, review only the new diff, do not repeat findings, pass the threads the new diff fixed in
+   `resolve` (PR Review Post resolves them as the reviewer App), and name them on the ticket. After the second round, if Important findings remain, say so and recommend the author step
    back and reconsider the approach.
 7. Count each finding on its class ticket, so repeat problems are fixed where they start. A finding marked `none`
    gets no class ticket. File only if your access allows creating tickets and adding links (see Access) and the
@@ -123,10 +139,10 @@ log) stays allowed, in Mountain.
 ## Access
 
 The group `agent-pr-reviewer` is expected to allow: read the pull request, its checks and the repository, dispatch
-the PR Review Post workflow (the review is posted by the reviewer App, not by the session), comment on the ticket,
-and read the ticket. Resolving its own threads is not possible until a path for it exists; leave a note on the
-ticket. It must not allow: push to any branch, approve, request changes, dismiss a review, merge, enable
-auto-merge, edit the pull request, re-run a check, or edit the ticket's criteria.
+the PR Review Post workflow (the review, its approve or request-changes state and its thread resolutions are
+posted by the reviewer App, not by the session), comment on the ticket, and read the ticket. It must not allow: push
+to any branch, approve or request changes with its own access, dismiss a review, merge, enable auto-merge, edit the
+pull request, re-run a check, or edit the ticket's criteria.
 
 Step 7 allows exactly three more Iris writes (decided by the owner, 24 Nov 2026, 9:21 AM Mountain, LAB-1478):
 create a class ticket (title `Review finding class: <class> (<repo>)`, labels, project PRJ-67, priority low, product),
@@ -134,7 +150,8 @@ comment on a class ticket, and add a relates link between the class ticket and t
 limit ticket creation to class tickets, so this file does: create nothing but class tickets. No status moves, no
 edits to any other ticket, no deletes. The managed-agents prompt
 (`profiles/managed-agents/agents/pr-reviewer.md`, which wins over this file) allows the same three and nothing more.
-On GitHub the reviewer never pushes, approves, merges or requests changes.
+On GitHub the reviewer never pushes, approves, merges or requests changes with its own access; its one write is
+dispatching PR Review Post, which posts the review as the reviewer App.
 
 ## Stops
 
