@@ -138,6 +138,8 @@ class InventoryAndWording(unittest.TestCase):
         self.assertIn("The 15 rules", row)
         self.assertIn("2026-11-28", row)
         self.assertNotIn("scratch-branch push", row)
+        # Review nit on skills#44 at d7ecb1f: a file changed on 2026-11-28 is not "the oldest file in the repo".
+        self.assertNotIn("oldest file", row)
         self.assertEqual(len(re.findall(r"^\d+\. \*\*", RULES, re.M)), 15)
 
     def test_reviewer_state_comes_from_the_verdict(self):
