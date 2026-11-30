@@ -1,6 +1,6 @@
 ---
 name: comment-check
-description: "Sorts the code comments in a diff or a folder into keep, move, delete or fix-the-code, so each comment that stays earns its place. Use when reviewing a PR, or when cleaning up a codebase's comments."
+description: "Sorts the code comments in a diff or a folder into keep, trim, move, delete or fix-the-code, and files a ticket for each change, so each comment that stays earns its place. Use when reviewing a PR, or when cleaning up a codebase's comments."
 ---
 
 # Comment check
@@ -9,15 +9,29 @@ Agents read comments as rules. A comment that records a convention or a workarou
 
 ## Sort each comment
 
-- **Keep** it when it's about that one line and the code can't say it: why an outside API or library forces this, a licence header, a link to a spec, a unit or limit that isn't obvious, public API docs.
-- **Move** it when it states something wider than its line: a convention ("always use X here"), a warning that applies elsewhere ("don't call this from a handler"), a workaround other code will copy. It goes once into the repo's central docs (AGENTS.md or docs/), or better, becomes a check (see the encode-corrections skill).
-- **Delete** it when the code already says it, when it narrates the next line, when it cites a ticket or PR (git and the tracker hold the history), or when it no longer matches the code.
-- **Fix the code** when the comment explains a surprise in our own code ("this looks wrong, but…"). The surprise is the problem: reshape the code so the comment isn't needed.
+A comment can get more than one verdict, for example trim and move.
 
-Before removing a "do not remove" or "do not change" comment, find out why it's there. If the reason still holds, encode it as a check or test, then delete the comment. If it no longer holds, delete the comment. If you can't find the reason, ask the owner before touching it.
+- **Keep** it when it's about that one line and the code can't say it: why an outside API or library forces this, a licence header, a link to a spec, a unit or limit that isn't obvious, public API docs (including what a caller must do).
+- **Trim** it when it's worth keeping apart from a ticket ID, a "Criterion N" label or another pointer into the tracker. Git and the tracker hold the history.
+- **Move** it when it states something wider than its line: a convention ("always use X here"), a warning that applies elsewhere, a workaround other code will copy, or the same reason repeated on several lines. It goes once into the repo's central docs (AGENTS.md or docs/), or better, becomes a check (see the encode-corrections skill). If the central doc already says it, delete the comment instead, or replace it with a link.
+- **Delete** it when the code already says it, when it narrates the next line, or when it's stale: it no longer matches the code, points at a retired doc, or cites a rule defined nowhere. For a broken pointer, fix the reference or define the rule centrally first.
+- **Fix the code** when the comment explains a surprise in our own code ("this looks wrong, but…"), such as a misleading name. The surprise is the problem: reshape the code so the comment isn't needed.
+
+A comment whose rule a test or check already enforces can go. If the test covers less than the comment claims, widen the test first.
+
+Before removing a "do not remove" or "do not change" comment, find out why it's there. If the reason still holds, encode it as a check or test, then delete the comment. If it no longer holds, delete the comment.
+
+A TODO becomes a ticket, and the comment goes.
+
+## When it can't be settled here
+
+When a comment needs a decision this check can't make (a reason that can't be found, a decision still pending, a rule nobody wrote down), file a ticket for it. Don't leave the question in a chat or in another ticket's comments. The ticket says what was found, where, and what decision is needed, so that whoever picks it up, a person or an agent, can settle it.
 
 ## Output
 
-A table: `file:line`, the comment (shortened), the verdict, and why in a few words. For a move, name where it goes. During the pilot, make no changes until the owner has reviewed the table.
+The check changes no code. It gives:
 
-Leave generated and vendored code alone.
+- A table grouped by pattern, not one row per comment: the pattern, the verdict, the `file:line` list, and why in a few words. For a move, name where it goes. Plain keeps are counted, not listed.
+- One ticket per change the table calls for, with the evidence and the tests to run, so a person or an agent can make the change safely.
+
+Leave out generated code, vendored code and compiler directives such as `//go:embed`.
