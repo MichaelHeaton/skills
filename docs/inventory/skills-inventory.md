@@ -345,4 +345,6 @@ Four skills adapted from `pstack/skills` in https://github.com/cursor/plugins (M
 | `skills/statechart` | Checks a TLA+ model with TLC and draws a Mermaid statechart; `scripts/` and `references/` copied unchanged | Only `SKILL.md` adapted. The launcher `scripts/statechart` and `scripts/test/java.ts` are committed as 100644 (upstream 100755), so run `sh <skill dir>/scripts/statechart` |
 | `skills/tdd` | Failing test first for a bug fix with a cheap test path | Cursor-only frontmatter dropped |
 
+Since then, the two formal-verification skills were rewritten in our own words as one skill, `skills/formal-verification`, and `statechart` was removed: its scripts install Java and TLC from the network and were never run here.
+
 The rules that are the reason for the port are kept in meaning: a check is seen to fail on a broken variant before its pass is trusted, a property or model is never weakened until it passes, bounds and what is left out are stated, and covered files and the last confirmed commit are recorded.
