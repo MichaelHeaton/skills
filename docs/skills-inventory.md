@@ -4,12 +4,12 @@ Taken 26 Nov 2026 (Mountain) from `main` of `MichaelHeaton/skills`, with grill-s
 
 The repo holds two kinds of agent-facing instruction files. Both are listed, because agents load both and both go stale the same way.
 
-- **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 16 skills and 16 `SKILL.md` files.
+- **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 17 skills and 17 `SKILL.md` files.
 - **Part B: roles and rules.** `roles/*.md` and `rules/*.md`, plus the one Managed Agents definition. There are 8 files (5 roles, 1 finding-class list, 1 rules file, 1 agent definition).
 
 Staleness flag: `OK` means nothing stale found by a text search for retired tools and flows (Plane, Kong, `NEXUS-1891`, sub-agent handoff, Cursor-only steps) and a read of the head of the file. `STALE` and `CHECK` say why. The bodies were not all read line by line; verdicts on `CHECK` rows need a read.
 
-## Part A: skills (16)
+## Part A: skills (17)
 
 | Skill | Purpose | Last changed | Flag |
 | --- | --- | --- | --- |
@@ -17,6 +17,7 @@ Staleness flag: `OK` means nothing stale found by a text search for retired tool
 | `skills/code-review` | Two-axis review (Standards + Spec) since a fixed git point. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`; Iris spec discovery. |
 | `skills/codebase-design` | Deep-module vocabulary (interface, seam, depth, adapters); deepening and design-it-twice references. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
 | `skills/domain-modeling` | Active glossary and ADR discipline while designing; pairs with grill-with-docs. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…` (`provenance.yaml`, `references/provenance.md`). |
+| `skills/encode-corrections` | Turns a correction or a repeated agent mistake into a design change, type, check or test instead of more instructions. | 2026-11-30 | OK. In our words, ideas from pstack `correct` and `principle-encode-lessons-in-structure` (`provenance.yaml`). |
 | `skills/formal-verification` | Sets up or maintains a formal check on code where a bug is costly and tests rarely reach it. | 2026-11-30 | OK. Rewritten in our words from the two pstack formal-verification skills (`provenance.yaml`, `references/provenance.md`). |
 | `skills/grill-me` | User-invoked grill pass (wrapper → `grilling`). | 2026-11-26 | CHECK. Repo copy is deliberately different from the claude.ai account `grill-me` (LAB-1325 X2); composable wrapper + primitive. |
 | `skills/grill-with-docs` | User-invoked grill plus inline glossary/ADR updates. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
