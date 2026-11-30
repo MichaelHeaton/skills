@@ -1,0 +1,9 @@
+{
+  "type": "result",
+  "subtype": "error_max_turns",
+  "is_error": true,
+  "num_turns": 30,
+  "result": "Reviewing a PR whose diff mentions Invalid API key and authentication_error",
+  "total_cost_usd": 0.91,
+  "usage": {"input_tokens": 9000, "output_tokens": 2100}
+}
