@@ -141,6 +141,19 @@ class RoutineSources(unittest.TestCase):
                 if "bootstrap" not in name:
                     self.assertIn("deployed from", text)
 
+    def test_role_files_are_not_called_the_routine_prompt(self):
+        # LAB-1473 review: the routine holds only its bootstrap, so no header may call a role file the routine's prompt.
+        sources = {
+            "README": read("README.md"),
+            "coder": read("profiles/routines/coder.md"),
+            "pr-reviewer": read("profiles/routines/pr-reviewer.md"),
+        }
+        for name, text in sources.items():
+            with self.subTest(name):
+                self.assertNotIn("is the prompt of the claude.ai routine", text)
+                self.assertNotIn("exact prompt text of the claude.ai routines", text)
+                self.assertIn("reads from `main`" if name != "README" else "read from `main`", text)
+
 
 def bootstrap(name):
     text = read(f"profiles/routines/{name}.bootstrap.md")

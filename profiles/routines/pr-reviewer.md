@@ -8,7 +8,8 @@ source: LAB-1612
 
 # PR reviewer routine prompt
 
-The text below is the prompt of the claude.ai routine `pr-reviewer` (trigger above). This file is the source of
+The text below is the instructions the claude.ai routine `pr-reviewer` (trigger above) reads from `main` through
+its fixed bootstrap. This file is the source of
 truth: the live routine is deployed from this file by its fixed bootstrap,
 [pr-reviewer.bootstrap.md](pr-reviewer.bootstrap.md) (LAB-1473), which is the only text in the routine and reads this
 file from `main` on every run, so a merge to `main` is the deploy. Each run records the commit it read in its ticket
