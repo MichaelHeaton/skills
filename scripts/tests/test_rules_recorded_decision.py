@@ -41,6 +41,10 @@ class RecordedDecision(unittest.TestCase):
         stopping = re.search(r"Stopping rule(.*?)Never stop holding a lease", routine).group(1)
         self.check(stopping, "profiles/routines/coder.md")
 
+    def test_coder_routine_checks_before_it_sets_the_wait(self):
+        stopping = re.search(r"Stopping rule(.*?)Never stop holding a lease", coder_routine()).group(1)
+        self.assertLess(stopping.index("every directly linked ticket"), stopping.index("first set a person wait"))
+
 
 if __name__ == "__main__":
     unittest.main()
