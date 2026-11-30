@@ -19,7 +19,7 @@ Rules (checked by `scripts/tests/test_glossary.py`):
 - Entries are in alphabetical order, ignoring case, so a reader can find a term by scanning.
 - Every entry is a heading, followed by a definition, a Source line and a Scope note line, in that order.
 - Also known as, Related, not the same and Formerly are optional, in the order shown.
-- A mention of another entry is a link to its heading, such as `[service](#service)` or `[MCP](#model-context-protocol-mcp)`. Every link points to an entry, and its text is that entry's term or acronym.
+- A cross-reference is a link to the entry's heading, such as `[service](#service)` or `[MCP](#model-context-protocol-mcp)`, not bold. Every link points to an entry, and its text is that entry's term or acronym.
 - A term with more than one established meaning gets numbered Sense lines after Source, each saying its context; the scope note says how to tell them apart.
 
 Goals (judgment, not rules):
@@ -29,6 +29,7 @@ Goals (judgment, not rules):
 - Use Formerly only for retired names, so old docs can still be searched.
 - Before locking a term, check how the repos already use it. File a ticket for each mismatch so it gets fixed, not forgotten.
 - Use stable, well-known examples. Avoid examples from your own systems that are about to change.
+- Link a mention of another entry where a reader may want to jump to it, especially under Related, not the same.
 - Use standard Markdown links, not `[[wikilinks]]`, so links work on GitHub as well as in Obsidian and editors.
 - Write the fact itself. Don't cite tickets: readers may not have access to them.
 - The layout follows the thesaurus standards ISO 25964 and ANSI/NISO Z39.19 (scope note, related term), and maps to W3C SKOS if a machine-readable copy is needed later.
