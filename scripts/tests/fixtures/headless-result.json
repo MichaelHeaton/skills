@@ -1,0 +1,13 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "result": "review: homelab-infra#7 at 1234567, verdict ready to merge, 0 findings",
+  "total_cost_usd": 0.4213,
+  "usage": {
+    "input_tokens": 1200,
+    "cache_creation_input_tokens": 300,
+    "cache_read_input_tokens": 4500,
+    "output_tokens": 950
+  }
+}

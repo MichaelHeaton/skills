@@ -1,0 +1,8 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": true,
+  "result": "Invalid API key · Fix external API key",
+  "total_cost_usd": 0,
+  "usage": {"input_tokens": 0, "output_tokens": 0}
+}

@@ -70,7 +70,7 @@ The wrapper loads `roles/<role>.md` and `rules/coordinator-agent-rules.md` from 
 
 Each run gets a new private directory (mode 0700) holding two checkouts and nothing else: the one repository the ticket names, as the working copy, and this repository, read only, for the role files. The wrapper clones each with a read-only token scoped to that single repository (`REPO_TOKEN_CMD`, minted per run and discarded), then removes the working copy's remote, so the agent holds no push credential. The MCP configuration is generated per run and `--strict-mcp-config` stops any other server loading. No `add_repo` tool exists outside claude.ai, which closes the gap found on 16 Nov.
 
-Pull requests are unchanged: the agent leaves its work for the App-only path (rule 4 of the rules file). In the first version the agent does not push or dispatch anything; the push to a `claude/<slug>` branch and the Agent Author PR dispatch are wrapper steps added in a later ticket, with a dispatch-only credential. Scope is hard-coded to `DEMO-*` tickets and the sandbox repository, the same as rule 1, and the wrapper refuses anything else before it reads a secret.
+Pull requests are unchanged: the agent leaves its work for the App-only path (rule 4 of the rules file). In the first version the agent does not push or dispatch anything; the push to a `claude/<slug>` branch and the Agent Author PR dispatch are wrapper steps added in a later ticket, with a dispatch-only credential. Scope is hard-coded to `DEMO-*` tickets and the sandbox repository, the same as rule 1, and the wrapper refuses anything else before it reads a secret. Role `pr-reviewer` has its own scope ([below](#role-pr-reviewer-lab-1632)).
 
 Residual risk, stated plainly: in gateway mode the sign-in token is in the agent process environment, so an agent that runs `env` could read it. It is short-lived and scoped to the gateway, but this is weaker than the cloud environment. A follow-up should move the model call behind a local proxy that holds the token, so the agent process holds none.
 
@@ -85,6 +85,41 @@ The Agent Terrarium OTel settings are sourced from a file on the host (`TERRARIU
 ### 8. Kill switch
 
 `PAUSE_CHECK_CMD` is required and runs first, before any clone or secret read. It exits non-zero when the `coordinator-paused` label is set on NEXUS-1891 (or when it cannot tell), and the wrapper then stops with exit 3 and starts nothing. The role also reads the label itself (rule 2) before opening anything. The host timer can also be disabled. Both stop new runs within one run.
+
+## Role pr-reviewer (LAB-1632)
+
+The reviewer moves from the claude.ai routine to this wrapper so reviews bill against the API key, not the plan
+(LAB-1613). The homelab-infra Job renderer (`scripts/headless-runner-job.sh --role pr-reviewer`, LAB-1368) already
+passes `--pr`, `--tool-set` and `--allow-repo`; the wrapper now takes them, for this role only:
+
+- `--pr N`, or `--pr owner/name#N@<sha>` (the n8n event form). The wrapper fetches `pull/N/head` with the same
+  one-repo read token, checks it out, then removes the remote. When `@<sha>` is given and the head has moved, it
+  exits 0 without a model call: the newer push has its own review.
+- `--tool-set FILE`: JSON with `"role": "pr-reviewer"`, an `allow` list and a `deny` list of tool names (the
+  Job mounts homelab-infra's `runner/tool-set-pr-reviewer.json`). They become `--allowedTools` and
+  `--disallowedTools` (after `WebFetch` and `WebSearch`), with permission mode `default`, so anything not allowed is
+  refused. A malformed file stops the run (exit 2).
+- `--allow-repo owner/name`: confirms the one repository the run reads. It must equal the run's repository and never
+  widens scope past the reviewer list.
+- **Scope.** The reviewer repositories (homelab-infra, iris, nexus, skills, platform-bootstrap, agent-terrarium,
+  nexus-sandbox, agentic-workspace, homelab-dispatch) instead of `DEMO-*` and the sandbox. `--ticket` is optional
+  and can be any space, since the reviewer finds the ticket from the PR. Every other role keeps the `DEMO-*` and
+  sandbox fence of rule 1: that fence is the coordinator's and test roles' proof-run limit, and is unchanged.
+- **Prompt.** The fenced text block of `profiles/routines/pr-reviewer.md` at the pinned skills commit, read from the
+  run's skills checkout (never a copy), followed by a `<routine-fire-payload>` holding `owner/name#N@<head sha>`.
+  No role file and no coordinator rules are appended for this role.
+- **Key failures are loud.** No key configured, an unreadable or empty key file, or a failing `VAULT_KEY_CMD` stops
+  the run with exit 1 and a message ending "nothing posted", before any model call. A key the API rejects
+  (an authentication error in the result) ends the run with exit 5 and "the API key was rejected"; with no model
+  turn, nothing is posted.
+- **Usage per run.** After every model run the wrapper prints one fixed line, which the launcher (LAB-1633) reads and
+  writes to the Iris effort entry: `run-headless-role: usage run=<id> role=<role> ticket=<ref|-> pr=<owner/name#N|->
+  tokens_in=<n> tokens_out=<n> cost_usd=<x>`. `tokens_in` is `input_tokens + cache_creation_input_tokens +
+  cache_read_input_tokens` from the JSON result; `cost_usd` is its `total_cost_usd`. The wrapper writes no Iris
+  entry itself: in direct mode the pod has no Iris access.
+
+Tests: `python3 -m unittest scripts.tests.test_run_headless_role -v` (real git against local bare repositories and a
+fake `claude`; needs bash, git and jq).
 
 ## What the proof run must show (LAB-1288 criterion 3)
 
