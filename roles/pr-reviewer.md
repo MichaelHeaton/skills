@@ -81,7 +81,8 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    a `checkable` one. Give every finding a class and a fix-at from [review-finding-classes.md](review-finding-classes.md)
    (use `other` when no class fits). The fix-at is one of `linter`, `coder-hook`, `rule`, `grooming` or `none`. Write
    both in the finding (for example `[missing-test / coder-hook]`). The Details open with a count line: put the
-   count of each class and fix-at next to the checkable and judgement count on the count line.
+   count of each class and fix-at next to the checkable and judgement count on the count line. Do step 7 before you
+   send the review, so each finding that has a prevention ticket ends with `prevent: <REF>` in its row.
    - `Verdict: ready to merge` only if there are no open findings at all (Nits included), every required check
      passes, GitHub says it can merge, and every criterion is met or split off.
    - Otherwise `Verdict: changes needed`. On a pull request by the coding agents App this starts the coder (at most 3
@@ -113,7 +114,26 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
 
    There is never more than one open ticket per class and repo: look first, and if the report returns more than one,
    use the oldest and say so on the pull request's ticket. Do not groom or fix the class here.
-8. Write one comment on the ticket: the pull request link, the verdict and the count. Then log effort and stop.
+
+   Then give every finding (Nits included) not marked `none` a prevention ticket (LAB-1660), so the same finding
+   does not come back. The class says what kind of problem it was; the prevention ticket names the specific check
+   that would have caught this one: a test, a lint rule, an AGENTS.md line, a role-file line or a CI check, with the
+   file, rule or command it would live in (for example "a step that runs the extracted binary right after unpacking
+   it, in `.github/workflows/static-checks.yml`"). There is one prevention ticket per cause and repo: two findings
+   have the same cause when the same check would catch both. Look first: read the class ticket's links for open
+   tickets titled `Prevent (<repo>): <cause>`, and search for open `code-review` tickets with that title start.
+   Never read an error as "not found"; if the lookup errors, file nothing and list the unfiled prevention tickets
+   (cause and check) in the step 8 comment.
+   - A known cause: add a comment `<repo>#<pr> @ <sha>: <one line>` and a relates link to the pull request's ticket.
+   - A new cause: create it: title `Prevent (<repo>): <cause>`, a description that names the specific check that
+     would have caught the finding, where it would live and the finding that showed it (`<repo>#<pr> @ <sha>`,
+     `path:line`), labels `friction` and `code-review`, work type `unplanned_work`, project PRJ-67, priority low,
+     product where the check lives (the repository, or skills for a role-file line). Add a relates link to its class
+     ticket and one to the pull request's ticket.
+
+   Put the prevention ticket's ref on the finding as `prevent: <REF>`. Do not groom or fix the check here.
+8. Write one comment on the ticket: the pull request link, the verdict, the count and the prevention tickets filed or
+   linked. Then log effort and stop.
 
 ## Re-review at the same head
 
@@ -148,12 +168,22 @@ posted by the reviewer App, not by the session), comment on the ticket, and read
 to any branch, approve or request changes with its own access, dismiss a review, merge, enable auto-merge, edit the
 pull request, re-run a check, or edit the ticket's criteria.
 
-Step 7 allows exactly three more Iris writes (decided by the owner, 24 Nov 2026, 9:21 AM Mountain, LAB-1478):
-create a class ticket (title `Review finding class: <class> (<repo>)`, labels, project PRJ-67, priority low, product),
-comment on a class ticket, and add a relates link between the class ticket and the pull request's ticket. Iris cannot
-limit ticket creation to class tickets, so this file does: create nothing but class tickets. No status moves, no
-edits to any other ticket, no deletes. The managed-agents prompt
-(`profiles/managed-agents/agents/pr-reviewer.md`, which wins over this file) allows the same three and nothing more.
+Step 7 allows six more Iris writes, on class and prevention tickets only (class tickets decided by the owner,
+24 Nov 2026, 9:21 AM Mountain, LAB-1478; prevention tickets decided by the owner on 29 Nov 2026, LAB-1660):
+
+- create a class ticket (title `Review finding class: <class> (<repo>)`, labels, project PRJ-67, priority low,
+  product);
+- comment on a class ticket;
+- add a relates link between the class ticket and the pull request's ticket;
+- create a prevention ticket (title `Prevent (<repo>): <cause>`, labels `friction` and `code-review`, project PRJ-67,
+  priority low, product);
+- comment on a prevention ticket;
+- add a relates link between a prevention ticket and its class ticket or the pull request's ticket.
+
+Iris cannot limit ticket creation to these two kinds, so this file does: create nothing but class and prevention
+tickets. No status moves, no edits to any other ticket, no deletes. The managed-agents prompt
+(`profiles/managed-agents/agents/pr-reviewer.md`, which wins over this file) allows the same six writes and nothing more.
+
 On GitHub the reviewer never pushes, approves, merges or requests changes with its own access; its one write is
 dispatching PR Review Post, which posts the review as the reviewer App.
 

@@ -80,24 +80,37 @@ class ReviewerRole(unittest.TestCase):
         self.assertIn("file nothing and put the unfiled class counts in the step 8 comment", t)
         self.assertIn("Never read an error as \"not found\"", t)
 
-    def test_access_section_allows_exactly_three_iris_writes(self):
+    def test_access_section_allows_six_iris_writes_on_class_and_prevention_tickets(self):
+        # LAB-1660 widened the three class-ticket writes (LAB-1478) to prevention tickets; the paragraph states one rule.
         t = reviewer()
-        self.assertIn("allows exactly three more Iris writes", t)
+        self.assertIn("allows six more Iris writes, on class and prevention tickets only", t)
         self.assertIn("create a class ticket", t)
         self.assertIn("comment on a class ticket", t)
         self.assertIn("add a relates link between the class ticket and the pull request's ticket", t)
-        for forbidden in ["No status moves", "edits to any other ticket", "no deletes", "create nothing but class tickets"]:
+        self.assertIn("create a prevention ticket", t)
+        self.assertIn("comment on a prevention ticket", t)
+        self.assertIn("add a relates link between a prevention ticket and its class ticket or the pull request's ticket", t)
+        self.assertIn("allows the same six writes and nothing more", t)
+        for stale in ["exactly three more", "the same three and nothing more", "limit ticket creation to class tickets"]:
+            self.assertNotIn(stale, t)
+        for forbidden in ["No status moves", "edits to any other ticket", "no deletes", "create nothing but class and prevention tickets"]:
             self.assertIn(forbidden, t)
         self.assertIn("never pushes, approves, merges or requests changes", t)
         self.assertNotIn("They are not granted by this file", t)
 
-    def test_managed_agents_prompt_allows_the_same_three_and_nothing_more(self):
+    def test_managed_agents_prompt_allows_the_same_six_writes_and_nothing_more(self):
+        # The prompt wins over the role, so it states the same one rule: six writes on class and prevention tickets (LAB-1660).
         t = re.sub(r"\s+", " ", (ROOT / "profiles" / "managed-agents" / "agents" / "pr-reviewer.md").read_text())
-        self.assertIn("exactly three things", t)
+        self.assertIn("In Iris you may write exactly six things, on class and prevention tickets only", t)
         self.assertIn("create a class ticket", t)
         self.assertIn("comment on a class ticket", t)
         self.assertIn("add a relates link between the class ticket and the pull request's ticket", t)
-        for forbidden in ["no status moves", "no edits to any other ticket", "no deletes", "no tickets other than class tickets"]:
+        self.assertIn("create a prevention ticket", t)
+        self.assertIn("comment on a prevention ticket", t)
+        self.assertIn("add a relates link between a prevention ticket and its class ticket or the pull request's ticket", t)
+        for stale in ["exactly three things", "widens the same three"]:
+            self.assertNotIn(stale, t)
+        for forbidden in ["no status moves", "no edits to any other ticket", "no deletes", "no tickets other than class tickets and prevention tickets"]:
             self.assertIn(forbidden, t)
         self.assertIn("Never push, approve, merge, request changes or edit anything on GitHub", t)
         self.assertNotIn("You only comment. Never push, approve, merge, request changes or edit anything.", t)
