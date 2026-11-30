@@ -137,6 +137,12 @@ Agents' own scheduled deployments are not used: the scheduler and events decide 
 - LAB-1370 (Managed Agents test): kept, without the personal token. The first test is a session started by hand with a token minted by
   the dispatcher's token step.
 - The headless runner and scheduled coordinator designs are marked superseded once this is approved.
+- Scheduled-task prompts (LAB-1473): the coder and pr-reviewer tasks hold only a fixed bootstrap,
+  [coder.bootstrap.md](../../profiles/routines/coder.bootstrap.md) and
+  [pr-reviewer.bootstrap.md](../../profiles/routines/pr-reviewer.bootstrap.md), which clones this repo at `main` and follows
+  [profiles/routines/coder.md](../../profiles/routines/coder.md) or [pr-reviewer.md](../../profiles/routines/pr-reviewer.md).
+  A merge to `main` is the deploy, and each run names the commit it read (`instructions: skills@<sha>`). LAB-1613 moves the
+  reviewer to the API, reading the same file.
 
 ## Open (for Michael)
 

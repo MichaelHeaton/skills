@@ -46,12 +46,12 @@ class CoderPrompts(unittest.TestCase):
         self.assertIn("anyone else", CODER_ROUTINE)
         self.assertIn("target_branch", CODER_ROLE)
 
-    def test_repo_list_includes_homelab_dispatch(self):
-        self.assertIn("agentic-workspace, homelab-dispatch", CODER_ROUTINE)
-
-    def test_repo_list_includes_nexus_infra_and_edge(self):
-        # Michael on LAB-1612: the repo list is step 2's text, so nexus-infra and nexus-edge go in the source file.
-        self.assertIn("homelab-dispatch, nexus-infra, nexus-edge", CODER_ROUTINE)
+    def test_repo_scope_is_agent_author_prs_allowed_list(self):
+        # Michael on LAB-1473 (28 Nov 2026, 12:52 PM): no hard-coded repo list in step 2, so the prompt and Agent Author
+        # PR's ALLOWED_REPOS cannot drift. Fails on the prompt as it was, which listed the repos by name.
+        self.assertIn("any repository Agent Author PR allows (its ALLOWED_REPOS", CODER_ROUTINE)
+        self.assertIn("LAB-1623", CODER_ROUTINE)
+        self.assertNotIn("agentic-workspace, homelab-dispatch", CODER_ROUTINE)
 
     def test_groomed_gate_states_why_it_holds(self):
         # Chesterton's fence both ways: the gate stays, with its reason next to the prompt.
@@ -131,12 +131,90 @@ class RoutineSources(unittest.TestCase):
             "README": read("README.md"),
             "coder": read("profiles/routines/coder.md"),
             "pr-reviewer": read("profiles/routines/pr-reviewer.md"),
+            "coder bootstrap": read("profiles/routines/coder.bootstrap.md"),
+            "pr-reviewer bootstrap": read("profiles/routines/pr-reviewer.bootstrap.md"),
         }
         for name, text in sources.items():
             with self.subTest(name):
                 self.assertNotIn("pastes", text)
                 self.assertNotIn("hand step", text)
-                self.assertIn("deployed from", text)
+                if "bootstrap" not in name:
+                    self.assertIn("deployed from", text)
+
+    def test_role_files_are_not_called_the_routine_prompt(self):
+        # LAB-1473 review: the routine holds only its bootstrap, so no header may call a role file the routine's prompt.
+        sources = {
+            "README": read("README.md"),
+            "coder": read("profiles/routines/coder.md"),
+            "pr-reviewer": read("profiles/routines/pr-reviewer.md"),
+        }
+        for name, text in sources.items():
+            with self.subTest(name):
+                self.assertNotIn("is the prompt of the claude.ai routine", text)
+                self.assertNotIn("exact prompt text of the claude.ai routines", text)
+                self.assertIn("reads from `main`" if name != "README" else "read from `main`", text)
+
+
+def bootstrap(name):
+    text = read(f"profiles/routines/{name}.bootstrap.md")
+    match = re.search(r"```text\n(.*?)\n```", text, re.S)
+    assert match, f"no fenced bootstrap in profiles/routines/{name}.bootstrap.md"
+    return text, match.group(1)
+
+
+def front_matter(text):
+    block = text.split("---", 2)[1]
+    return dict(line.split(": ", 1) for line in block.strip().splitlines())
+
+
+class Bootstraps(unittest.TestCase):
+    """LAB-1473: each routine holds only a fixed bootstrap that reads its role file from main."""
+
+    ROLES = {
+        "coder": {"trigger": "trig_01NNSS8GV6PpXr9SLCXpmizv", "sections": (
+            "Kill switch: get_ticket LAB-1468", "claim_lease", "Stopping rule")},
+        "pr-reviewer": {"trigger": "trig_01GaPrcWLoE5eS8XFWuhPAVQ", "sections": (
+            "Kill switch", "PR Review Post", "Verdict: ready to merge", "Verdict: changes needed")},
+    }
+
+    def test_role_files_exist_with_key_sections(self):
+        for name, want in self.ROLES.items():
+            prompt = routine_prompt(name)
+            for needed in want["sections"]:
+                with self.subTest(role=name, section=needed):
+                    self.assertIn(needed, prompt)
+
+    def test_bootstrap_path_is_a_real_role_file(self):
+        for name in self.ROLES:
+            with self.subTest(name):
+                header, text = bootstrap(name)
+                paths = set(re.findall(r"profiles/routines/[\w.-]+\.md", text))
+                self.assertEqual(paths, {f"profiles/routines/{name}.md"})
+                for rel in paths:
+                    self.assertTrue((ROOT / rel).is_file(), rel)
+                self.assertEqual(front_matter(header)["reads"], f"profiles/routines/{name}.md")
+
+    def test_bootstrap_names_its_routine_and_is_replaced_whole(self):
+        for name, want in self.ROLES.items():
+            with self.subTest(name):
+                header, _ = bootstrap(name)
+                self.assertEqual(front_matter(header)["trigger_id"], want["trigger"])
+                self.assertEqual(front_matter(read(f"profiles/routines/{name}.md"))["trigger_id"], want["trigger"])
+                self.assertIn("only text in the claude.ai routine", header)
+                self.assertIn("never edit it in place", header)
+
+    def test_bootstrap_clones_main_and_records_the_sha(self):
+        for name in self.ROLES:
+            with self.subTest(name):
+                _, text = bootstrap(name)
+                self.assertIn("https://github.com/MichaelHeaton/skills at branch main", text)
+                self.assertIn("`instructions: skills@<sha>`", text)
+                self.assertIn("agents never start other agents", text)
+
+    def test_role_files_record_the_sha(self):
+        # Fails on the role files as they were: the claim and review comments named no instructions commit.
+        self.assertIn("claim: coder, run <session id>, instructions: skills@<sha>", CODER_ROUTINE)
+        self.assertRegex(REVIEWER_ROUTINE, r"`review: <repo>#<n> at <short sha>,[^`]*instructions: skills@<sha>`")
 
 
 class InventoryAndWording(unittest.TestCase):
