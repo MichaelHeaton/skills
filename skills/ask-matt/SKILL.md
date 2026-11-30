@@ -12,7 +12,7 @@ Before stating what a skill does or recommending a step be skipped, read that sk
 
 ## MichaelHeaton/skills availability (LAB-1549)
 
-**Imported (can invoke):** `grill-me`, `grill-with-docs`, `grilling`, `domain-modeling`, `improve-codebase-architecture`, `codebase-design`, `teach`, `implement`, `code-review`, `retro`, `writing-for-agents`, `setup-matt-pocock-skills`, `ask-matt`, `iris-tickets`, `tdd`, plus native formal-verification and `statechart`.
+**Imported (can invoke):** `grill-me`, `grill-with-docs`, `grilling`, `domain-modeling`, `improve-codebase-architecture`, `codebase-design`, `teach`, `implement`, `code-review`, `retro`, `writing-for-agents`, `setup-matt-pocock-skills`, `ask-matt`, `iris-tickets`, `tdd`, `formal-verification`.
 
 **Not imported yet (named in the flow below only):** `to-spec`, `to-tickets`, `implement-spec`, `handoff`, `prototype`, `pr`, `triage`, `wayfinder`, `diagnosing-bugs`, `wizard`, `wait-what`, `to-questionnaire`, `research`.
 
