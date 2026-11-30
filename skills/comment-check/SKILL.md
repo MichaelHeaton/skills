@@ -14,7 +14,7 @@ Agents read comments as rules. A comment that records a convention or a workarou
 - **Delete** it when the code already says it, when it narrates the next line, when it cites a ticket or PR (git and the tracker hold the history), or when it no longer matches the code.
 - **Fix the code** when the comment explains a surprise in our own code ("this looks wrong, but…"). The surprise is the problem: reshape the code so the comment isn't needed.
 
-Before removing a "do not remove" or "do not change" comment, find out why it's there. If the reason still holds, encode it as a check or test. If it doesn't, delete the comment.
+Before removing a "do not remove" or "do not change" comment, find out why it's there. If the reason still holds, encode it as a check or test, then delete the comment. If it no longer holds, delete the comment. If you can't find the reason, ask the owner before touching it.
 
 ## Output
 
