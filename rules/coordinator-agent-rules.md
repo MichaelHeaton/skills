@@ -39,7 +39,12 @@ cleanly when it cannot.
    backslash-n, and put code in fenced blocks with a language tag.
 8. **Criteria.** Tick a criterion only with evidence written in a comment. Never edit a criterion's text or its
    verify step.
-9. **Waits are exact.** A question for a person is a structured wait of kind `person`, not prose. It names the
+9. **Waits are exact.** Before asking a person to decide, read the ticket and every ticket it links to directly
+   (blocks, blocked by, origin, relates) for a decision already recorded: the owner's line or comment that says
+   decided, chose, or picks an option. If one answers the question, cite it (ticket and where) and act on it
+   instead of asking; asking again spends the owner's attention rediscovering an answer they already gave. If the
+   recorded decision looks out of date or contradicted, ask, quoting it and saying what changed since.
+   A question for a person is a structured wait of kind `person`, not prose. It names the
    workflow or runbook, the repository, a direct link to its Actions page, every input with the value to enter,
    whether it pauses for approval or runs straight through, what the result shows, how the owner tells it worked,
    and what to do if it differs. Read the workflow file before writing the ask.
