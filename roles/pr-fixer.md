@@ -28,7 +28,7 @@ in full. Then:
    else's branch with a larger change. To resolve a conflict, merge the default branch into the branch.
 4. Fix the review comments one at a time, then the failing checks. Never skip, disable or quarantine a test to get
    green; never push an empty commit or close and reopen the pull request to start CI.
-5. **Every finding gets a check, not only a fix** (LAB-1352). For each review finding you address, either:
+5. **Every finding gets a check, not only a fix** (LAB-1352; how to pick the level: the `encode-corrections` skill). For each review finding you address, either:
    (a) add a test or deterministic check that fails on the old code and passes on the fix, naming the finding in
    the test (its name or a comment), so the same class of problem is caught before review next time; or
    (b) say why no deterministic check fits (judgement, design, wording) and record the finding as `judgement`.
