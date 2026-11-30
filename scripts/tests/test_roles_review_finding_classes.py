@@ -86,7 +86,7 @@ class ReviewerRole(unittest.TestCase):
         self.assertIn("create a class ticket", t)
         self.assertIn("comment on a class ticket", t)
         self.assertIn("add a relates link between the class ticket and the pull request's ticket", t)
-        for forbidden in ["No status moves", "edits to any other ticket", "no deletes", "create nothing but class tickets"]:
+        for forbidden in ["No status moves", "edits to any other ticket", "no deletes", "create nothing but class and prevention tickets"]:
             self.assertIn(forbidden, t)
         self.assertIn("never pushes, approves, merges or requests changes", t)
         self.assertNotIn("They are not granted by this file", t)
