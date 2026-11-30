@@ -60,6 +60,9 @@ in full. Then:
    change and deleting an executable file; a content-only edit to an existing executable file is allowed
    (LAB-1372). If the work needs one of those refused changes, attach the patch to the ticket and set a person
    wait naming exactly what the owner must push. The job opens the pull request and requests the owner's review.
+   To fix review findings on a pull request the owner opened (not only the App's), dispatch with `target_branch`
+   set to that pull request's head branch: the job adds one Verified commit by the App to it and leaves the title
+   and body alone. It refuses a pull request opened by anyone else (LAB-1658).
    If the job cannot run, stop and set the exact wait (rule 4), ending the lease first (see Stops); never open the
    pull request yourself. A dispatch call only says the request was accepted: open the run and wait until it
    is `completed` with conclusion `success`. If it ends `cancelled` or `failure`, re-dispatch the same inputs, one at

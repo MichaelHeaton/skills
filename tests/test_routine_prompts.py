@@ -38,6 +38,14 @@ class CoderPrompts(unittest.TestCase):
         self.assertIn(".github/workflows", CODER_ROLE)
         self.assertIn("tier-3", CODER_ROUTINE)
 
+    def test_fixes_prs_opened_by_michael_through_target_branch(self):
+        # LAB-1658: fails on the prompts as they were, which fixed only PRs by the coding-agents App.
+        self.assertIn("opened by `MichaelHeaton` or `michaelheaton-coding-agents[bot]`", CODER_ROUTINE)
+        self.assertNotIn("open, by `michaelheaton-coding-agents[bot]`", CODER_ROUTINE)
+        self.assertIn("target_branch=<the PR's head branch>", CODER_ROUTINE)
+        self.assertIn("anyone else", CODER_ROUTINE)
+        self.assertIn("target_branch", CODER_ROLE)
+
     def test_repo_list_includes_homelab_dispatch(self):
         self.assertIn("agentic-workspace, homelab-dispatch", CODER_ROUTINE)
 
