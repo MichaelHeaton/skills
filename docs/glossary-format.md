@@ -13,7 +13,7 @@
 - Formerly: retired names for it
 ```
 
-Rules (a script can check these):
+Rules (checked by `scripts/tests/test_glossary.py`):
 - Every entry has a definition, a Source line and a Scope note line, in that order.
 - Also known as, Related, not the same and Formerly are optional, in the order shown.
 - Every term or acronym in bold has its own entry.

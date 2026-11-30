@@ -73,8 +73,8 @@ This is the master glossary. Other repos may hold the subset of terms they use.
 **NIAM**: the Nexus service for identity and access management.
 - Source: own name (no industry standard)
 - Scope note: holds accounts, groups, policies and permission levels. Access comes only from groups, policies and permission levels; no person is a special type, so "child" or "adult" is never a role.
-- Formerly: Quartermaster
 - Related, not the same: **IAM**, **tenant**, **space**
+- Formerly: Quartermaster
 
 **Gateway**: a single entry point in front of a set of services that receives each request, checks who is asking, applies policy and routes the request to the right service.
 - Source: NIST SP 800-204, Security Strategies for Microservices-based Application Systems ("API gateway")
@@ -97,10 +97,10 @@ This is the master glossary. Other repos may hold the subset of terms they use.
 - Related, not the same: **service**, **software**, **widget**, component
 
 **Tenant**: a group of users who share common access, with specific privileges, to one running copy of software.
-- Source: common SaaS usage (Gartner IT Glossary, "multitenancy")
-- Scope note: in Nexus, the top-level organizational unit. A tenant holds **spaces**, and one tenant's data is never visible to another tenant.
-- Formerly: realm
+- Source: Wikipedia, "Multitenancy"
+- Scope note: in Nexus, the top-level organizational unit. A tenant holds spaces (see **space**), and one tenant's data is never visible to another tenant.
 - Related, not the same: **space**, **NIAM**, Microsoft Entra tenant (Microsoft's directory for one organization)
+- Formerly: realm
 
 **Space**: a named area inside a tenant that groups content and is a security boundary.
 - Source: common collaboration-tool usage (Atlassian Confluence "space"); the boundary idea follows NIST's "authorization boundary"
