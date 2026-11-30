@@ -1,6 +1,6 @@
 ---
 name: comment-check
-description: "Sorts the code comments in a diff or a folder into keep, trim, move, delete or fix-the-code, and files a ticket for each change, so each comment that stays earns its place. Use when reviewing a PR, or when cleaning up a codebase's comments."
+description: "Sorts the code comments in a diff or a folder into keep, trim, move, delete or fix-the-code, and reports each change (on the PR for a diff, as tickets for a folder cleanup), so each comment that stays earns its place. Use when reviewing a PR, or when cleaning up a codebase's comments."
 ---
 
 # Comment check
