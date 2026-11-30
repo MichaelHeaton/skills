@@ -253,9 +253,13 @@ jq -r --arg run "$run_id" --arg role "$role" --arg t "${ticket:--}" --arg pr "${
   + " tokens_out=\(.usage.output_tokens // 0) cost_usd=\(.total_cost_usd // 0)"' "$run_dir/result.json" 2>/dev/null \
   || echo "run-headless-role: usage run=$run_id role=$role ticket=${ticket:--} pr=${pr_ref:--} tokens_in=0 tokens_out=0 cost_usd=0"
 # A rejected key fails loudly: the model made no call, so nothing was posted.
+# Only a run with no model output counts: result.json carries the model's own text, and a run
+# that took turns (on a PR that mentions an auth error, say) may have posted before it failed.
 failed=0
 [ "$code" = 0 ] && [ "$(jq -r '.is_error // false' "$run_dir/result.json" 2>/dev/null)" = false ] || failed=1
-if [ "$failed" = 1 ] && grep -qiE 'invalid (x-)?api[ -]?key|authentication_error|API Error: 401' "$run_dir/result.json" "$run_dir/stderr.log" 2>/dev/null; then
+no_output=$(jq -r '(.usage.output_tokens // 0) == 0' "$run_dir/result.json" 2>/dev/null || echo true)
+if [ "$failed" = 1 ] && [ "$no_output" = true ] \
+   && grep -qiE 'invalid (x-)?api[ -]?key|authentication_error|API Error: 401' "$run_dir/result.json" "$run_dir/stderr.log" 2>/dev/null; then
   echo "run-headless-role: the API key was rejected (authentication error); nothing was posted. Check the key for role $role in Vault." >&2
   echo "run-headless-role: finished $run_id exit=5"
   exit 5

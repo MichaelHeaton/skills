@@ -313,6 +313,13 @@ class HeadlessWrapper(unittest.TestCase):
         self.assertIn("nothing was posted", r.stderr)
         self.assertEqual((self.out / "key").read_text().strip(), "set")
 
+    def test_failed_run_with_output_that_mentions_auth_is_not_a_rejected_key(self):
+        # The model's own text can quote "Invalid API key" (a PR about key handling); after turns it may have posted.
+        r = self.run_wrapper(*self.reviewer_args(), result="headless-result-failed-after-turns.json", code=1)
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn("rejected", r.stderr)
+        self.assertNotIn("nothing was posted", r.stderr)
+
     def test_other_failures_keep_claude_exit_code(self):
         r = self.run_wrapper(*self.reviewer_args(), code=3)
         self.assertEqual(r.returncode, 3)

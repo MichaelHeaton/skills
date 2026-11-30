@@ -110,8 +110,9 @@ passes `--pr`, `--tool-set` and `--allow-repo`; the wrapper now takes them, for 
   No role file and no coordinator rules are appended for this role.
 - **Key failures are loud.** No key configured, an unreadable or empty key file, or a failing `VAULT_KEY_CMD` stops
   the run with exit 1 and a message ending "nothing posted", before any model call. A key the API rejects
-  (an authentication error in the result) ends the run with exit 5 and "the API key was rejected"; with no model
-  turn, nothing is posted.
+  (an authentication error in the result or stderr of a failed run with zero output tokens) ends the run with exit 5
+  and "the API key was rejected"; with no model output, nothing is posted. A failed run that produced output keeps
+  claude's own exit code even if its text mentions an auth error, since it may have posted before it failed.
 - **Usage per run.** After every model run the wrapper prints one fixed line, which the launcher (LAB-1633) reads and
   writes to the Iris effort entry: `run-headless-role: usage run=<id> role=<role> ticket=<ref|-> pr=<owner/name#N|->
   tokens_in=<n> tokens_out=<n> cost_usd=<x>`. `tokens_in` is `input_tokens + cache_creation_input_tokens +
