@@ -48,7 +48,7 @@ ALLOWED_TICKET_PREFIX="DEMO-"
 ALLOWED_REPO="MichaelHeaton/nexus-sandbox"
 # Role pr-reviewer only (LAB-1632): the reviewer repos. The reviewer writes nothing but its PR Review Post dispatch.
 REVIEWER_ROLE="pr-reviewer"
-REVIEWER_REPOS=" MichaelHeaton/homelab-infra MichaelHeaton/iris MichaelHeaton/nexus MichaelHeaton/skills MichaelHeaton/platform-bootstrap MichaelHeaton/agent-terrarium MichaelHeaton/nexus-sandbox MichaelHeaton/agentic-workspace MichaelHeaton/homelab-dispatch "
+REVIEWER_REPOS=" MichaelHeaton/homelab-infra MichaelHeaton/iris MichaelHeaton/nexus MichaelHeaton/skills MichaelHeaton/platform-bootstrap MichaelHeaton/agent-terrarium MichaelHeaton/nexus-sandbox MichaelHeaton/agentic-workspace MichaelHeaton/homelab-dispatch MichaelHeaton/nexus-infra MichaelHeaton/nexus-edge "
 SKILLS_REPO="MichaelHeaton/skills"
 
 ticket="" repo="" role="coder" skills_sha="" model="" budget="5" dry=0 pr="" tool_set="" allow_repo=""

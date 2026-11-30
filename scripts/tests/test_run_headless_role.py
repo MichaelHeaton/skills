@@ -8,6 +8,7 @@ Nothing reaches the network. Needs bash, git and jq, which the runner image carr
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -244,17 +245,28 @@ class HeadlessWrapper(unittest.TestCase):
     # Criterion 2: reviewer scope for the reviewer role only; the DEMO/sandbox fence stays for the others.
     def test_reviewer_scope_covers_the_reviewer_repos(self):
         for name in ("homelab-infra", "iris", "nexus", "skills", "platform-bootstrap", "agent-terrarium",
-                     "nexus-sandbox", "agentic-workspace", "homelab-dispatch"):
+                     "nexus-sandbox", "agentic-workspace", "homelab-dispatch", "nexus-infra", "nexus-edge"):
             with self.subTest(repo=name):
                 r = self.run_wrapper("--role", "pr-reviewer", "--repo", f"MichaelHeaton/{name}", "--pr", "7",
                                      "--tool-set", str(self.tool_set), "--dry-run")
                 self.assertEqual(r.returncode, 0, r.stderr)
-        for name in ("MichaelHeaton/nexus-infra", "MichaelHeaton/memory", "someone/homelab-infra"):
+        for name in ("MichaelHeaton/memory", "someone/homelab-infra", "someone/nexus-edge"):
             with self.subTest(repo=name):
                 r = self.run_wrapper("--role", "pr-reviewer", "--repo", name, "--pr", "7",
                                      "--tool-set", str(self.tool_set), "--dry-run")
                 self.assertEqual(r.returncode, 2)
                 self.assertIn("outside the reviewer scope", r.stderr)
+
+    def test_reviewer_scope_matches_the_reviewer_prompt(self):
+        # The prompt is the source of truth: every repo it names must be in the wrapper's scope, and no more.
+        prompt = (ROOT / "profiles/routines/pr-reviewer.md").read_text()
+        named = re.search(r"PR reviewer agent for Michael's repositories \(([^)]*)\)", prompt)
+        self.assertIsNotNone(named, "reviewer prompt no longer lists its repositories in the expected sentence")
+        prompt_repos = {f"MichaelHeaton/{n.strip()}" for n in named.group(1).split(",")}
+        script = (ROOT / "scripts/run-headless-role.sh").read_text()
+        scope = re.search(r'^REVIEWER_REPOS="([^"]*)"', script, re.M)
+        self.assertIsNotNone(scope)
+        self.assertEqual(set(scope.group(1).split()), prompt_repos)
 
     def test_other_roles_keep_the_demo_sandbox_fence(self):
         r = self.run_wrapper("--role", "coder", "--ticket", "LAB-1632", "--repo", "MichaelHeaton/nexus-sandbox",
