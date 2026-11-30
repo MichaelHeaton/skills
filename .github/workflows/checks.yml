@@ -3,7 +3,9 @@
 # One job, named `checks`, on every pull request to main with no path filter, so it always reports and can be a
 # required check. It runs what this repo already has and nothing new: the provenance lint, the Claude project
 # profile lint, and every unit test (tests/ and scripts/tests/). Standard library only, no install step.
-# GitHub-hosted, like agentic-workspace. The required check name is `checks` (platform-bootstrap, LAB-1595).
+# Runs on the homelab runner (runner-lxc-01-skills), not a GitHub-hosted one: hosted Actions minutes ran out on
+# 29 Nov 2026 and Michael decided hosted runners are not the answer (LAB-1668; LAB-1598 had chosen hosted). The runner's
+# python3 is enough, since nothing is installed. The required check name is `checks` (platform-bootstrap, LAB-1595).
 name: Checks
 
 permissions:
@@ -23,7 +25,7 @@ concurrency:
 jobs:
   checks:
     name: checks
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, homelab]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
