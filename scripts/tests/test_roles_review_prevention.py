@@ -61,6 +61,14 @@ class PreventionTicket(unittest.TestCase):
         self.assertNotIn("Never use any other Iris write:", ROUTINE)
         self.assertIn("never change a ticket's status, labels, criteria, waits or any other field", ROUTINE)
 
+    def test_routine_files_only_for_findings_new_in_this_round(self):
+        # A finding kept open in step 4, or posted again after a description change (step 2), must not add another
+        # comment and link to its prevention ticket each round, or repeat counts go up for the same finding.
+        self.assertIn("give every finding new in this round (Nits included) one prevention ticket", ROUTINE)
+        self.assertIn("A finding already posted in an earlier round, whether kept open in step 4 or posted again in a "
+                      "step 2 description-change review, gets no new prevention comment or link", ROUTINE)
+        self.assertIn("its row keeps the `prevent: <REF>` it had", ROUTINE)
+
     def test_class_tickets_stay(self):
         # Chesterton's fence: the class count (LAB-1474) stays; prevention tickets sit under it.
         self.assertIn("Review finding class: <class> (<repo>)", ROLE)

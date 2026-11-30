@@ -168,17 +168,22 @@ posted by the reviewer App, not by the session), comment on the ticket, and read
 to any branch, approve or request changes with its own access, dismiss a review, merge, enable auto-merge, edit the
 pull request, re-run a check, or edit the ticket's criteria.
 
-Step 7 allows exactly three more Iris writes (decided by the owner, 24 Nov 2026, 9:21 AM Mountain, LAB-1478):
-create a class ticket (title `Review finding class: <class> (<repo>)`, labels, project PRJ-67, priority low, product),
-comment on a class ticket, and add a relates link between the class ticket and the pull request's ticket. Iris cannot
-limit ticket creation to class tickets, so this file does: create nothing but class and prevention tickets. No status moves, no
-edits to any other ticket, no deletes. The managed-agents prompt
-(`profiles/managed-agents/agents/pr-reviewer.md`, which wins over this file) allows the same three and nothing more.
+Step 7 allows six more Iris writes, on class and prevention tickets only (class tickets decided by the owner,
+24 Nov 2026, 9:21 AM Mountain, LAB-1478; prevention tickets decided by the owner on 29 Nov 2026, LAB-1660):
 
-LAB-1660 (decided by the owner on 29 Nov 2026) widens the same three writes to prevention tickets: create a prevention
-ticket (title `Prevent (<repo>): <cause>`, labels `friction` and `code-review`, project PRJ-67, priority low,
-product), comment on a prevention ticket, and add a relates link between a prevention ticket and its class ticket or
-the pull request's ticket. Class and prevention tickets are the only tickets this role creates.
+- create a class ticket (title `Review finding class: <class> (<repo>)`, labels, project PRJ-67, priority low,
+  product);
+- comment on a class ticket;
+- add a relates link between the class ticket and the pull request's ticket;
+- create a prevention ticket (title `Prevent (<repo>): <cause>`, labels `friction` and `code-review`, project PRJ-67,
+  priority low, product);
+- comment on a prevention ticket;
+- add a relates link between a prevention ticket and its class ticket or the pull request's ticket.
+
+Iris cannot limit ticket creation to these two kinds, so this file does: create nothing but class and prevention
+tickets. No status moves, no edits to any other ticket, no deletes. The managed-agents prompt
+(`profiles/managed-agents/agents/pr-reviewer.md`, which wins over this file) allows the same six writes and nothing more.
+
 On GitHub the reviewer never pushes, approves, merges or requests changes with its own access; its one write is
 dispatching PR Review Post, which posts the review as the reviewer App.
 
