@@ -15,7 +15,8 @@ class (use `other` and say why).
 - `security`: secrets, missing access checks, tenant leaks, unsafe input or deleted history.
 - `naming-glossary`: names that break the repository's glossary or naming rules.
 - `dead-code`: code, config or files that nothing uses, or leftovers from an earlier approach.
-- `wording-style`: wording, comments or messages that are unclear or against the repository's style rules.
+- `wording-style`: wording or messages that are unclear or against the repository's style rules.
+- `comment-placement`: a code comment the diff adds or changes that doesn't earn its place: it states a rule wider than its line, cites a ticket, narrates the code or is stale (the `comment-check` skill).
 - `other`: anything that fits no class above; say why in the finding.
 
 ## Fix-at

@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CLASSES = ROOT / "roles" / "review-finding-classes.md"
 FIX_AT = ["linter", "coder-hook", "rule", "grooming", "none"]
 START_IDS = ["lint-format", "missing-test", "doc-drift", "ticket-mismatch", "error-handling", "security",
-             "naming-glossary", "dead-code", "wording-style", "other"]
+             "naming-glossary", "dead-code", "wording-style", "comment-placement", "other"]
 
 
 def reviewer():
@@ -53,6 +53,12 @@ class ReviewerRole(unittest.TestCase):
         t = reviewer()
         self.assertIn("`review-finding-classes` report", t)
         self.assertIn("never an ad hoc query", t)
+
+    def test_comments_are_checked_with_the_comment_check_skill(self):
+        self.assertIn("skills/comment-check/SKILL.md", reviewer())
+        routine = re.sub(r"\s+", " ", (ROOT / "profiles" / "routines" / "pr-reviewer.md").read_text())
+        self.assertIn("skills/comment-check/SKILL.md", routine)
+        self.assertTrue((ROOT / "skills" / "comment-check" / "SKILL.md").exists())
 
     def test_never_more_than_one_class_ticket_per_class_and_repo(self):
         t = reviewer()
