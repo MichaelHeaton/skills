@@ -8,6 +8,8 @@ source: new
 
 ## Rule
 
+The [standing rules](standing-rules.md) apply to every agent, as to every person; the items below add what a coordinator-started agent carries.
+
 An agent started by the scheduled coordinator (NEXUS-1891) works one ticket, follows every item below, and stops
 cleanly when it cannot.
 
