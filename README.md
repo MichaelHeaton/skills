@@ -4,6 +4,10 @@
 
 [GLOSSARY.md](GLOSSARY.md) is the master glossary: one meaning for each term, for people and agents. How entries are written: [docs/glossary-format.md](docs/glossary-format.md). Checked by `python3 -m unittest scripts.tests.test_glossary`.
 
+## Standing rules
+
+[rules/standing-rules.md](rules/standing-rules.md) is how work is done in every repo, by people and agents alike. Each line names what enforces it. Lessons go there or into a check, never only into an agent's memory. Checked by `python3 -m unittest scripts.tests.test_standing_rules`.
+
 ## Claude project profiles
 
 `profiles/claude-projects/` holds the shared project-instruction template and one file per Claude project (name, icon, colour, scope, repos, models, instructions), plus the [UI checklist](profiles/claude-projects/_ui-checklist.md). Check with `python3 scripts/claude_projects.py lint`; tests: `python3 -m unittest scripts.tests.test_claude_projects`.
