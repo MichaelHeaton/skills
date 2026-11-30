@@ -8,6 +8,11 @@ ROOT = Path(__file__).resolve().parents[2]
 RULES = ROOT / "rules" / "standing-rules.md"
 TICKET = re.compile(r"\b(LAB|NEXUS|PRJ|OPS|IRIS)-\d+\b")
 LOCAL = ("skills/", "scripts/", "roles/", "rules/", "docs/", "profiles/")
+# A cell that names one of these repos points at files there, not here, so its paths are not looked up locally.
+OTHER_REPOS = re.compile(
+    r"\b(homelab-infra|iris|nexus|platform-bootstrap|agent-terrarium|nexus-sandbox|agentic-workspace"
+    r"|homelab-dispatch|nexus-infra|nexus-edge)\b"
+)
 
 
 def rows():
@@ -17,6 +22,15 @@ def rows():
             cells = [c.strip() for c in line.strip("|").split(" | ")]
             out.append(cells)
     return out
+
+
+def local_enforcer_paths(cell):
+    """Paths in this repo that an enforcer cell names: the first word of each backticked text
+    (so `scripts/x.py --check` yields scripts/x.py). A cell that names another repo yields none."""
+    if OTHER_REPOS.search(cell):
+        return []
+    words = (code.split()[0] for code in re.findall(r"`([^`]+)`", cell) if code.split())
+    return [w for w in words if w.startswith(LOCAL)]
 
 
 class StandingRules(unittest.TestCase):
@@ -31,9 +45,14 @@ class StandingRules(unittest.TestCase):
 
     def test_local_enforcers_exist(self):
         for cells in rows():
-            for path in re.findall(r"`([^`\s]+)`", cells[2]):
-                if path.startswith(LOCAL):
-                    self.assertTrue((ROOT / path).exists(), f"{path} named as an enforcer does not exist")
+            for path in local_enforcer_paths(cells[2]):
+                self.assertTrue((ROOT / path).exists(), f"{path} named as an enforcer does not exist")
+
+    def test_enforcer_path_with_arguments_is_still_checked(self):
+        self.assertEqual(local_enforcer_paths("`scripts/x.py --check` refuses it"), ["scripts/x.py"])
+
+    def test_enforcer_cell_naming_another_repo_is_skipped(self):
+        self.assertEqual(local_enforcer_paths("homelab-infra `scripts/make_agent_patch.py` refuses it"), [])
 
     def test_no_ticket_references(self):
         self.assertIsNone(TICKET.search(RULES.read_text()))

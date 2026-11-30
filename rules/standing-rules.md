@@ -12,7 +12,7 @@ Most of these are goals, because they need judgment. A rule is only a rule when 
 
 | Goal | Why | Enforced by |
 | --- | --- | --- |
-| Run nothing that hasn't been tested and can't run on our own systems. A third-party script, a downloaded binary or a tool installed from the network at run time needs approval first. | Untested code from outside can do anything, and a run we can't repeat on our own systems can't be trusted. | judgment |
+| Run nothing that hasn't been tested or can't run on our own systems. A third-party script, a downloaded binary or a tool installed from the network at run time needs approval first. | Untested code from outside can do anything, and a run we can't repeat on our own systems can't be trusted. | judgment |
 | Write guidance as goals, with the reason. Call something a rule only when code can check it. | Strict rules for judgment calls cause problems; rules work when they're deterministic. | judgment |
 | When a lesson is learned, encode it: a design change, a type, a check or a test first, and text here last. | Nothing fails when an agent skips text; a check catches every repeat. | `skills/encode-corrections/SKILL.md` |
 | In repo docs, skills and code comments, write the fact or decision itself, not a ticket reference. Ticket links belong in tickets, PR descriptions and chat. | A reader outside the tracker, or after a ticket is gone, can't follow the reference. | `scripts/tests/test_glossary.py` (glossary); the PR reviewer's comment check (`skills/comment-check/SKILL.md`) |
