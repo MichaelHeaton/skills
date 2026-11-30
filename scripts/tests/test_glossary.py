@@ -1,4 +1,4 @@
-"""The glossary's checkable rules (docs/glossary-format.md): entry layout, bold terms and no ticket references.
+"""The glossary's checkable rules (docs/glossary-format.md): order, entry layout, links and no ticket references.
 Run: python3 -m unittest scripts.tests.test_glossary -v
 """
 import re
@@ -8,24 +8,32 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GLOSSARY = ROOT / "GLOSSARY.md"
 FORMAT = ROOT / "docs" / "glossary-format.md"
-ENTRY = re.compile(r"^\*\*(?P<term>[^*]+)\*\*: \S")
+HEADING = re.compile(r"^### (?P<term>.+)$")
+LINK = re.compile(r"\[(?P<text>[^\]]+)\]\(#(?P<anchor>[^)]+)\)")
 OPTIONAL = ["Also known as", "Related, not the same", "Formerly"]
 TICKET = re.compile(r"\b(LAB|NEXUS|PRJ|OPS|IRIS)-\d+\b")
 
 
 def entries(text):
-    """Yield (term, lines) for each entry in the Terms section."""
-    term, lines = None, []
+    """Yield (term, definition, lines) for each entry in the Terms section."""
+    term, definition, lines = None, None, []
     for line in text.split("## Terms", 1)[1].splitlines():
-        m = ENTRY.match(line)
+        m = HEADING.match(line)
         if m:
             if term:
-                yield term, lines
-            term, lines = m.group("term"), []
+                yield term, definition, lines
+            term, definition, lines = m.group("term"), None, []
         elif term and line.startswith("- "):
             lines.append(line[2:])
+        elif term and line.strip() and definition is None and not lines:
+            definition = line
     if term:
-        yield term, lines
+        yield term, definition, lines
+
+
+def anchor(heading):
+    """The anchor GitHub gives a heading: lower case, punctuation dropped, spaces as hyphens."""
+    return re.sub(r"[^a-z0-9 _-]", "", heading.lower()).replace(" ", "-")
 
 
 def names(term):
@@ -49,8 +57,16 @@ class GlossaryLayout(unittest.TestCase):
     def test_has_entries(self):
         self.assertGreater(len(self.entries), 0)
 
+    def test_alphabetical(self):
+        terms = [term for term, _, _ in self.entries]
+        self.assertEqual(terms, sorted(terms, key=str.lower), "entries are out of alphabetical order")
+
+    def test_definition_after_heading(self):
+        for term, definition, _ in self.entries:
+            self.assertTrue(definition, f"{term}: no definition under the heading")
+
     def test_source_then_senses_then_scope_note(self):
-        for term, lines in self.entries:
+        for term, _, lines in self.entries:
             labels = [label(l) for l in lines]
             self.assertEqual(labels[0], "Source", f"{term}: first line must be Source")
             rest = labels[1:]
@@ -62,14 +78,19 @@ class GlossaryLayout(unittest.TestCase):
                 self.assertIn(name, OPTIONAL, f"{term}: unknown line '{name}'")
             self.assertEqual(optional, sorted(optional, key=OPTIONAL.index), f"{term}: optional lines out of order")
 
-    def test_every_bold_term_has_an_entry(self):
-        known = set()
-        for term, _ in self.entries:
-            known |= names(term)
-        for term, lines in self.entries:
-            for line in lines:
-                for bold in re.findall(r"\*\*([^*]+)\*\*", line):
-                    self.assertIn(bold.lower(), known, f"{term}: bold '{bold}' has no entry")
+    def test_every_link_points_to_an_entry(self):
+        targets = {anchor(term): term for term, _, _ in self.entries}
+        for term, definition, lines in self.entries:
+            for line in [definition, *lines]:
+                for m in LINK.finditer(line):
+                    target = targets.get(m.group("anchor"))
+                    self.assertIsNotNone(target, f"{term}: link #{m.group('anchor')} has no entry")
+                    self.assertIn(m.group("text").lower(), names(target), f"{term}: link text '{m.group('text')}' doesn't name {target}")
+
+    def test_no_bold_cross_references(self):
+        for term, definition, lines in self.entries:
+            for line in [definition, *lines]:
+                self.assertNotIn("**", line, f"{term}: use a link, not bold, to mention another entry")
 
     def test_no_ticket_references(self):
         for path in (GLOSSARY, FORMAT):
@@ -79,6 +100,10 @@ class GlossaryLayout(unittest.TestCase):
 class Helpers(unittest.TestCase):
     def test_acronym_names(self):
         self.assertEqual(names("Model Context Protocol (MCP)"), {"model context protocol (mcp)", "model context protocol", "mcp"})
+
+    def test_anchor(self):
+        self.assertEqual(anchor("Model Context Protocol (MCP)"), "model-context-protocol-mcp")
+        self.assertEqual(anchor("platform-bootstrap"), "platform-bootstrap")
 
 
 if __name__ == "__main__":
