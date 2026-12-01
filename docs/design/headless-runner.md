@@ -151,7 +151,8 @@ can read Iris but not post, or the reverse, spends the run and leaves nothing. W
   the PR, its reviews, the check runs at the head and the review threads (GraphQL, a query only; the first 100
   threads with up to 50 comments each), into a read-only
   directory passed with `--add-dir`: `summary.json` (head, author and `description_sha256_16`, the step 2 hash),
-  `pr.json`, `reviews.json`, `check-runs.json`, `review-threads.json`. If the API's head differs from the fetched
+  `pr.json`, `reviews.json`, `check-runs.json`, `review-threads.json`. GraphQL gives an App's login without the
+  `[bot]` suffix that REST and the prompt use, so the wrapper adds it to each thread and comment author. If the API's head differs from the fetched
   head the run is skipped with exit 0; if any read fails it stops with exit 1 before the model call.
   `GITHUB_API_URL` overrides the API origin (tests use a local server).
 - **Tool set.** The prompt's API runner paragraph in `profiles/routines/pr-reviewer.md` lists the tools it uses:

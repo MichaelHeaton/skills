@@ -387,8 +387,12 @@ API_TOOL_SET = {
 PR_BODY = "Fixes the thing.\r\n\r\nTicket: LAB-1740  \n"
 THREADS = {"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": [
     {"isResolved": False, "path": "a.sh", "line": 3, "comments": {"nodes": [
-        {"databaseId": 901, "author": {"login": "michaelheaton-pr-reviewer[bot]"}, "body": "🟡 Nit: quote it"},
-        {"databaseId": 902, "author": {"login": "michaelheaton-coding-agents[bot]"}, "body": "Fixed in this push"}]}},
+        {"databaseId": 901, "author": {"__typename": "Bot", "login": "michaelheaton-pr-reviewer"},
+         "body": "🟡 Nit: quote it"},
+        {"databaseId": 902, "author": {"__typename": "Bot", "login": "michaelheaton-coding-agents"},
+         "body": "Fixed in this push"},
+        {"databaseId": 903, "author": {"__typename": "User", "login": "MichaelHeaton"}, "body": "ok"},
+        {"databaseId": 904, "author": None, "body": "from a deleted account"}]}},
 ]}}}}}
 
 
@@ -585,6 +589,7 @@ class ApiReviewer(unittest.TestCase):
             self.assertEqual(q["auth"], "Bearer token-for-MichaelHeaton/homelab-infra")
             self.assertTrue(q["method"] == "GET" or q["path"] == "/graphql")
         self.assertNotIn("mutation", next(q["body"] for q in gh if q["path"] == "/graphql"))
+        self.assertIn("author{__typename login}", next(q["body"] for q in gh if q["path"] == "/graphql"))
 
     def test_post_failure_is_reported_not_hidden(self):
         FakeApi.state["post_code"] = 403
@@ -610,7 +615,10 @@ class ApiReviewer(unittest.TestCase):
         self.assertEqual(json.loads((data / "check-runs.json").read_text())[0]["name"], "static-checks")
         threads = json.loads((data / "review-threads.json").read_text())
         self.assertEqual(threads[0]["first_comment_id"], 901)
+        # GraphQL's App login has no "[bot]"; the wrapper adds it so it matches REST and the prompt.
         self.assertEqual(threads[0]["author"], "michaelheaton-pr-reviewer[bot]")
+        self.assertEqual([c["author"] for c in threads[0]["comments"]],
+                         ["michaelheaton-pr-reviewer[bot]", "michaelheaton-coding-agents[bot]", "MichaelHeaton", None])
         self.assertFalse(threads[0]["resolved"])
         args = self.claude_args()
         self.assertTrue(any(a.endswith("/pr-data") for a in self.flag_values(args, "--add-dir")))

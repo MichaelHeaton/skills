@@ -181,7 +181,7 @@ fi
 run_id="$(date -u +%Y%m%dT%H%M%SZ)-${ticket:-pr$pr_num}-$role"
 run_dir="$(mktemp -d "${RUN_ROOT:-/var/tmp/headless-runs}/$run_id.XXXXXX" 2>/dev/null || { mkdir -p "${RUN_ROOT:-/var/tmp/headless-runs}"; mktemp -d "${RUN_ROOT:-/var/tmp/headless-runs}/$run_id.XXXXXX"; })"
 chmod 700 "$run_dir"
-cleanup() { chmod -R u+w "$run_dir" 2>/dev/null; rm -rf "$run_dir"; }
+cleanup() { chmod -R u+w "$run_dir" 2>/dev/null || true; rm -rf "$run_dir"; }  # errexit holds in the trap
 trap cleanup EXIT
 
 work="$run_dir/work"; skills="$run_dir/skills"; cfg="$run_dir/claude-config"
@@ -248,13 +248,15 @@ if [ "$role" = "$REVIEWER_ROLE" ]; then
     fi
     gh_pages "repos/$repo/pulls/$pr_num/reviews?" '.' "$ctx/reviews.json"
     gh_pages "repos/$repo/commits/$pr_sha/check-runs?" '.check_runs' "$ctx/check-runs.json"
-    jq -n --arg o "${repo%%/*}" --arg n "${repo#*/}" --argjson pr "$pr_num" '{query: "query($o:String!,$n:String!,$pr:Int!){repository(owner:$o,name:$n){pullRequest(number:$pr){reviewThreads(first:100){nodes{isResolved path line comments(first:50){nodes{databaseId author{login} body}}}}}}}", variables: {o: $o, n: $n, pr: $pr}}' > "$run_dir/threads-query.json"
+    jq -n --arg o "${repo%%/*}" --arg n "${repo#*/}" --argjson pr "$pr_num" '{query: "query($o:String!,$n:String!,$pr:Int!){repository(owner:$o,name:$n){pullRequest(number:$pr){reviewThreads(first:100){nodes{isResolved path line comments(first:50){nodes{databaseId author{__typename login} body}}}}}}}", variables: {o: $o, n: $n, pr: $pr}}' > "$run_dir/threads-query.json"
     gh_get "$api/graphql" "$run_dir/threads.json" "$run_dir/threads-query.json"
     jq -e '.data.repository.pullRequest.reviewThreads.nodes | type == "array"' "$run_dir/threads.json" >/dev/null \
       || die "could not read $pr_ref review threads from the GitHub API; nothing started, nothing posted"
-    jq '[.data.repository.pullRequest.reviewThreads.nodes[] | {resolved: .isResolved, path, line,
-          first_comment_id: .comments.nodes[0].databaseId, author: .comments.nodes[0].author.login,
-          comments: [.comments.nodes[] | {id: .databaseId, author: .author.login, body}]}]' \
+    # GraphQL gives an App's login without the "[bot]" that REST, reviews.json and the prompt use; add it back.
+    jq 'def login: if . == null then null elif .__typename == "Bot" then .login + "[bot]" else .login end;
+        [.data.repository.pullRequest.reviewThreads.nodes[] | {resolved: .isResolved, path, line,
+          first_comment_id: .comments.nodes[0].databaseId, author: (.comments.nodes[0].author | login),
+          comments: [.comments.nodes[] | {id: .databaseId, author: (.author | login), body}]}]' \
       "$run_dir/threads.json" > "$ctx/review-threads.json"
     rm -f "$run_dir/threads.json" "$run_dir/threads-query.json"; unset gh_tok
     # Step 2's description hash: sha256 of the body with CRLF turned into LF and outer blank space stripped.
