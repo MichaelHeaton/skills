@@ -19,6 +19,11 @@
 #   Scope is REVIEWER_REPOS below instead of DEMO-*/nexus-sandbox; --ticket is optional and any ticket space.
 #   The prompt is the fenced text block of profiles/routines/pr-reviewer.md at the pinned skills commit (the source
 #   of truth, never a copy), with the PR reference passed in as the routine-fire-payload.
+#   API reviewer: in direct mode with IRIS_MCP_URL, IRIS_TOKEN_CMD, REVIEW_POST_URL and
+#   REVIEW_POST_TOKEN_FILE all set, the run loads the Iris MCP server (a fresh token per connection through a
+#   headersHelper), a local stdio MCP server "review" whose one tool post_review sends the review to REVIEW_POST_URL
+#   (the post token is read there, never by the model), and the PR's data from the GitHub API, read only, in a
+#   directory the prompt names. The tool set must allow every tool in REVIEWER_API_TOOLS.
 #
 # Exit codes: 0 ok (or skipped: the PR head moved past --pr's @sha), 1 setup error, 2 bad argument, 3 kill switch,
 #   5 the API key was rejected by the API; otherwise claude's own exit code.
@@ -36,6 +41,11 @@
 #   REPO_TOKEN_CMD      command that prints a read-only token scoped to ONE repo, given "owner/name" as $1
 #   GIT_HOST            git host name, e.g. github.com
 #   PAUSE_CHECK_CMD     exits 0 only when the coordinator-paused label is NOT set on NEXUS-1891
+#   IRIS_MCP_URL        Iris MCP endpoint                               (direct mode, role pr-reviewer)
+#   IRIS_TOKEN_CMD      command that prints one short-lived Iris token  (direct mode, role pr-reviewer)
+#   REVIEW_POST_URL     n8n reviewer-post webhook                       (direct mode, role pr-reviewer)
+#   REVIEW_POST_TOKEN_FILE  file holding the webhook's Bearer token     (direct mode, role pr-reviewer)
+#   GITHUB_API_URL      GitHub REST origin (default https://api.github.com); GraphQL is <origin>/graphql
 #   TERRARIUM_OTEL_ENV  optional file of OTEL_* settings to source (Agent Terrarium)
 #   RUN_ROOT            parent directory for per-run working copies (default /var/tmp/headless-runs)
 set -euo pipefail
@@ -50,6 +60,9 @@ ALLOWED_REPO="MichaelHeaton/nexus-sandbox"
 REVIEWER_ROLE="pr-reviewer"
 REVIEWER_REPOS=" MichaelHeaton/homelab-infra MichaelHeaton/iris MichaelHeaton/nexus MichaelHeaton/skills MichaelHeaton/platform-bootstrap MichaelHeaton/agent-terrarium MichaelHeaton/nexus-sandbox MichaelHeaton/agentic-workspace MichaelHeaton/homelab-dispatch MichaelHeaton/nexus-infra MichaelHeaton/nexus-edge "
 SKILLS_REPO="MichaelHeaton/skills"
+# The tools the API reviewer's prompt uses (its "Tools:" line in profiles/routines/pr-reviewer.md; a test keeps the
+# two equal). The tool set must allow each one, or the run stops before anything is read.
+REVIEWER_API_TOOLS="Read Glob Grep mcp__iris__iris_tickets_list mcp__iris__iris_ticket mcp__iris__iris_ticket_comment mcp__iris__iris_ticket_log_effort mcp__review__post_review"
 
 ticket="" repo="" role="coder" skills_sha="" model="" budget="5" dry=0 pr="" tool_set="" allow_repo=""
 need() { [ $# -ge 2 ] && [ -n "$2" ] || { echo "missing value for $1" >&2; exit 2; }; }
@@ -118,6 +131,34 @@ else
   [ -n "${VAULT_KEY_CMD:-}" ] || [ -n "${ANTHROPIC_API_KEY_FILE:-}" ] || die "no API key configured: set VAULT_KEY_CMD or ANTHROPIC_API_KEY_FILE; nothing started, nothing posted"
 fi
 
+# API reviewer: all four settings or none; a reviewer that can read Iris but not post (or the reverse)
+# would spend the run and leave nothing behind.
+api_reviewer=0
+if [ "$role" = "$REVIEWER_ROLE" ] && [ "$mode" = direct ]; then
+  missing="" given=0
+  for v in IRIS_MCP_URL IRIS_TOKEN_CMD REVIEW_POST_URL REVIEW_POST_TOKEN_FILE; do
+    if [ -n "${!v:-}" ]; then given=$((given + 1)); else missing="$missing $v"; fi
+  done
+  if [ "$given" = 4 ]; then
+    api_reviewer=1
+    for v in IRIS_MCP_URL REVIEW_POST_URL; do
+      [[ "${!v}" =~ ^https?://[^[:space:]\"]+$ ]] || die "$v must be an http(s) URL; nothing started, nothing posted"
+    done
+    command -v curl >/dev/null || die "the API reviewer needs curl; nothing started, nothing posted"
+    unlisted=""
+    for t in $REVIEWER_API_TOOLS; do
+      srv=""; [[ "$t" == mcp__*__* ]] && { srv="${t#mcp__}"; srv="mcp__${srv%%__*}"; }
+      jq -e --arg t "$t" --arg s "$srv" '
+          ((.allow | index($t)) or ($s != "" and ((.allow | index($s)) or (.allow | index($s + "__*")))))
+          and ((.deny // []) | (index($t) or ($s != "" and (index($s) or index($s + "__*")))) | not)' \
+        "$tool_set" >/dev/null || unlisted="$unlisted $t"
+    done
+    [ -z "$unlisted" ] || bad "tool set $tool_set does not allow what the API reviewer's prompt uses:$unlisted (allow them, deny none of them)"
+  elif [ "$given" -gt 0 ]; then
+    die "the API reviewer needs all of IRIS_MCP_URL, IRIS_TOKEN_CMD, REVIEW_POST_URL and REVIEW_POST_TOKEN_FILE; missing:$missing; nothing started, nothing posted"
+  fi
+fi
+
 # Kill switch: read before anything is checked out or any secret is fetched.
 if ! bash -c "$PAUSE_CHECK_CMD" >/dev/null 2>&1; then
   echo "run-headless-role: kill switch set (coordinator-paused) or check failed; nothing started"; exit 3
@@ -127,6 +168,11 @@ if [ "$dry" = 1 ]; then
   echo "dry run: would run role=$role ticket=${ticket:--} repo=$repo mode=$mode model=${model:-default} budget=\$$budget skills=${skills_sha:-main}"
   if [ "$role" = "$REVIEWER_ROLE" ]; then
     echo "dry run: pr=$pr_ref head=${pr_sha:-current} prompt=profiles/routines/$REVIEWER_ROLE.md allow=$(jq -r '.allow | join(",")' "$tool_set") deny=$(jq -r '(.deny // []) | join(",")' "$tool_set")"
+    if [ "$api_reviewer" = 1 ]; then   # presence only: no URL, command or token is printed
+      echo "dry run: api reviewer: iris server present, post url present, pr data from the GitHub API"
+    else
+      echo "dry run: api reviewer: off (iris server absent, post url absent)"
+    fi
   fi
   echo "dry run: no secret read, nothing cloned, no model call"; exit 0
 fi
@@ -135,7 +181,7 @@ fi
 run_id="$(date -u +%Y%m%dT%H%M%SZ)-${ticket:-pr$pr_num}-$role"
 run_dir="$(mktemp -d "${RUN_ROOT:-/var/tmp/headless-runs}/$run_id.XXXXXX" 2>/dev/null || { mkdir -p "${RUN_ROOT:-/var/tmp/headless-runs}"; mktemp -d "${RUN_ROOT:-/var/tmp/headless-runs}/$run_id.XXXXXX"; })"
 chmod 700 "$run_dir"
-cleanup() { rm -rf "$run_dir"; }
+cleanup() { chmod -R u+w "$run_dir" 2>/dev/null; rm -rf "$run_dir"; }
 trap cleanup EXIT
 
 work="$run_dir/work"; skills="$run_dir/skills"; cfg="$run_dir/claude-config"
@@ -170,6 +216,54 @@ if [ "$role" = "$REVIEWER_ROLE" ]; then
   # The fenced text block under "## Prompt" is the routine prompt (the source of truth from LAB-1612), used as is.
   routine_prompt="$(awk '/^## Prompt/{p=1; next} p && /^```text$/{f=1; next} f && /^```$/{exit} f' "$role_file")"
   [ -n "$routine_prompt" ] || die "no fenced text prompt in profiles/routines/$REVIEWER_ROLE.md at $skills_version"
+  if [ "$api_reviewer" = 1 ]; then
+    # The PR's data, read with the same one-repo read token, so the prompt needs no gh and no GitHub credential.
+    ctx="$run_dir/pr-data"; mkdir -p "$ctx"
+    api="${GITHUB_API_URL:-https://api.github.com}"; api="${api%/}"
+    gh_tok="$(bash -c "$REPO_TOKEN_CMD" _ "$repo")" || die "could not get a token for $repo"
+    gh_get() {  # gh_get <url> <out> [json body file for a POST]; the token goes in on stdin, never in argv
+      local code data=()
+      [ -z "${3:-}" ] || data=(--data-binary "@$3")
+      code="$(printf 'header = "Authorization: Bearer %s"\n' "$gh_tok" | curl -sS -K - --max-time 60 \
+          -H 'Accept: application/vnd.github+json' "${data[@]}" -o "$2" -w '%{http_code}' "$1" 2>/dev/null)" \
+        || code=000
+      [ "$code" = 200 ] || die "could not read $pr_ref data from the GitHub API (HTTP $code); nothing started, nothing posted"
+    }
+    gh_pages() {  # gh_pages <path> <jq filter giving the page's array> <out>: every page of 100, as one array
+      local page=1 n
+      echo '[]' > "$3"
+      while :; do
+        gh_get "$api/${1}per_page=100&page=$page" "$run_dir/page.json"
+        n="$(jq "$2 | length" "$run_dir/page.json")"
+        jq -s ".[0] + (.[1] | $2)" "$3" "$run_dir/page.json" > "$3.new" && mv "$3.new" "$3"
+        [ "$n" = 100 ] && [ "$page" -lt 20 ] || break
+        page=$((page + 1))
+      done
+      rm -f "$run_dir/page.json"
+    }
+    gh_get "$api/repos/$repo/pulls/$pr_num" "$ctx/pr.json"
+    api_head="$(jq -r '.head.sha // empty' "$ctx/pr.json")"
+    if [ "$api_head" != "$pr_sha" ]; then
+      echo "run-headless-role: $pr_ref head is now ${api_head:-unknown}, not $pr_sha; a newer push has its own review. Skipped, nothing posted"; exit 0
+    fi
+    gh_pages "repos/$repo/pulls/$pr_num/reviews?" '.' "$ctx/reviews.json"
+    gh_pages "repos/$repo/commits/$pr_sha/check-runs?" '.check_runs' "$ctx/check-runs.json"
+    jq -n --arg o "${repo%%/*}" --arg n "${repo#*/}" --argjson pr "$pr_num" '{query: "query($o:String!,$n:String!,$pr:Int!){repository(owner:$o,name:$n){pullRequest(number:$pr){reviewThreads(first:100){nodes{isResolved path line comments(first:50){nodes{databaseId author{login} body}}}}}}}", variables: {o: $o, n: $n, pr: $pr}}' > "$run_dir/threads-query.json"
+    gh_get "$api/graphql" "$run_dir/threads.json" "$run_dir/threads-query.json"
+    jq -e '.data.repository.pullRequest.reviewThreads.nodes | type == "array"' "$run_dir/threads.json" >/dev/null \
+      || die "could not read $pr_ref review threads from the GitHub API; nothing started, nothing posted"
+    jq '[.data.repository.pullRequest.reviewThreads.nodes[] | {resolved: .isResolved, path, line,
+          first_comment_id: .comments.nodes[0].databaseId, author: .comments.nodes[0].author.login,
+          comments: [.comments.nodes[] | {id: .databaseId, author: .author.login, body}]}]' \
+      "$run_dir/threads.json" > "$ctx/review-threads.json"
+    rm -f "$run_dir/threads.json" "$run_dir/threads-query.json"; unset gh_tok
+    # Step 2's description hash: sha256 of the body with CRLF turned into LF and outer blank space stripped.
+    body_hash="$(jq -j '(.body // "") | gsub("\r\n"; "\n") | sub("^\\s+"; "") | sub("\\s+$"; "")' "$ctx/pr.json" \
+      | sha256sum | cut -c1-16)"
+    jq --arg h "$body_hash" '{repo: .base.repo.full_name, pr: .number, head_sha: .head.sha, base_ref: .base.ref,
+        author: .user.login, title, state, draft, description_sha256_16: $h}' "$ctx/pr.json" > "$ctx/summary.json"
+    chmod -R a-w "$ctx"
+  fi
 else
   role_file="$skills/roles/$role.md"
   [ -f "$role_file" ] || die "no such role file: roles/$role.md at $skills_version"
@@ -180,6 +274,99 @@ git -C "$work" remote remove origin   # the agent holds no remote and no push cr
 export CLAUDE_CONFIG_DIR="$cfg"
 unset CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY ANTHROPIC_BASE_URL ANTHROPIC_CUSTOM_HEADERS
 mcp="$run_dir/mcp.json"; umask 077
+
+# API reviewer: two MCP servers, written per run. Neither token is ever in this config, an argument list,
+# the prompt or a log line.
+#  - iris: http, with a headersHelper that runs IRIS_TOKEN_CMD each time Claude Code connects. Claude Code re-runs it
+#    on reconnect and after a 401 or 403, so a run longer than one 10-minute token keeps working (the token is
+#    refreshed, not the run capped).
+#  - review: a stdio server with one tool, post_review, that POSTs {repo, pr, commit, ticket, body, comments, resolve}
+#    to REVIEW_POST_URL with the Bearer token read from REVIEW_POST_TOKEN_FILE at call time. repo, pr and commit are
+#    fixed here, so the model can post only this run's review, once.
+write_api_reviewer_servers() {
+  local bin="$run_dir/bin" iris_helper post_server
+  mkdir -p "$bin"; iris_helper="$bin/iris-headers.sh"; post_server="$bin/review-post-mcp.sh"
+  { echo '#!/usr/bin/env bash'
+    echo 'set -euo pipefail'
+    printf 'tok="$(bash -c %q)"\n' "$IRIS_TOKEN_CMD"
+    cat <<'EOF'
+tok="$(printf '%s' "$tok" | tr -d '\r\n[:space:]')"
+[ -n "$tok" ] || exit 1
+jq -cn --arg t "$tok" '{Authorization: ("Bearer " + $t)}'
+EOF
+  } > "$iris_helper"
+  # Fail before the model call when no Iris token can be had: the reviewer could neither read nor report.
+  bash "$iris_helper" 2>/dev/null | jq -e '.Authorization | test("^Bearer \\S+$")' >/dev/null \
+    || die "could not get an Iris token (IRIS_TOKEN_CMD failed or printed nothing); nothing started, nothing posted"
+  [ -f "$REVIEW_POST_TOKEN_FILE" ] && [ -r "$REVIEW_POST_TOKEN_FILE" ] && [ -s "$REVIEW_POST_TOKEN_FILE" ] \
+    || die "REVIEW_POST_TOKEN_FILE is missing, unreadable or empty; nothing started, nothing posted"
+  { echo '#!/usr/bin/env bash'
+    printf 'REPO=%q PR=%q COMMIT=%q URL=%q TOKEN_FILE=%q DONE=%q\n' "$repo" "$pr_num" "$pr_sha" "$REVIEW_POST_URL" \
+      "$REVIEW_POST_TOKEN_FILE" "$bin/review-posted"
+    cat <<'EOF'
+# One MCP tool over stdio (newline-delimited JSON-RPC): post_review. Written per run by run-headless-role.sh.
+set -uo pipefail
+reply() { jq -cn --argjson id "$1" --argjson r "$2" '{jsonrpc: "2.0", id: $id, result: $r}'; }
+fail() { jq -cn --argjson id "$1" --arg m "$2" '{jsonrpc: "2.0", id: $id, error: {code: -32601, message: $m}}'; }
+text() { jq -cn --arg t "$1" --argjson e "$2" '{content: [{type: "text", text: $t}], isError: $e}'; }
+tools() {
+  jq -cn --arg d "Send this run's review of $REPO#$PR at $COMMIT to reviewer-post, which dispatches PR Review Post. The runner fixes the repo, PR and commit. One post per run." '{tools: [{name: "post_review", description: $d, inputSchema: {type: "object", required: ["ticket", "body", "comments", "resolve"], properties: {
+    ticket: {type: "string", description: "the PR ticket ref, like LAB-123"},
+    body: {type: "string", description: "the review body (the body.md text)"},
+    comments: {type: "array", description: "line comments", items: {type: "object", required: ["path", "line", "body"], properties: {path: {type: "string"}, line: {type: "integer"}, body: {type: "string"}}}},
+    resolve: {type: "array", description: "first comment ids of threads to resolve", items: {type: "integer"}}}}}]}'
+}
+post() {  # post <arguments json>
+  local payload pf out code tok resp
+  [ ! -e "$DONE" ] || { text "refused: this run already posted its review; one post per run" true; return; }
+  payload="$(jq -c --arg repo "$REPO" --argjson pr "$PR" --arg commit "$COMMIT" '
+    def ints: type == "array" and all(.[]; type == "number" and . == floor and . > 0);
+    def lines: type == "array" and all(.[]; type == "object" and (.path | type) == "string" and (.path | length) > 0
+      and (.line | type) == "number" and .line == (.line | floor) and .line > 0 and (.body | type) == "string");
+    if (.ticket | type) == "string" and (.ticket | test("^[A-Z]+-[0-9]+$")) and (.body | type) == "string"
+       and (.body | length) > 0 and (.comments | lines) and (.resolve | ints)
+    then {repo: $repo, pr: $pr, commit: $commit, ticket, body, comments: [.comments[] | {path, line, body}], resolve}
+    else error("bad arguments") end' <<<"$1" 2>/dev/null)" \
+    || { text "refused: give ticket (like LAB-123), body (non-empty), comments (array of {path, line, body}) and resolve (array of comment ids)" true; return; }
+  pf="$(mktemp)"; out="$(mktemp)"; printf '%s' "$payload" > "$pf"
+  tok="$(tr -d '\r\n' < "$TOKEN_FILE" 2>/dev/null)"
+  if [ -z "$tok" ]; then rm -f "$pf" "$out"; text "not posted: the post token could not be read" true; return; fi
+  code="$(printf 'header = "Authorization: Bearer %s"\n' "$tok" | curl -sS -K - --max-time 60 \
+      -H 'Content-Type: application/json' --data-binary "@$pf" -o "$out" -w '%{http_code}' "$URL" 2>/dev/null)" || code=000
+  resp="$(head -c 2000 "$out")"; resp="${resp//"$tok"/[redacted]}"; unset tok
+  rm -f "$pf" "$out"
+  if [[ "$code" == 2?? ]]; then
+    touch "$DONE"
+    text "sent: reviewer-post answered HTTP $code for $REPO#$PR at $COMMIT. Response: $resp" false
+  else
+    text "not posted: reviewer-post answered HTTP $code. Response: $resp" true
+  fi
+}
+while IFS= read -r line; do
+  [ -n "$line" ] || continue
+  method="$(jq -r '.method // empty' <<<"$line" 2>/dev/null)" || continue
+  id="$(jq -c 'if has("id") then .id else empty end' <<<"$line" 2>/dev/null)"
+  [ -n "$id" ] || continue   # a notification: no reply
+  case "$method" in
+    initialize) reply "$id" "$(jq -c '{protocolVersion: (.params.protocolVersion // "2025-06-18"), capabilities: {tools: {}}, serverInfo: {name: "review", version: "1"}}' <<<"$line")";;
+    ping) reply "$id" '{}';;
+    tools/list) reply "$id" "$(tools)";;
+    tools/call)
+      if [ "$(jq -r '.params.name' <<<"$line")" = post_review ]; then
+        reply "$id" "$(post "$(jq -c '.params.arguments // {}' <<<"$line")")"
+      else
+        reply "$id" "$(text "unknown tool" true)"
+      fi;;
+    *) fail "$id" "method not found: $method";;
+  esac
+done
+EOF
+  } > "$post_server"
+  chmod 700 "$iris_helper" "$post_server"
+  jq -n --arg url "$IRIS_MCP_URL" --arg helper "bash $(printf '%q' "$iris_helper")" --arg post "$post_server" \
+    '{mcpServers: {iris: {type: "http", url: $url, headersHelper: $helper},
+                   review: {type: "stdio", command: "bash", args: [$post]}}}' > "$mcp"
+}
 
 if [ "$mode" = gateway ]; then
   tok="$(bash -c "$GATEWAY_TOKEN_CMD")" || die "could not get a gateway sign-in token"
@@ -198,7 +385,11 @@ else
   export ANTHROPIC_API_KEY
   unset ANTHROPIC_API_KEY_FILE
   [ -n "$ANTHROPIC_API_KEY" ] || die "API key was empty; nothing started, nothing posted"
-  jq -n '{mcpServers:{}}' > "$mcp"
+  if [ "$api_reviewer" = 1 ]; then
+    write_api_reviewer_servers
+  else
+    jq -n '{mcpServers:{}}' > "$mcp"
+  fi
 fi
 
 # Telemetry: Agent Terrarium OTel settings, plus the run labels so Loki can group by role, ticket and version.
@@ -216,10 +407,17 @@ $pr_ref@$pr_sha
 Run: $run_id
 Prompt version (skills commit): $skills_version, profiles/routines/$REVIEWER_ROLE.md
 The pull request head is checked out in the current directory; it has no remote."
+  extra_dirs=()
+  if [ "$api_reviewer" = 1 ]; then
+    prompt="$prompt
+Runner: API (direct mode). PR data (read only, from the GitHub API at the checked-out head): $ctx
+Files there: summary.json, pr.json, reviews.json, check-runs.json, review-threads.json."
+    extra_dirs=(--add-dir "$ctx")
+  fi
   mapfile -t allow < <(jq -r '.allow[]' "$tool_set")
   mapfile -t deny < <(jq -r '(.deny // [])[]' "$tool_set")
   args=(-p "$prompt" --output-format json --no-session-persistence
-        --mcp-config "$mcp" --strict-mcp-config
+        --mcp-config "$mcp" --strict-mcp-config "${extra_dirs[@]}"
         --permission-mode default
         --allowedTools "${allow[@]}"
         --disallowedTools "WebFetch" "WebSearch" "${deny[@]}"
@@ -239,7 +437,7 @@ Follow roles/$role.md and rules/coordinator-agent-rules.md exactly as written."
 fi
 [ -z "$model" ] || args+=(--model "$model")
 
-echo "run-headless-role: starting $run_id role=$role repo=$repo${pr_ref:+ pr=$pr_ref@$pr_sha} mode=$mode skills=$skills_version"
+echo "run-headless-role: starting $run_id role=$role repo=$repo${pr_ref:+ pr=$pr_ref@$pr_sha} mode=$mode skills=$skills_version$([ "$api_reviewer" = 1 ] && echo " api-reviewer=on")"
 set +e
 claude "${args[@]}" > "$run_dir/result.json" 2> "$run_dir/stderr.log"
 code=$?

@@ -4,14 +4,18 @@ Run: python3 -m unittest scripts.tests.test_run_headless_role -v
 
 Real git clones local bare repositories (a url.insteadOf rewrite stands in for the git host), and a fake `claude`
 on PATH records its arguments, working copy and whether a key reached it, then prints a fixture JSON result.
-Nothing reaches the network. Needs bash, git and jq, which the runner image carries.
+Nothing reaches the network. Needs bash, git and jq, which the runner image carries; the API reviewer tests
+(LAB-1740) also need curl, and use a local HTTP server standing in for the GitHub API and the n8n reviewer-post hook.
 """
+import hashlib
+import http.server
 import json
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -19,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 WRAPPER = ROOT / "scripts" / "run-headless-role.sh"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 HAVE_TOOLS = all(shutil.which(t) for t in ("bash", "git", "jq"))
+HAVE_CURL = shutil.which("curl") is not None
 
 FAKE_CLAUDE = r"""#!/usr/bin/env bash
 out="$FAKE_OUT"
@@ -26,6 +31,21 @@ printf '%s\0' "$@" > "$out/args"
 git rev-parse HEAD > "$out/head"
 git remote > "$out/remotes"
 if [ -n "${ANTHROPIC_API_KEY:-}" ]; then echo set > "$out/key"; else echo unset > "$out/key"; fi
+a=("$@")
+for ((i = 0; i < ${#a[@]}; i++)); do
+  case "${a[i]}" in
+    --mcp-config) cp "${a[i+1]}" "$out/mcp.json";;
+    --add-dir) [ "$(basename "${a[i+1]}")" != pr-data ] || cp -r "${a[i+1]}" "$out/pr-data";;
+  esac
+done
+# The API reviewer tests drive the generated MCP servers the way Claude Code would.
+if [ -f "$out/mcp.json" ] && [ "$(jq -r '.mcpServers.iris.headersHelper // empty' "$out/mcp.json")" != "" ]; then
+  bash -c "$(jq -r '.mcpServers.iris.headersHelper' "$out/mcp.json")" > "$out/helper-out" 2>&1 || true
+fi
+if [ -n "${FAKE_MCP_IN:-}" ]; then
+  mapfile -t sargs < <(jq -r '.mcpServers.review.args[]' "$out/mcp.json")
+  "$(jq -r '.mcpServers.review.command' "$out/mcp.json")" "${sargs[@]}" < "$FAKE_MCP_IN" > "$out/mcp-out" 2> "$out/mcp-err"
+fi
 cat "$FAKE_RESULT"
 exit "${FAKE_CODE:-0}"
 """
@@ -354,6 +374,301 @@ class HeadlessWrapper(unittest.TestCase):
         r = self.run_wrapper(*self.reviewer_args(), FAKE_RESULT=str(bad), FAKE_CODE="1")
         self.assertEqual(r.returncode, 1)
         self.assertRegex(r.stdout, r"run-headless-role: usage .* tokens_in=0 tokens_out=0 cost_usd=0\n")
+
+
+# LAB-1740: the API reviewer (direct mode with Iris and reviewer-post).
+IRIS_TOKEN = "iris-tok-SECRET-4711"
+POST_TOKEN = "post-tok-SECRET-0815"
+API_TOOL_SET = {
+    "role": "pr-reviewer",
+    "allow": ["Read", "Glob", "Grep", "mcp__iris", "mcp__review__post_review"],
+    "deny": ["Bash", "Write", "Edit"],
+}
+PR_BODY = "Fixes the thing.\r\n\r\nTicket: LAB-1740  \n"
+THREADS = {"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": [
+    {"isResolved": False, "path": "a.sh", "line": 3, "comments": {"nodes": [
+        {"databaseId": 901, "author": {"login": "michaelheaton-pr-reviewer[bot]"}, "body": "🟡 Nit: quote it"},
+        {"databaseId": 902, "author": {"login": "michaelheaton-coding-agents[bot]"}, "body": "Fixed in this push"}]}},
+]}}}}}
+
+
+class FakeApi(http.server.BaseHTTPRequestHandler):
+    """The GitHub API (one PR) and the n8n reviewer-post hook. Records every request."""
+    state = {}
+
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, obj):
+        data = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _record(self, body=None):
+        self.state["requests"].append({"method": self.command, "path": self.path,
+                                       "auth": self.headers.get("Authorization"), "body": body})
+
+    def do_GET(self):
+        self._record()
+        st, path = self.state, self.path.split("?")[0]
+        if path == "/repos/MichaelHeaton/homelab-infra/pulls/7":
+            return self._send(200, {"number": 7, "title": "t", "state": "open", "draft": False, "body": PR_BODY,
+                                    "user": {"login": "michaelheaton-coding-agents[bot]"},
+                                    "head": {"sha": st["head"]},
+                                    "base": {"ref": "main", "repo": {"full_name": "MichaelHeaton/homelab-infra"}}})
+        if path == "/repos/MichaelHeaton/homelab-infra/pulls/7/reviews":
+            return self._send(200, [{"id": 1, "commit_id": st["head"], "state": "CHANGES_REQUESTED",
+                                     "user": {"login": "michaelheaton-pr-reviewer[bot]"}}])
+        if path == f"/repos/MichaelHeaton/homelab-infra/commits/{st['head']}/check-runs":
+            return self._send(200, {"total_count": 1, "check_runs": [{"name": "static-checks",
+                                                                       "conclusion": "success"}]})
+        return self._send(404, {"message": "Not Found"})
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
+        self._record(body)
+        if self.path == "/graphql":
+            return self._send(200, THREADS)
+        if self.path == "/webhook/reviewer-post":
+            # Echo the auth header back, so the test proves the tool redacts it before the model sees the answer.
+            return self._send(self.state["post_code"], {"ok": True, "echo": self.headers.get("Authorization")})
+        return self._send(404, {"message": "Not Found"})
+
+
+@unittest.skipUnless(HAVE_TOOLS and HAVE_CURL, "needs bash, git, jq and curl")
+class ApiReviewer(unittest.TestCase):
+    _make_repo = HeadlessWrapper.__dict__["_make_repo"]
+    run_wrapper = HeadlessWrapper.run_wrapper
+    claude_args = HeadlessWrapper.claude_args
+    claude_called = HeadlessWrapper.claude_called
+    flag_values = HeadlessWrapper.flag_values
+
+    @classmethod
+    def setUpClass(cls):
+        HeadlessWrapper.__dict__["setUpClass"].__func__(cls)
+        cls.api_tool_set = cls.tmp / "tool-set-api.json"
+        cls.api_tool_set.write_text(json.dumps(API_TOOL_SET))
+        cls.post_token_file = cls.tmp / "post_token"
+        cls.post_token_file.write_text(POST_TOKEN + "\n")
+        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeApi)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        HeadlessWrapper.tearDownClass.__func__(cls)
+
+    def setUp(self):
+        HeadlessWrapper.setUp(self)
+        FakeApi.state = {"requests": [], "head": self.pr_head, "post_code": 200}
+
+    def api_env(self, **over):
+        env = {"IRIS_MCP_URL": "http://iris-mcp.test:8080/mcp", "IRIS_TOKEN_CMD": f"echo {IRIS_TOKEN}",
+               "REVIEW_POST_URL": f"{self.base}/webhook/reviewer-post",
+               "REVIEW_POST_TOKEN_FILE": str(self.post_token_file), "GITHUB_API_URL": self.base}
+        env.update(over)
+        return env
+
+    def api_args(self, *extra, tool_set=None):
+        return ("--role", "pr-reviewer", "--repo", "MichaelHeaton/homelab-infra", "--pr", "7",
+                "--tool-set", str(tool_set or self.api_tool_set), "--ticket", "LAB-1740", "--skills-sha", "main",
+                *extra)
+
+    def mcp_session(self, *calls):
+        msgs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
+                {"jsonrpc": "2.0", "method": "notifications/initialized"},
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}]
+        for i, args in enumerate(calls):
+            msgs.append({"jsonrpc": "2.0", "id": 10 + i, "method": "tools/call",
+                         "params": {"name": "post_review", "arguments": args}})
+        f = self.out / "mcp-in"
+        f.write_text("".join(json.dumps(m) + "\n" for m in msgs))
+        return str(f)
+
+    def mcp_replies(self):
+        return {r["id"]: r for r in map(json.loads, (self.out / "mcp-out").read_text().splitlines())}
+
+    def assert_no_secret(self, *texts):
+        for t in texts:
+            self.assertNotIn(IRIS_TOKEN, t)
+            self.assertNotIn(POST_TOKEN, t)
+
+    @staticmethod
+    def prompt_tools():
+        prompt = (ROOT / "profiles/routines/pr-reviewer.md").read_text()
+        m = re.search(r"API runner \(LAB-1740\).*? Tools: ([^.]+)\.", prompt)
+        assert m, "the reviewer prompt has no API runner Tools: line"
+        return [t.strip() for t in m.group(1).split(",")]
+
+    # Criterion 1: the Iris server from IRIS_MCP_URL / IRIS_TOKEN_CMD, token never in the config or the prompt.
+    def test_direct_mode_loads_iris_with_a_token_helper(self):
+        r = self.run_wrapper(*self.api_args(), **self.api_env())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        mcp = json.loads((self.out / "mcp.json").read_text())
+        iris = mcp["mcpServers"]["iris"]
+        self.assertEqual(iris["type"], "http")
+        self.assertEqual(iris["url"], "http://iris-mcp.test:8080/mcp")
+        self.assertNotIn("headers", iris)           # no static token: the helper runs on every (re)connect
+        helper_out = json.loads((self.out / "helper-out").read_text())
+        self.assertEqual(helper_out, {"Authorization": f"Bearer {IRIS_TOKEN}"})
+        prompt = self.claude_args()[self.claude_args().index("-p") + 1]
+        self.assertIn("Runner: API (direct mode)", prompt)
+        self.assert_no_secret((self.out / "mcp.json").read_text(), prompt, r.stdout, r.stderr)
+        self.assertIn("api-reviewer=on", r.stdout)
+
+    def test_dry_run_shows_presence_not_values(self):
+        r = self.run_wrapper(*self.api_args("--dry-run"), **self.api_env())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("api reviewer: iris server present, post url present", r.stdout)
+        for value in ("iris-mcp.test", "webhook/reviewer-post", IRIS_TOKEN, str(self.post_token_file)):
+            self.assertNotIn(value, r.stdout + r.stderr)
+        self.assertFalse(self.claude_called())
+        r = self.run_wrapper(*self.reviewer_args("--dry-run"))
+        self.assertIn("api reviewer: off", r.stdout)
+
+    def test_failing_iris_token_cmd_stops_before_the_model_call(self):
+        for cmd in ("exit 1", "true", "echo"):
+            with self.subTest(cmd=cmd):
+                r = self.run_wrapper(*self.api_args(), **self.api_env(IRIS_TOKEN_CMD=cmd))
+                self.assertEqual(r.returncode, 1)
+                self.assertIn("could not get an Iris token", r.stderr)
+                self.assertIn("nothing started, nothing posted", r.stderr)
+                self.assertFalse(self.claude_called())
+
+    def test_partial_api_config_is_refused(self):
+        r = self.run_wrapper(*self.api_args(), **self.api_env(REVIEW_POST_URL=None))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("missing: REVIEW_POST_URL", r.stderr)
+        r = self.run_wrapper(*self.api_args(), **self.api_env(REVIEW_POST_TOKEN_FILE=str(self.tmp / "nope")))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("REVIEW_POST_TOKEN_FILE is missing", r.stderr)
+        self.assertFalse(self.claude_called())
+
+    def reviewer_args(self, *extra):
+        return HeadlessWrapper.reviewer_args(self, *extra)
+
+    # Criterion 2: posting through REVIEW_POST_URL with the token file; no GitHub write credential anywhere.
+    def test_post_review_sends_the_payload_with_the_bearer_token(self):
+        good = {"ticket": "LAB-1740", "body": "**TL;DR:** fine.\n\nVerdict: ready to merge",
+                "comments": [{"path": "a.sh", "line": 3, "body": "🟡 Nit"}], "resolve": [901],
+                "repo": "MichaelHeaton/iris", "pr": 99, "commit": "0" * 40}     # the model cannot redirect the post
+        bad = {"ticket": "lab-1", "body": "", "comments": "x", "resolve": ["901"]}
+        r = self.run_wrapper(*self.api_args(), FAKE_MCP_IN=self.mcp_session(bad, good, good), **self.api_env())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        replies = self.mcp_replies()
+        self.assertEqual(replies[1]["result"]["serverInfo"]["name"], "review")
+        self.assertEqual([t["name"] for t in replies[2]["result"]["tools"]], ["post_review"])
+        self.assertTrue(replies[10]["result"]["isError"])
+        self.assertIn("refused: give ticket", replies[10]["result"]["content"][0]["text"])
+        self.assertFalse(replies[11]["result"]["isError"])
+        self.assertIn("sent: reviewer-post answered HTTP 200", replies[11]["result"]["content"][0]["text"])
+        self.assertIn("[redacted]", replies[11]["result"]["content"][0]["text"])
+        self.assertTrue(replies[12]["result"]["isError"])                  # one post per run
+        self.assertIn("already posted", replies[12]["result"]["content"][0]["text"])
+        posts = [q for q in FakeApi.state["requests"] if q["path"] == "/webhook/reviewer-post"]
+        self.assertEqual(len(posts), 1)
+        self.assertEqual(posts[0]["auth"], f"Bearer {POST_TOKEN}")
+        self.assertEqual(json.loads(posts[0]["body"]), {
+            "repo": "MichaelHeaton/homelab-infra", "pr": 7, "commit": self.pr_head, "ticket": "LAB-1740",
+            "body": good["body"], "comments": good["comments"], "resolve": [901]})
+        prompt = self.claude_args()[self.claude_args().index("-p") + 1]
+        self.assert_no_secret(prompt, r.stdout, r.stderr, (self.out / "mcp-out").read_text(),
+                              (self.out / "mcp-err").read_text(), (self.out / "mcp.json").read_text())
+        # GitHub is only read, with the one-repo read token; nothing is written to it.
+        gh = [q for q in FakeApi.state["requests"] if q["path"] != "/webhook/reviewer-post"]
+        self.assertTrue(gh)
+        for q in gh:
+            self.assertEqual(q["auth"], "Bearer token-for-MichaelHeaton/homelab-infra")
+            self.assertTrue(q["method"] == "GET" or q["path"] == "/graphql")
+        self.assertNotIn("mutation", next(q["body"] for q in gh if q["path"] == "/graphql"))
+
+    def test_post_failure_is_reported_not_hidden(self):
+        FakeApi.state["post_code"] = 403
+        good = {"ticket": "LAB-1740", "body": "b", "comments": [], "resolve": []}
+        r = self.run_wrapper(*self.api_args(), FAKE_MCP_IN=self.mcp_session(good, good), **self.api_env())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        replies = self.mcp_replies()
+        self.assertTrue(replies[10]["result"]["isError"])
+        self.assertIn("not posted: reviewer-post answered HTTP 403", replies[10]["result"]["content"][0]["text"])
+        self.assertNotIn("already posted", replies[11]["result"]["content"][0]["text"])   # a failed post may retry
+
+    def test_pr_data_replaces_gh_api(self):
+        r = self.run_wrapper(*self.api_args(), **self.api_env())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        data = self.out / "pr-data"
+        self.assertEqual(sorted(p.name for p in data.iterdir()),
+                         ["check-runs.json", "pr.json", "review-threads.json", "reviews.json", "summary.json"])
+        summary = json.loads((data / "summary.json").read_text())
+        want = hashlib.sha256(PR_BODY.replace("\r\n", "\n").strip().encode()).hexdigest()[:16]
+        self.assertEqual(summary["description_sha256_16"], want)
+        self.assertEqual(summary["head_sha"], self.pr_head)
+        self.assertEqual(json.loads((data / "reviews.json").read_text())[0]["commit_id"], self.pr_head)
+        self.assertEqual(json.loads((data / "check-runs.json").read_text())[0]["name"], "static-checks")
+        threads = json.loads((data / "review-threads.json").read_text())
+        self.assertEqual(threads[0]["first_comment_id"], 901)
+        self.assertEqual(threads[0]["author"], "michaelheaton-pr-reviewer[bot]")
+        self.assertFalse(threads[0]["resolved"])
+        args = self.claude_args()
+        self.assertTrue(any(a.endswith("/pr-data") for a in self.flag_values(args, "--add-dir")))
+
+    def test_moved_head_in_the_api_skips_without_a_model_call(self):
+        FakeApi.state["head"] = "f" * 40
+        r = self.run_wrapper(*self.api_args(), **self.api_env())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Skipped, nothing posted", r.stdout)
+        self.assertFalse(self.claude_called())
+
+    def test_unreadable_pr_data_stops_before_the_model_call(self):
+        r = self.run_wrapper(*self.api_args(), **self.api_env(GITHUB_API_URL=f"{self.base}/nowhere"))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("could not read MichaelHeaton/homelab-infra#7 data", r.stderr)
+        self.assertFalse(self.claude_called())
+
+    # Criterion 3: every tool the prompt uses is loaded in direct mode and allowed by the tool set.
+    def test_prompt_tools_are_loaded_in_direct_mode(self):
+        tools = self.prompt_tools()
+        script = WRAPPER.read_text()
+        listed = re.search(r'^REVIEWER_API_TOOLS="([^"]*)"', script, re.M).group(1).split()
+        self.assertEqual(tools, listed)
+        r = self.run_wrapper(*self.api_args(), FAKE_MCP_IN=self.mcp_session(), **self.api_env())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        servers = json.loads((self.out / "mcp.json").read_text())["mcpServers"]
+        posted_tools = [t["name"] for t in self.mcp_replies()[2]["result"]["tools"]]
+        args = self.claude_args()
+        forced_off = self.flag_values(args, "--disallowedTools")
+        for tool in tools:
+            with self.subTest(tool=tool):
+                self.assertNotIn(tool, forced_off)
+                if tool.startswith("mcp__"):
+                    _, server, name = tool.split("__", 2)
+                    self.assertIn(server, servers)
+                    if server == "review":
+                        self.assertIn(name, posted_tools)
+                else:
+                    self.assertIn(tool, ("Read", "Glob", "Grep"))    # built-in, read only
+
+    def test_tool_set_missing_a_prompt_tool_is_refused(self):
+        for bad in ({**API_TOOL_SET, "allow": ["Read", "Glob", "Grep", "mcp__iris"]},
+                    {**API_TOOL_SET, "deny": ["mcp__review__post_review"]},
+                    TOOL_SET):
+            with self.subTest(bad=bad):
+                f = self.out / "bad-tools.json"
+                f.write_text(json.dumps(bad))
+                r = self.run_wrapper(*self.api_args(tool_set=f), **self.api_env())
+                self.assertEqual(r.returncode, 2)
+                self.assertIn("does not allow what the API reviewer's prompt uses", r.stderr)
+                self.assertIn("mcp__review__post_review", r.stderr)
+                self.assertFalse(self.claude_called())
+
+    def test_coder_role_never_gets_the_api_servers(self):
+        r = self.run_wrapper("--role", "coder", "--ticket", "DEMO-121", "--repo", "MichaelHeaton/nexus-sandbox",
+                             "--skills-sha", "main", **self.api_env())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads((self.out / "mcp.json").read_text()), {"mcpServers": {}})
 
 
 if __name__ == "__main__":

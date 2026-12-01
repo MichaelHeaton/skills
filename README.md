@@ -18,7 +18,7 @@
 
 ## Headless runner wrapper
 
-`scripts/run-headless-role.sh` runs one role as `claude -p` on an API key (design: [docs/design/headless-runner.md](docs/design/headless-runner.md)). Role `pr-reviewer` takes `--pr`, `--tool-set` and `--allow-repo` and runs the prompt in `profiles/routines/pr-reviewer.md` (LAB-1632). Tests: `python3 -m unittest scripts.tests.test_run_headless_role`.
+`scripts/run-headless-role.sh` runs one role as `claude -p` on an API key (design: [docs/design/headless-runner.md](docs/design/headless-runner.md)). Role `pr-reviewer` takes `--pr`, `--tool-set` and `--allow-repo` and runs the prompt in `profiles/routines/pr-reviewer.md` (LAB-1632). In direct mode with the Iris and reviewer-post settings it is the API reviewer: Iris MCP, a `post_review` tool and the PR data read for it (LAB-1740). Tests: `python3 -m unittest scripts.tests.test_run_headless_role`.
 
 ## Routine prompts
 

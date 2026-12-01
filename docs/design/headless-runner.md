@@ -118,7 +118,55 @@ passes `--pr`, `--tool-set` and `--allow-repo`; the wrapper now takes them, for 
   writes to the Iris effort entry: `run-headless-role: usage run=<id> role=<role> ticket=<ref|-> pr=<owner/name#N|->
   tokens_in=<n> tokens_out=<n> cost_usd=<x>`. `tokens_in` is `input_tokens + cache_creation_input_tokens +
   cache_read_input_tokens` from the JSON result; `cost_usd` is its `total_cost_usd`. The wrapper writes no Iris
-  entry itself: in direct mode the pod has no Iris access.
+  entry itself; only the model reaches Iris, and only in the API reviewer mode below.
+
+### API reviewer: Iris, reviewer-post and the tool set (LAB-1740)
+
+The homelab-infra reviewer Job (homelab-infra#3483, LAB-1633) sets `IRIS_MCP_URL`, `IRIS_TOKEN_CMD`,
+`REVIEW_POST_URL` and `REVIEW_POST_TOKEN_FILE`. In direct mode, for role `pr-reviewer`, all four together switch the
+run to the API reviewer; any one without the others stops the run (exit 1, "nothing posted"), since a reviewer that
+can read Iris but not post, or the reverse, spends the run and leaves nothing. With none of them the run is as before
+(`{mcpServers:{}}`). Gateway mode and every other role are unchanged.
+
+- **Iris.** `mcpServers.iris` is `type: http` at `IRIS_MCP_URL` with a `headersHelper`, a per-run script that runs
+  `IRIS_TOKEN_CMD` and prints `{"Authorization": "Bearer <token>"}`. No token is written to the config.
+- **Token lifetime: refreshed, not capped.** The token lasts 10 minutes and the Job's deadline is 30. Claude Code runs
+  the `headersHelper` on every connection, at start and on reconnect, and after a `401` or `403` on a tool call it
+  re-runs the helper, reconnects and retries the call once (Claude Code MCP docs, "Use dynamic headers for custom
+  authentication"). So a run past 10 minutes gets a fresh token on its next Iris call; the run is not cut to 10
+  minutes. A config from `--mcp-config` is not subject to the folder-trust rule for helpers, and its helper keeps
+  the environment, so `IRIS_TOKEN_CMD` works as set. Before the model call the wrapper runs the helper once; if it
+  fails or prints no token the run stops with exit 1, "could not get an Iris token", and no model call.
+- **Posting.** A second per-run MCP server, `review` (stdio, bash, jq and curl), has one tool, `post_review`, with
+  `ticket`, `body`, `comments` and `resolve`. It POSTs `{repo, pr, commit, ticket, body, comments, resolve}` to
+  `REVIEW_POST_URL` with `Authorization: Bearer <contents of REVIEW_POST_TOKEN_FILE>`; n8n checks it and dispatches PR
+  Review Post. `repo`, `pr` and `commit` are fixed by the wrapper (the PR and the head it checked out), so the model
+  can post only this run's review, and only once (a second call is refused after a 2xx). The token file is read inside
+  the tool at call time and handed to curl on stdin, never in an argument list; it is not in the config, the prompt
+  or any log line, and the tool redacts it from the answer it returns. The tool's answer is reviewer-post's HTTP
+  status, so the prompt says "sent" and never claims a thread was resolved. There is no gh and no GitHub write
+  credential in the pod. A small MCP tool is used rather than a shell command so the tool set can keep `Bash`
+  denied.
+- **PR data instead of gh.** Before the model call the wrapper reads, with the same one-repo read token and curl,
+  the PR, its reviews, the check runs at the head and the review threads (GraphQL, a query only; the first 100
+  threads with up to 50 comments each), into a read-only
+  directory passed with `--add-dir`: `summary.json` (head, author and `description_sha256_16`, the step 2 hash),
+  `pr.json`, `reviews.json`, `check-runs.json`, `review-threads.json`. If the API's head differs from the fetched
+  head the run is skipped with exit 0; if any read fails it stops with exit 1 before the model call.
+  `GITHUB_API_URL` overrides the API origin (tests use a local server).
+- **Tool set.** The prompt's API runner paragraph in `profiles/routines/pr-reviewer.md` lists the tools it uses:
+  `Read`, `Glob`, `Grep`, `mcp__iris__iris_tickets_list`, `mcp__iris__iris_ticket`, `mcp__iris__iris_ticket_comment`,
+  `mcp__iris__iris_ticket_log_effort`, `mcp__review__post_review`. The wrapper holds the same list
+  (`REVIEWER_API_TOOLS`; a test keeps the two equal) and refuses (exit 2) a tool set that does not allow each one
+  (by name, or `mcp__<server>` / `mcp__<server>__*` for a whole server) or denies any. The matching edit to
+  homelab-infra `gitops/platform/headless-runner/runner/tool-set-pr-reviewer.json` goes with the cutover, LAB-1634:
+  allow those tools, keep `Bash`, `Write` and `Edit` denied. The prevention-ticket writes (create a ticket, add a
+  link) are not in the list: the prompt files nothing when a tool is missing and lists the unfiled causes instead.
+- **Prompt.** One paragraph of `profiles/routines/pr-reviewer.md` covers the API runner and applies only when the
+  run notes say `Runner: API`; the claude.ai routine keeps its gh and add_repo steps until the cutover.
+- **Dry run.** Prints `api reviewer: iris server present, post url present` (or `off`), never a URL, command or
+  token.
+- **Image.** The runner image needs `curl` for this mode; the wrapper stops with exit 1 if it is missing.
 
 Tests: `python3 -m unittest scripts.tests.test_run_headless_role -v` (real git against local bare repositories and a
 fake `claude`; needs bash, git and jq).
