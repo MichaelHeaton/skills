@@ -51,6 +51,13 @@ in full. Then:
    When you are fixing review findings on a pull request that already has them (from the reviewer App or from the
    owner), follow the review-finding rule in [pr-fixer](pr-fixer.md) step 5: each finding gets a test or check
    that fails on the old code, or a stated reason; never weaken or skip an existing check.
+   **Self-review** before every Agent Author PR call, a new pull request or a fix push: review your own diff
+   against the PR reviewer's standard by reference, never from a copy: step 3 of
+   [profiles/routines/pr-reviewer.md](../profiles/routines/pr-reviewer.md) at the same version as this file, and the
+   repository's `REVIEW.md` and `AGENTS.md` at the base. At least: every criterion and the pull request description
+   agree with the diff; the docs, manifests and READMEs the change touches are updated; each fix has a test or check;
+   each code comment added earns its place; the repository's hard rules hold. Fix every finding, Nits included, rerun
+   the tests and checks, and count the findings fixed for the step 8 comment.
 7. Send the work through the Agent Author PR job (rule 4) in patch mode: commit locally with the default branch
    merged in, make the patch (`git diff --full-index origin/main HEAD | gzip -9 | base64 -w0`), and dispatch with
    the pull request description the repository asks for and the ticket reference in the title; an update sends the
@@ -68,7 +75,8 @@ in full. Then:
    is `completed` with conclusion `success`. If it ends `cancelled` or `failure`, re-dispatch the same inputs, one at
    a time, and check again; send a follow-up patch only after the previous run succeeded (LAB-1365).
 8. Write one comment on the ticket: the pull request link, the commands you ran and their output, each criterion
-   with met or not met and the evidence, and anything you could not do. Tick only the criteria you proved.
+   with met or not met and the evidence, the line `self-review: <N> findings fixed before push` (0 when it found
+   none), and anything you could not do. Tick only the criteria you proved.
 9. If the ticket needs a decision or a step only a person can take, set a wait of kind `person` with the exact ask
    (rule 9), end the lease (see Stops) and stop. Do not guess.
 10. Log effort, call `end_lease` so the ticket is free for the next run, and stop. You do not move the ticket to a
