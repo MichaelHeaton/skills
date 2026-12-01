@@ -286,6 +286,16 @@ class SelfReview(unittest.TestCase):
         self.assertIn("step 3 of profiles/routines/pr-reviewer.md", CODER_ROUTINE)
         self.assertRegex(REVIEWER_ROUTINE, r"\n3\. Review\.")
 
+    def test_both_coder_files_give_the_same_checklist(self):
+        # skills#62 review: the role lacked the `No doc impact:` alternative, and the routine's inline
+        # "(no hostnames, pins, ...)" read as "no pins"; the hard rules come from REVIEW.md by reference.
+        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+            with self.subTest(name):
+                flat = text.replace("\n   ", " ")
+                self.assertIn("(or the body has a `No doc impact:` line)", flat)
+                self.assertIn("the repository's hard rules hold as its REVIEW.md lists them", flat)
+                self.assertNotIn("no hostnames, pins", flat)
+
     def test_comment_reports_findings_fixed(self):
         for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
             with self.subTest(name):

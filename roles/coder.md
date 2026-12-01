@@ -55,9 +55,10 @@ in full. Then:
    against the PR reviewer's standard by reference, never from a copy: step 3 of
    [profiles/routines/pr-reviewer.md](../profiles/routines/pr-reviewer.md) at the same version as this file, and the
    repository's `REVIEW.md` and `AGENTS.md` at the base. At least: every criterion and the pull request description
-   agree with the diff; the docs, manifests and READMEs the change touches are updated; each fix has a test or check;
-   each code comment added earns its place; the repository's hard rules hold. Fix every finding, Nits included, rerun
-   the tests and checks, and count the findings fixed for the step 8 comment.
+   agree with the diff; the docs, manifests and READMEs the change touches are updated (or the body has a
+   `No doc impact:` line); each fix has a test or check; each code comment added earns its place; the repository's
+   hard rules hold as its REVIEW.md lists them. Fix every finding, Nits included, rerun the tests and checks, and
+   count the findings fixed for the step 8 comment.
 7. Send the work through the Agent Author PR job (rule 4) in patch mode: commit locally with the default branch
    merged in, make the patch (`git diff --full-index origin/main HEAD | gzip -9 | base64 -w0`), and dispatch with
    the pull request description the repository asks for and the ticket reference in the title; an update sends the
