@@ -217,6 +217,27 @@ class Bootstraps(unittest.TestCase):
         self.assertRegex(REVIEWER_ROUTINE, r"`review: <repo>#<n> at <short sha>,[^`]*instructions: skills@<sha>`")
 
 
+class KillSwitch(unittest.TestCase):
+    """LAB-1629: both routines read the one switch, LAB-1468, so one label pauses the coder and the reviewer."""
+
+    def test_both_routines_read_lab_1468(self):
+        # Fails on the reviewer prompt as it was, which read NEXUS-1891.
+        for name in ("coder", "pr-reviewer"):
+            with self.subTest(name):
+                step = next(l for l in routine_prompt(name).splitlines() if l.startswith("1. Kill switch:"))
+                self.assertIn("LAB-1468", step)
+                self.assertNotIn("NEXUS-1891", step)
+
+    def test_no_routine_file_names_the_old_switch(self):
+        for path in sorted((ROOT / "profiles/routines").glob("*.md")):
+            with self.subTest(path.name):
+                self.assertNotIn("NEXUS-1891", path.read_text(encoding="utf-8"))
+
+    def test_reviewer_stops_when_the_switch_is_unreadable(self):
+        step = next(l for l in REVIEWER_ROUTINE.splitlines() if l.startswith("1. Kill switch:"))
+        self.assertIn("If the call errors, stop", step)
+
+
 class InventoryAndWording(unittest.TestCase):
     def test_inventory_row_matches_the_rules_file(self):
         # Review nit on skills#44: the row said 13 rules, 2026-11-16 and flagged rule 4 as a scratch-branch push.
