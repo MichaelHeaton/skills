@@ -2,8 +2,13 @@
 
 How a pull request review body is written: the layout, the icon key and the severity rows. This file is the source
 of truth for the [pr-reviewer](pr-reviewer.md) role, the managed-agents reviewer prompt
-(`profiles/managed-agents/agents/pr-reviewer.md`) and PR Review Post in homelab-infra, which reads it from a pinned
-commit of this repository (LAB-1617). Change the format here, never only in a deploy repo.
+(`profiles/managed-agents/agents/pr-reviewer.md`) and PR Review Post in homelab-infra (LAB-1617). Change the format
+here, never only in a deploy repo.
+
+**Status:** PR Review Post reading this file from a pinned commit of this repository is the target, not today. Until
+the homelab-infra follow-on to LAB-1617 lands, PR Review Post keeps its own copy of the format in
+`scripts/post_pr_review.py` and its banner counts only `🔴 Important` and `🟡 Nit`; the "Counted in the banner"
+column below is the target it moves to.
 
 Severity **names** still come from each repository's `REVIEW.md` (homelab-infra: Important and Nit; iris: Important,
 Practice, Nit and Pre-existing; Important and Nit where a repository defines none). This file fixes only how each one
