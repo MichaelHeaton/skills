@@ -265,5 +265,42 @@ class InventoryAndWording(unittest.TestCase):
         self.assertIn("Chesterton's fence", CODER_ROLE)
 
 
+class SelfReview(unittest.TestCase):
+    """LAB-1727: the coder reviews its own diff against the reviewer's standard before every Agent Author PR call."""
+
+    def test_routine_self_reviews_before_dispatch(self):
+        # Fails on the prompt as it was: step 5 went straight from the diff to the dispatch.
+        review = CODER_ROUTINE.index("review your own diff against the PR reviewer's standard")
+        self.assertLess(review, CODER_ROUTINE.index("git diff --full-index origin/main HEAD"))
+        self.assertLess(review, CODER_ROUTINE.index("gh workflow run agent-author-pr.yml"))
+        self.assertIn("a new PR or a fix push", CODER_ROUTINE)
+
+    def test_standard_is_referenced_not_copied(self):
+        # By reference so the two cannot drift: name the reviewer's file and REVIEW.md, copy none of its checklist.
+        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+            with self.subTest(name):
+                self.assertIn("profiles/routines/pr-reviewer.md", text)
+                self.assertIn("REVIEW.md", text)
+                self.assertNotIn("checked with skills/comment-check/SKILL.md in its PR-diff mode", text)
+                self.assertNotIn("Run the tests for what changed if that takes under 10 minutes", text)
+        self.assertIn("step 3 of profiles/routines/pr-reviewer.md", CODER_ROUTINE)
+        self.assertRegex(REVIEWER_ROUTINE, r"\n3\. Review\.")
+
+    def test_both_coder_files_give_the_same_checklist(self):
+        # skills#62 review: the role lacked the `No doc impact:` alternative, and the routine's inline
+        # "(no hostnames, pins, ...)" read as "no pins"; the hard rules come from REVIEW.md by reference.
+        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+            with self.subTest(name):
+                flat = text.replace("\n   ", " ")
+                self.assertIn("(or the body has a `No doc impact:` line)", flat)
+                self.assertIn("the repository's hard rules hold as its REVIEW.md lists them", flat)
+                self.assertNotIn("no hostnames, pins", flat)
+
+    def test_comment_reports_findings_fixed(self):
+        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+            with self.subTest(name):
+                self.assertIn("`self-review: <N> findings fixed before push`", text.replace("\n   ", " "))
+
+
 if __name__ == "__main__":
     unittest.main()
