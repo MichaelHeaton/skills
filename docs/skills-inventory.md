@@ -5,7 +5,7 @@ Taken 26 Nov 2026 (Mountain) from `main` of `MichaelHeaton/skills`, with grill-s
 The repo holds two kinds of agent-facing instruction files. Both are listed, because agents load both and both go stale the same way.
 
 - **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 18 skills and 18 `SKILL.md` files.
-- **Part B: roles and rules.** `roles/*.md` and `rules/*.md`, plus the one Managed Agents definition. There are 9 files (5 roles, 1 finding-class list, 2 rules files, 1 agent definition).
+- **Part B: roles and rules.** `roles/*.md` and `rules/*.md`, plus the one Managed Agents definition. There are 10 files (5 roles, 1 finding-class list, 1 review layout, 2 rules files, 1 agent definition).
 
 Staleness flag: `OK` means nothing stale found by a text search for retired tools and flows (Plane, Kong, `NEXUS-1891`, sub-agent handoff, Cursor-only steps) and a read of the head of the file. `STALE` and `CHECK` say why. The bodies were not all read line by line; verdicts on `CHECK` rows need a read.
 
@@ -37,19 +37,20 @@ Notes for the cleanup:
 - Skills added 21–22 Nov had no time to go stale before this update; grill stack and `iris-tickets` landed 26 Nov. The skills that drifted while Michael used Cursor are the roughly 120 in `ai-skills`, which are not in this repo yet (migration is LAB-1326). The real cleanup list is that older inventory, re-run with the same flags once those skills land here.
 - Adapted skills with substantial changes carry `provenance.yaml` and, where the adaptation is non-trivial, `references/provenance.md` (today: formal-verification, encode-corrections, grill stack, LAB-1549 Pocock imports including batch-4 implement loop). `setup-matt-pocock-skills` also has `references/adaptation.md`. `tdd` has `provenance.yaml` only.
 
-## Part B: roles, rules and agent definitions (9)
+## Part B: roles, rules and agent definitions (10)
 
 | File | Purpose | Last changed | Flag |
 | --- | --- | --- | --- |
 | `roles/coder.md` | Builds one groomed code ticket into one PR. | 2026-11-28 | OK. LAB-1612: patch mode, workflow files allowed, resume rule, Chesterton's fence. The claim comment still belongs to the coordinator here; the routine prompt has the coder write it (`profiles/routines/coder.md`). |
 | `roles/groomer.md` | Checks one ticket against the grooming rules and makes it agent-ready or sets one exact wait. | 2026-11-21 | CHECK. Refers to "the coordinator" starting and claiming (step 8) and to the scheduled-coordinator design, which the dispatcher (n8n) has since replaced. Inherits the old kill switch through the rules file. |
 | `roles/pr-fixer.md` | Fixes review comments and failing checks on one open draft PR. | 2026-11-21 | STALE. Step 3 and step 7 describe scratch-branch push and re-dispatch, not patch mode against the PR head with `replies.json`. Inherits the old kill switch. |
-| `roles/pr-reviewer.md` | Reviews one open agent PR against `REVIEW.md` and its ticket and posts one review with a verdict. | 2026-11-30 | OK. LAB-1612: layout and `ready to merge` as PR Review Post runs them, state set by the verdict, severity tags from REVIEW.md, Chesterton's fence. LAB-1660: a prevention ticket per finding cause, naming the check that would have caught it. |
+| `roles/pr-reviewer.md` | Reviews one open agent PR against `REVIEW.md` and its ticket and posts one review with a verdict. | 2026-12-01 | OK. LAB-1612: layout and `ready to merge` as PR Review Post runs them, state set by the verdict, severity tags from REVIEW.md, Chesterton's fence. LAB-1660: a prevention ticket per finding cause, naming the check that would have caught it. LAB-1617: step 5 links to `roles/pr-review-layout.md` for the layout. |
+| `roles/pr-review-layout.md` | The PR review body layout, icon key and severity row prefixes, with a machine-readable block; the source for the reviewer and PR Review Post (LAB-1617). | 2026-12-01 | OK. Checked by `scripts/tests/test_pr_review_layout.py`. PR Review Post does not read it yet (homelab-infra follow-on). |
 | `roles/qa.md` | Verifies one deployed ticket against each criterion's verify step and moves it on or sends it back. | 2026-11-23 | CHECK. Says a failed lease is a stop "until LAB-1445"; the agent identity work has landed, so the sentence is probably out of date. |
 | `roles/review-finding-classes.md` | The fixed list of finding classes and fix-at values the reviewer uses (LAB-1474). | 2026-11-24 | OK. This is the signal source for the value measure in the design note. |
 | `rules/standing-rules.md` | How work is done by every person, agent and session; each line names what enforces it. | 2026-11-30 | OK |
 | `rules/coordinator-agent-rules.md` | The 15 rules every coordinator-started agent carries. | 2026-11-28 | STALE. Rule 1 limits scope to the `DEMO` space and `nexus-sandbox`; rule 2 reads the kill switch on NEXUS-1891 (the dispatcher now reads LAB-1468; other readers still read NEXUS-1891); rule 7 says Iris one call at a time, no retries; the opening names the coordinator (NEXUS-1891) as the starter. Every role inherits it. |
-| `profiles/managed-agents/agents/pr-reviewer.md` | The Managed Agents definition of the PR reviewer: model, tools, no web access. | 2026-11-30 | OK. LAB-1612: same layout, verdict and tags as the role. LAB-1660: prevention tickets as in the role. |
+| `profiles/managed-agents/agents/pr-reviewer.md` | The Managed Agents definition of the PR reviewer: model, tools, no web access. | 2026-12-01 | OK. LAB-1612: same layout, verdict and tags as the role. LAB-1660: prevention tickets as in the role. LAB-1617: reads the layout from `roles/pr-review-layout.md`. |
 
 ## What the flags say
 

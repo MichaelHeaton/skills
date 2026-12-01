@@ -60,21 +60,12 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
 5. Post **one** review through the PR Review Post workflow, never with your own GitHub access (the connection acts as
    the owner, so a review posted that way shows as the owner's). The workflow posts it as the reviewer App and sets
    the review state from the verdict line: `Verdict: ready to merge` approves, `Verdict: changes needed` requests
-   changes. Write the body in the layout of the homelab infrastructure runbook `post-pr-review` ("Body layout"):
-
-   - First line `**TL;DR:** <one or two plain sentences: what the pull request does and what, if anything, must
-     change>`.
-   - `### Findings`: a table `| | Finding | Where |`; each row starts with the finding's severity tag and gives
-     `path:line`; a re-review adds `✅ Fixed` rows. Tag each finding with the severity tags the repository's
-     `REVIEW.md` defines (homelab infrastructure: `🔴 Important`, `🟡 Nit`; iris: Important, Practice, Nit,
-     Pre-existing); where it has none, use Important and Nit. Do not invent other tags. Flag the class of bug, not one
-     line. Skip style.
-   - `### Checks`: one bullet per check (`- ✅ static-checks`, `- ✅ tests: <command and result>`, `- ⚠️ <not run, and
-     why>`), including the mergeability line (what GitHub says about conflicts and required checks).
-   - `### Ticket`: one bullet per criterion (`- ✅ criterion 1: <short text>`, `- ⏳ <after this PR>`, `- ❌ <unmet>`).
-   - `<details><summary>Details</summary>`: the longer reasoning, one point per bullet, then `</details>`.
-   - Last, on its own line, exactly one of `Verdict: ready to merge` or `Verdict: changes needed`. Do not write the
-     colored banner; PR Review Post adds it from the verdict and the finding rows.
+   changes. Write the body in the layout of [pr-review-layout.md](pr-review-layout.md) (LAB-1617), at the same
+   version as this file: its body layout, icon key and severity row prefixes. It also says which rows the banner
+   counts and which verdict each allows. Tag each finding with the severity tags the repository's `REVIEW.md`
+   defines (homelab infrastructure: Important and Nit; iris: Important, Practice, Nit and Pre-existing); where it has
+   none, use Important and Nit. Do not invent other tags. Flag the class of bug, not one line. Skip style. Do not
+   write the colored banner; PR Review Post adds it from the verdict and the finding rows.
 
    Also mark every finding `checkable` (a test or linter could catch that class of problem, so the fixer adds one)
    or `judgement` (design, wording or a call only a reviewer can make), and say what the check would look like for
@@ -83,8 +74,8 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    both in the finding (for example `[missing-test / coder-hook]`). The Details open with a count line: put the
    count of each class and fix-at next to the checkable and judgement count on the count line. Do step 7 before you
    send the review, so each finding that has a prevention ticket ends with `prevent: <REF>` in its row.
-   - `Verdict: ready to merge` only if there are no open findings at all (Nits included), every required check
-     passes, GitHub says it can merge, and every criterion is met or split off.
+   - `Verdict: ready to merge` only if the layout file allows it: no open findings at all (Nits included), every
+     required check passes, GitHub says it can merge, and every criterion is met or split off.
    - Otherwise `Verdict: changes needed`. On a pull request by the coding agents App this starts the coder (at most 3
      rounds); on any other author no coder will fix it, so write the findings for the owner.
 
