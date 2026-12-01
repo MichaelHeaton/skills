@@ -81,10 +81,15 @@ class ReviewerPrompts(unittest.TestCase):
                 self.assertNotIn(stale, text, f"{name} still says {stale!r}")
 
     def test_layout_and_verdict(self):
+        # LAB-1617: the role and the managed prompt link to roles/pr-review-layout.md instead of restating the layout.
         for name, text in REVIEWER_FILES.items():
-            for needed in ("TL;DR", "### Findings", "### Checks", "### Ticket", "Verdict: ready to merge",
-                           "Verdict: changes needed"):
-                self.assertIn(needed, text, f"{name} lacks {needed!r}")
+            needed = ("Verdict: ready to merge", "Verdict: changes needed")
+            if name == "routine":
+                needed += ("TL;DR", "### Findings", "### Checks", "### Ticket")
+            else:
+                needed += ("pr-review-layout.md",)
+            for item in needed:
+                self.assertIn(item, text, f"{name} lacks {item!r}")
 
     def test_state_follows_verdict(self):
         for name, text in REVIEWER_FILES.items():
