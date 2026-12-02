@@ -24,11 +24,11 @@ Important · 🟡 2 Nit"), and adds the footer and the description hash. The rev
 **TL;DR:** <one or two plain sentences: what the PR does and what, if anything, must change>
 
 ### Findings
-| | Finding | Where |
-|---|---|---|
-| 🔴 Important | ... | `path:line` |
-| 🟡 Nit | ... | `path:line` |
-| ✅ Fixed | ... (re-review) | |
+| | Finding | Where | Source |
+|---|---|---|---|
+| 🔴 Important | ... | `path:line` | REVIEW.md: <rule> |
+| 🟡 Nit | ... | `path:line` | judgement |
+| ✅ Fixed | ... (re-review) | | ticket: criterion 2 |
 
 ### Checks
 - ✅ static-checks
@@ -51,8 +51,8 @@ Verdict: ready to merge
 ```
 
 - `**TL;DR:**` is the first line.
-- `### Findings` is a table `| | Finding | Where |`. Each row starts with a severity row prefix (below) and gives
-  `path:line`. With no findings, the table has no rows, or the section says `None`.
+- `### Findings` is a table `| | Finding | Where | Source |`. Each row starts with a severity row prefix (below),
+  gives `path:line` and names its Source (below). With no findings, the table has no rows, or the section says `None`.
 - `### Checks`: one bullet per check, including the mergeability line (what GitHub says about conflicts and required
   checks).
 - `### Ticket`: one bullet per criterion.
@@ -61,6 +61,20 @@ Verdict: ready to merge
 - Checks, Ticket and Details are bullet lists, one item per line, never one long paragraph.
 - PR Review Post refuses a body that has some but not all of the `**TL;DR:**` line, `### Findings` and `### Checks`,
   and a body with no verdict line or more than one.
+
+## Source column
+
+Every finding says why it is a finding, so the fixer and the owner do not have to work the rule out again (LAB-1619).
+The Source cell is exactly one of these forms, and the finding's line comment names the same Source:
+
+- `<file>: <rule>`: a documented rule, such as `REVIEW.md`, `AGENTS.md` or a role or rules file, and the rule
+  quoted or named as that file words it (a heading, a numbered rule or the rule's own words), not paraphrased.
+- `ticket: criterion <n>`: an acceptance criterion of the pull request's ticket, numbered from 1 in the ticket's order.
+- `judgement`: a call only a reviewer can make. This is the same as the reviewer's `judgement` mark, and the two
+  agree: Source `judgement` if and only if the finding is marked `judgement`.
+
+A `✅ Fixed` row keeps the Source the finding had. PR Review Post checks only the required headings, the row prefixes
+and the verdict line, so the fourth column needs no change there.
 
 ## Severity rows
 
@@ -99,7 +113,8 @@ differ.
   "version": 1,
   "required_headings": ["**TL;DR:**", "### Findings", "### Checks"],
   "layout": ["**TL;DR:**", "### Findings", "### Checks", "### Ticket", "<details><summary>Details</summary>", "</details>", "Verdict:"],
-  "findings_table_header": "| | Finding | Where |",
+  "findings_table_header": "| | Finding | Where | Source |",
+  "source_forms": ["<file>: <rule>", "ticket: criterion <n>", "judgement"],
   "rows": [
     {"prefix": "🔴 Important", "severity": "Important", "counted": true, "allows": "changes needed", "regex": "^\\|\\s*🔴\\s*Important\\s*\\|"},
     {"prefix": "🟠 Practice", "severity": "Practice", "counted": true, "allows": "changes needed", "regex": "^\\|\\s*🟠\\s*Practice\\s*\\|"},
