@@ -88,7 +88,10 @@ to Iris `risk_recovery`:
   line, not a finding.
 - A repository's `REVIEW.md` still wins where it says more (homelab-infra: destructive UniFi or Portainer changes
   without an approval note).
-- PR Review Post does not check this line; showing the door in the banner is a separate homelab-infra ticket.
+- PR Review Post reads this line with `door_regex` from the [machine-readable block](#machine-readable): when the
+  body's Door line says `one-way`, both banner alerts end with "🚪 One-way door" (homelab-infra#3523, LAB-1618). It
+  does so only once the `reviewer.skills_sha` pin is at or after skills#64 (LAB-1616), the change that added this line;
+  an older pin shows no door.
 
 ## Severity rows
 
