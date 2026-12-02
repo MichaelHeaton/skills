@@ -100,6 +100,15 @@ class ReviewerPrompts(unittest.TestCase):
             self.assertIn("REVIEW.md", text)
             self.assertIn("Pre-existing", text, f"{name} lacks the iris tag set")
 
+    def test_door_and_blast_radius_line(self):
+        # LAB-1616: every review says how reversible the change is; an unmitigated one-way door is Important.
+        for name, text in REVIEWER_FILES.items():
+            text = re.sub(r"\s+", " ", text).replace("`", "")  # the role wraps lines and backticks names
+            for item in ("**Door:** one-way|two-way (<how to undo>) · **Blast radius:**", "risk_recovery",
+                         "auto_revert", "manual_fix", "backup_restore", "unrecoverable", "one-way door",
+                         "Important finding", "REVIEW.md still wins where it says more", "LAB-1616"):
+                self.assertIn(item, text, f"{name} lacks {item!r}")
+
     def test_only_skip_is_same_head_and_description(self):
         self.assertIn("pr-description-sha256", REVIEWER_ROUTINE)
         self.assertNotIn("no review by `michaelheaton-pr-reviewer[bot]` exists at its current head", REVIEWER_ROUTINE)

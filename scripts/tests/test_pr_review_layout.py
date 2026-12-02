@@ -44,8 +44,8 @@ EXAMPLE = fenced("markdown")
 
 class MachineBlock(unittest.TestCase):
     def test_block_parses_with_the_expected_keys(self):
-        for key in ("version", "required_headings", "layout", "findings_table_header", "rows", "verdict_regex",
-                    "verdicts"):
+        for key in ("version", "required_headings", "layout", "findings_table_header", "rows", "door_regex", "doors",
+                    "verdict_regex", "verdicts"):
             self.assertIn(key, SPEC)
 
     def test_every_prose_prefix_is_in_the_block_and_back(self):
@@ -82,6 +82,39 @@ class MachineBlock(unittest.TestCase):
         self.assertEqual(set(SPEC["verdicts"].values()), {"APPROVE", "REQUEST_CHANGES"})
         self.assertEqual({r["allows"] for r in SPEC["rows"]}, set(SPEC["verdicts"]))
         self.assertFalse(pattern.search("Verdict: ready for Michael"))
+
+
+class DoorLine(unittest.TestCase):
+    # LAB-1616: the Door / Blast radius line under the TL;DR, mapped to Iris risk_recovery.
+    def test_door_follows_tldr_in_the_layout(self):
+        self.assertEqual(SPEC["layout"][:2], ["**TL;DR:**", "**Door:**"])
+        lines = [line for line in EXAMPLE.splitlines() if line.strip()]
+        self.assertTrue(lines[0].startswith("**TL;DR:**"))
+        self.assertRegex(lines[1], SPEC["door_regex"])
+
+    def test_door_regex(self):
+        pattern = re.compile(SPEC["door_regex"], re.M)
+        self.assertEqual(pattern.findall("**Door:** one-way (restore from backup) · **Blast radius:** data"),
+                         ["one-way"])
+        self.assertEqual(pattern.findall("**Door:** two-way (revert the PR) · **Blast radius:** docs"), ["two-way"])
+        for bad in ("**Door:** maybe (x) · **Blast radius:** docs", "**Door:** two-way · **Blast radius:** docs",
+                    "**Door:** two-way (x) · **Blast radius:** two words"):
+            self.assertFalse(pattern.search(bad), bad)
+
+    def test_doors_map_every_risk_recovery_value_once(self):
+        values = [v for door in SPEC["doors"].values() for v in door]
+        self.assertEqual(sorted(values), ["auto_revert", "backup_restore", "manual_fix", "unrecoverable"])
+        prose = section("Door and blast radius")
+        for door, recoveries in SPEC["doors"].items():
+            row = next(line for line in prose.splitlines() if line.startswith(f"| {door} |"))
+            for value in recoveries:
+                self.assertIn(f"`{value}`", row)
+
+    def test_unmitigated_one_way_door_is_important(self):
+        prose = section("Door and blast radius")
+        self.assertIn("A one-way door with no rollback step or approval note", prose)
+        self.assertIn("`🔴 Important` finding", prose)
+        self.assertIn("`REVIEW.md` still wins where it says more", prose)
 
 
 class ExampleBody(unittest.TestCase):

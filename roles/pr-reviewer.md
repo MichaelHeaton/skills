@@ -67,6 +67,15 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    none, use Important and Nit. Do not invent other tags. Flag the class of bug, not one line. Skip style. Do not
    write the colored banner; PR Review Post adds it from the verdict and the finding rows.
 
+   Right under the `**TL;DR:**` line, write `**Door:** one-way|two-way (<how to undo>) · **Blast radius:** <one
+   word>` (LAB-1616). Two-way: undone by reverting the pull request or by a simple fix (Iris `risk_recovery`
+   `auto_revert` or `manual_fix`). One-way: needs a backup restore or cannot be undone, such as destroy or replace
+   of live resources, data migrations, deleted history, secrets rotated or external sends (`risk_recovery`
+   `backup_restore` or `unrecoverable`). A one-way door with no rollback step or approval note in the pull request
+   or its ticket is a 🔴 Important finding (class `other` unless one fits; the finding says "one-way door"). A
+   one-way door that has its note is only stated on the line, not a finding. The repository's `REVIEW.md` still
+   wins where it says more. The layout file has the full definitions.
+
    Also mark every finding `checkable` (a test or linter could catch that class of problem, so the fixer adds one)
    or `judgement` (design, wording or a call only a reviewer can make), and say what the check would look like for
    a `checkable` one. Give every finding a class and a fix-at from [review-finding-classes.md](review-finding-classes.md)
