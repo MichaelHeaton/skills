@@ -23,6 +23,8 @@ Important · 🟡 2 Nit"), and adds the footer and the description hash. The rev
 ```markdown
 **TL;DR:** <one or two plain sentences: what the PR does and what, if anything, must change>
 
+**Door:** two-way (revert the PR) · **Blast radius:** <word>
+
 ### Findings
 | | Finding | Where |
 |---|---|---|
@@ -51,6 +53,9 @@ Verdict: ready to merge
 ```
 
 - `**TL;DR:**` is the first line.
+- `**Door:**` comes right under it, after one blank line so it renders as its own line:
+  `**Door:** one-way|two-way (<how to undo>) · **Blast radius:** <one word>`. See
+  [Door and blast radius](#door-and-blast-radius) (LAB-1616).
 - `### Findings` is a table `| | Finding | Where |`. Each row starts with a severity row prefix (below) and gives
   `path:line`. With no findings, the table has no rows, or the section says `None`.
 - `### Checks`: one bullet per check, including the mergeability line (what GitHub says about conflicts and required
@@ -61,6 +66,26 @@ Verdict: ready to merge
 - Checks, Ticket and Details are bullet lists, one item per line, never one long paragraph.
 - PR Review Post refuses a body that has some but not all of the `**TL;DR:**` line, `### Findings` and `### Checks`,
   and a body with no verdict line or more than one.
+
+## Door and blast radius
+
+Every review says how reversible the change is, on the `**Door:**` line under the TL;DR (LAB-1616). The two kinds map
+to Iris `risk_recovery`:
+
+| Door | Means | Iris `risk_recovery` |
+|---|---|---|
+| two-way | Undone by reverting the PR, or by a simple fix. | `auto_revert`, `manual_fix` |
+| one-way | Needs a backup restore, or cannot be undone: destroy or replace of live resources, data migrations, deleted history, secrets rotated, external sends. | `backup_restore`, `unrecoverable` |
+
+- In the brackets, say how to undo it: `revert the PR`, `fix forward`, `restore from <backup>`, `cannot be undone`.
+- **Blast radius** is one word for what breaks if it goes wrong, for example `none`, `docs`, `agents`, `ci`, `repo`,
+  `service`, `cluster`, `network`, `data`.
+- A one-way door with no rollback step or approval note in the PR or its ticket is a `🔴 Important` finding: class
+  `other` unless one fits, and the finding says "one-way door". A one-way door that has its note is only stated on the
+  line, not a finding.
+- A repository's `REVIEW.md` still wins where it says more (homelab-infra: destructive UniFi or Portainer changes
+  without an approval note).
+- PR Review Post does not check this line; showing the door in the banner is a separate homelab-infra ticket.
 
 ## Severity rows
 
@@ -96,9 +121,9 @@ differ.
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "required_headings": ["**TL;DR:**", "### Findings", "### Checks"],
-  "layout": ["**TL;DR:**", "### Findings", "### Checks", "### Ticket", "<details><summary>Details</summary>", "</details>", "Verdict:"],
+  "layout": ["**TL;DR:**", "**Door:**", "### Findings", "### Checks", "### Ticket", "<details><summary>Details</summary>", "</details>", "Verdict:"],
   "findings_table_header": "| | Finding | Where |",
   "rows": [
     {"prefix": "🔴 Important", "severity": "Important", "counted": true, "allows": "changes needed", "regex": "^\\|\\s*🔴\\s*Important\\s*\\|"},
@@ -107,6 +132,8 @@ differ.
     {"prefix": "⚪ Pre-existing", "severity": "Pre-existing", "counted": true, "allows": "changes needed", "regex": "^\\|\\s*⚪\\s*Pre-existing\\s*\\|"},
     {"prefix": "✅ Fixed", "severity": "Fixed", "counted": false, "allows": "ready to merge", "regex": "^\\|\\s*✅\\s*Fixed\\s*\\|"}
   ],
+  "door_regex": "^\\*\\*Door:\\*\\* (one-way|two-way) \\(.+\\) · \\*\\*Blast radius:\\*\\* \\S+$",
+  "doors": {"two-way": ["auto_revert", "manual_fix"], "one-way": ["backup_restore", "unrecoverable"]},
   "verdict_regex": "^Verdict: (ready to merge|changes needed)$",
   "verdicts": {"ready to merge": "APPROVE", "changes needed": "REQUEST_CHANGES"}
 }
