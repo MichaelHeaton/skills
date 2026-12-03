@@ -21,6 +21,13 @@ Behavior that can be completely predicted from the input: the same input always 
 - Scope note: a check is deterministic when a script, test or hook gives the same pass or fail on every run. Only a deterministic check is a rule; rules live in hooks, tests and CI, not in a skill's text.
 - Related, not the same: [non-deterministic](#non-deterministic)
 
+### Domain
+
+A high-level business area that groups the systems sharing its terminology, purpose and documentation.
+- Source: Backstage System Model (Spotify), "Domain"
+- Scope note: a business area, such as home automation or the Nexus platform. Each [system](#system) belongs to one domain. A domain is a label for grouping and ownership, not something that runs.
+- Related, not the same: [system](#system) (what a domain holds), [product](#product), bounded context (domain-driven design), DNS domain name
+
 ### Environment
 
 A subset of the IT infrastructure that is used for a particular purpose, for example a live environment or a test environment.
@@ -116,6 +123,14 @@ The repo in an organization that manages that organization's infrastructure plat
 - Scope note: one per organization. The organization that owns the repo says whose platform it is, so the name never says "homelab". It covers cloud accounts, the SaaS services the organization uses, the GitHub organization and its pipelines.
 - Related, not the same: [platform](#platform), [infrastructure as code](#infrastructure-as-code-iac)
 
+### Product
+
+An artifact that is produced, is quantifiable, and can be either an end item in itself or a component item.
+- Source: ISO/IEC/IEEE 24765, Systems and software engineering — Vocabulary
+- Scope note: one [service](#service) or [application](#application) listed in the service catalog, with an owner. Each product belongs to a [system](#system), and each system to a [domain](#domain).
+- Also known as: component (Backstage)
+- Related, not the same: [service](#service), [application](#application), [system](#system), [feature](#feature)
+
 ### Runbook
 
 A predetermined set of procedures to achieve a specific outcome.
@@ -159,6 +174,13 @@ A collection of resources that you can manage as a single unit.
 - Source: AWS CloudFormation User Guide
 - Scope note: one deployable unit, created, updated and deleted together. In infrastructure: a CloudFormation stack, or one Terraform or OpenTofu root (`terraform/<stack>/`). In containers: a Docker Compose stack (Portainer, Swarm), or a set of Kubernetes manifests deployed together (a Helm release or an Argo CD Application).
 - Related, not the same: [technology stack](#technology-stack), [service](#service) (a stack can run several), [platform](#platform), [infrastructure as code](#infrastructure-as-code-iac)
+
+### System
+
+A collection of resources and components that work together, exposing or consuming one or more APIs.
+- Source: Backstage System Model (Spotify), "System"
+- Scope note: a set of catalog products that work together (see [product](#product)). Whether two systems are independent, and so can be changed in parallel, is worked out from the dependency links between their products, never kept as a hand-made list.
+- Related, not the same: [domain](#domain) (holds systems), [product](#product), [platform](#platform), [stack](#stack) (a deployable unit), operating system
 
 ### Technology stack
 
