@@ -83,6 +83,12 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    both in the finding (for example `[missing-test / coder-hook]`). The Details open with a count line: put the
    count of each class and fix-at next to the checkable and judgement count on the count line. Do step 7 before you
    send the review, so each finding that has a prevention ticket ends with `prevent: <REF>` in its row.
+
+   Name every finding's Source (LAB-1619), in its row's Source column and on its line comment, in one of the three
+   forms the layout file defines: `<file>: <rule>` (a rule in `REVIEW.md`, `AGENTS.md` or another documented rule
+   file), `ticket: criterion <n>`, or `judgement`. A finding that cites a rule quotes the rule or names it as the file
+   does (its heading or number); do not paraphrase it. The Source and the mark agree: Source `judgement` if and only if
+   the finding is marked `judgement`; a `checkable` finding cites a rule or a criterion.
    - `Verdict: ready to merge` only if the layout file allows it: no open findings at all (Nits included), every
      required check passes, GitHub says it can merge, and every criterion is met or split off.
    - Otherwise `Verdict: changes needed`. On a pull request by the coding agents App this starts the coder (at most 3
