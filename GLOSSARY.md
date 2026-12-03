@@ -6,6 +6,13 @@ This is the master glossary. Other repos may hold the subset of terms they use.
 
 ## Terms
 
+### Agent
+
+A system that perceives its environment and acts on it, with some autonomy, to reach goals set for it.
+- Source: Russell and Norvig, Artificial Intelligence: A Modern Approach ("agent")
+- Scope note: an AI or automated identity that does work, such as a coding agent or a scheduled job with its own account. Every account is either a human or an agent, never both. Access comes from the same groups and policies as a human's, never from being an agent.
+- Related, not the same: [human](#human), [principal](#principal) (either one), monitoring or CI agent (a program that collects data or runs jobs, with no identity of its own)
+
 ### Application
 
 Software designed to help users perform particular tasks or handle particular types of problems, as distinct from software that controls the computer itself.
@@ -48,6 +55,13 @@ A single entry point in front of a set of services that receives each request, c
 - Source: NIST SP 800-204, Security Strategies for Microservices-based Application Systems ("API gateway")
 - Scope note: two kinds in this work. An API gateway, for applications calling services. An agent gateway, for agents calling tools over [MCP](#model-context-protocol-mcp); the software it runs is agentgateway. Either way, the gateway checks access against [NIAM](#niam) and holds no data of its own.
 - Related, not the same: [service](#service), [MCP](#model-context-protocol-mcp), [NIAM](#niam), load balancer (routes traffic but doesn't check who is asking)
+
+### Human
+
+A living person.
+- Source: common usage (no industry standard)
+- Scope note: a person with an account, as opposed to an [agent](#agent). No person is a special type: access comes only from groups, policies and permission levels, not from age or family role. Work only a person can do, such as a merge or an approval, is a human's.
+- Related, not the same: [agent](#agent), [principal](#principal) (either one)
 
 ### Identity and access management (IAM)
 
@@ -122,6 +136,13 @@ The repo in an organization that manages that organization's infrastructure plat
 - Source: own naming convention (no industry standard)
 - Scope note: one per organization. The organization that owns the repo says whose platform it is, so the name never says "homelab". It covers cloud accounts, the SaaS services the organization uses, the GitHub organization and its pipelines.
 - Related, not the same: [platform](#platform), [infrastructure as code](#infrastructure-as-code-iac)
+
+### Principal
+
+A human user or workload that can make a request for an action or operation on a resource.
+- Source: AWS Identity and Access Management User Guide
+- Scope note: either a [human](#human) or an [agent](#agent); every account is exactly one of the two. Used in APIs and access policies wherever a rule or query applies to both alike, such as asking what a principal can work on next. Checked by [NIAM](#niam).
+- Related, not the same: [human](#human), [agent](#agent), [IAM](#identity-and-access-management-iam), role (what a principal holds, not who it is)
 
 ### Product
 
