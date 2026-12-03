@@ -6,6 +6,13 @@ This is the master glossary. Other repos may hold the subset of terms they use.
 
 ## Terms
 
+### Agent
+
+Anything that can be viewed as perceiving its environment through sensors and acting upon that environment through actuators.
+- Source: Russell and Norvig, Artificial Intelligence: A Modern Approach ("agent")
+- Scope note: an AI or automated identity that does work, such as a coding agent or a scheduled job with its own account. Like a [human](#human), it is one kind of [principal](#principal). Access comes from the same groups and policies as a human's, never from being an agent.
+- Related, not the same: [human](#human), [principal](#principal) (either one), monitoring or CI agent (a program that collects data or runs jobs, with no identity of its own)
+
 ### Application
 
 Software designed to help users perform particular tasks or handle particular types of problems, as distinct from software that controls the computer itself.
@@ -20,6 +27,13 @@ Behavior that can be completely predicted from the input: the same input always 
 - Source: NIST Dictionary of Algorithms and Data Structures ("deterministic algorithm")
 - Scope note: a check is deterministic when a script, test or hook gives the same pass or fail on every run. Only a deterministic check is a rule; rules live in hooks, tests and CI, not in a skill's text.
 - Related, not the same: [non-deterministic](#non-deterministic)
+
+### Domain
+
+A high-level business area that groups the systems sharing its terminology, purpose and documentation.
+- Source: Backstage System Model (Spotify), "Domain"
+- Scope note: a business area, such as home automation or the Nexus platform. Each [system](#system) belongs to one domain. A domain is a label for grouping and ownership, not something that runs.
+- Related, not the same: [system](#system) (what a domain holds), [product](#product), bounded context (domain-driven design), DNS domain name
 
 ### Environment
 
@@ -41,6 +55,13 @@ A single entry point in front of a set of services that receives each request, c
 - Source: NIST SP 800-204, Security Strategies for Microservices-based Application Systems ("API gateway")
 - Scope note: two kinds in this work. An API gateway, for applications calling services. An agent gateway, for agents calling tools over [MCP](#model-context-protocol-mcp); the software it runs is agentgateway. Either way, the gateway checks access against [NIAM](#niam) and holds no data of its own.
 - Related, not the same: [service](#service), [MCP](#model-context-protocol-mcp), [NIAM](#niam), load balancer (routes traffic but doesn't check who is asking)
+
+### Human
+
+A living person.
+- Source: common usage (no industry standard)
+- Scope note: a person with an account, as opposed to an [agent](#agent). No person is a special type: access comes only from groups, policies and permission levels, not from age or family role. Work only a person can do, such as a merge or an approval, is a human's.
+- Related, not the same: [agent](#agent), [principal](#principal) (either one)
 
 ### Identity and access management (IAM)
 
@@ -116,6 +137,21 @@ The repo in an organization that manages that organization's infrastructure plat
 - Scope note: one per organization. The organization that owns the repo says whose platform it is, so the name never says "homelab". It covers cloud accounts, the SaaS services the organization uses, the GitHub organization and its pipelines.
 - Related, not the same: [platform](#platform), [infrastructure as code](#infrastructure-as-code-iac)
 
+### Principal
+
+A human user or workload that can make a request for an action or operation on a resource.
+- Source: AWS Identity and Access Management User Guide
+- Scope note: either a [human](#human) or an [agent](#agent); every account is exactly one of the two. Used in APIs and access policies wherever a rule or query applies to both alike, such as asking what a principal can work on next. Checked by [NIAM](#niam).
+- Related, not the same: [human](#human), [agent](#agent), [IAM](#identity-and-access-management-iam), role (what a principal holds, not who it is)
+
+### Product
+
+An artifact that is produced, is quantifiable, and can be either an end item in itself or a component item.
+- Source: ISO/IEC/IEEE 24765, Systems and software engineering — Vocabulary
+- Scope note: one [service](#service) or [application](#application) listed in the service catalog, with an owner. Each product belongs to a [system](#system), and each system to a [domain](#domain).
+- Also known as: component (Backstage)
+- Related, not the same: [service](#service), [application](#application), [system](#system), [feature](#feature)
+
 ### Runbook
 
 A predetermined set of procedures to achieve a specific outcome.
@@ -159,6 +195,13 @@ A collection of resources that you can manage as a single unit.
 - Source: AWS CloudFormation User Guide
 - Scope note: one deployable unit, created, updated and deleted together. In infrastructure: a CloudFormation stack, or one Terraform or OpenTofu root (`terraform/<stack>/`). In containers: a Docker Compose stack (Portainer, Swarm), or a set of Kubernetes manifests deployed together (a Helm release or an Argo CD Application).
 - Related, not the same: [technology stack](#technology-stack), [service](#service) (a stack can run several), [platform](#platform), [infrastructure as code](#infrastructure-as-code-iac)
+
+### System
+
+A collection of resources and components that work together, exposing or consuming one or more APIs.
+- Source: Backstage System Model (Spotify), "System"
+- Scope note: a set of catalog products that work together (see [product](#product)). Whether two systems are independent, and so can be changed in parallel, is worked out from the dependency links between their products, never kept as a hand-made list.
+- Related, not the same: [domain](#domain) (holds systems), [product](#product), [platform](#platform), [stack](#stack) (a deployable unit), operating system
 
 ### Technology stack
 
