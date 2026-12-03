@@ -66,8 +66,9 @@ in full. Then:
    the job labels such a pull request `tier-3`, which keeps it out of auto-merge where the owner's merge is the
    rule, and the description says it changes workflow files. The job still refuses a new executable file, a mode
    change and deleting an executable file; a content-only edit to an existing executable file is allowed
-   (LAB-1372). If the work needs one of those refused changes, attach the patch to the ticket and set a person
-   wait naming exactly what the owner must push. The job opens the pull request and requests the owner's review.
+   (LAB-1372). If the work needs one of those refused changes, that push is a Hand step ticket (see Hand steps)
+   with the patch attached and the exact push in its runbook. The job opens the pull request and requests the
+   owner's review.
    To fix review findings on a pull request the owner opened (not only the App's), dispatch with `target_branch`
    set to that pull request's head branch: the job adds one Verified commit by the App to it and leaves the title
    and body alone. It refuses a pull request opened by anyone else (LAB-1658).
@@ -77,11 +78,38 @@ in full. Then:
    a time, and check again; send a follow-up patch only after the previous run succeeded (LAB-1365).
 8. Write one comment on the ticket: the pull request link, the commands you ran and their output, each criterion
    with met or not met and the evidence, the line `self-review: <N> findings fixed before push` (0 when it found
-   none), and anything you could not do. Tick only the criteria you proved.
-9. If the ticket needs a decision or a step only a person can take, set a wait of kind `person` with the exact ask
-   (rule 9), end the lease (see Stops) and stop. Do not guess.
+   none), a link to each Hand step ticket you created (never the steps themselves), and anything you could not do.
+   Tick only the criteria you proved.
+9. A step only a person can take is a Hand step ticket (see Hand steps), created when you know it, with no wait on
+   this ticket. If the ticket needs a decision, set a wait of kind `person` with the exact ask (rule 9),
+   end the lease (see Stops) and stop. Do not guess.
 10. Log effort, call `end_lease` so the ticket is free for the next run, and stop. You do not move the ticket to a
     later status; propose "PR open" in the comment only.
+
+## Hand steps
+
+LAB-1441 (the owner's rule): a step only a person can do never goes in the pull request as a checklist and never sits
+as a person wait on the parent. When the work leaves one (seeding a secret, pushing a change Agent Author PR refuses,
+a UI click, an apply or org apply, a Quartermaster grant that isn't code, a deploy step the pipeline doesn't do),
+create one ticket per step at the moment it is known, and give it the runbook for that step:
+
+- **Fields:** same space and product as the parent, type `task`.
+  - Title: `Hand step: <what> for <REF>`, where `<REF>` is the parent.
+  - Owner and assignee: Michael.
+  - Priority: `urgent` once the parent's pull request is merged (the feature is shipped and this is the last mile),
+    `high` before that. The PR watcher raises it at merge (LAB-2057); until then, Michael raises it.
+  - The same labels as the parent.
+  - `origin` is the parent, and a `blocks` link to the parent.
+- **Description:** the full ask in the format of rules 9 and 10: the workflow or runbook, the repository, a direct
+  link, every input with its value, whether it pauses for approval, what the result should show, how to tell it
+  worked, and what to do if it differs; each command in its own fenced block; a stop at every check, and before any
+  delete. Attach what the step needs (a patch the job refused, a config file) to the Hand step ticket.
+- **Links, not steps:** the pull request description and the parent ticket's comment link each Hand step ticket and
+  never carry the steps themselves.
+- **No Hand step ticket for** merging the pull request (the pull request is that ask) or anything an agent can
+  dispatch.
+- **Waits:** the `blocks` link replaces a person wait on the parent for a hand step. A person wait stays only for a
+  decision. A run that leaves only Hand step tickets ends its lease `finished`.
 
 ## Comments
 
@@ -92,14 +120,15 @@ log) stays allowed, in Mountain.
 ## Access
 
 The group `agent-coder` is expected to allow: read the space the ticket is in, take a lease on that ticket and move
-it to in progress, end that lease, comment on that ticket, create backlog tickets in the same project, set a wait on
-a person, and dispatch the Agent Author PR job in patch mode (no branch push). It
-must not allow: merge, deploy, tag, delete a branch, push to the default branch, edit criteria, or read the skills
-repository with a credential that can write to it.
+it to in progress, end that lease, comment on that ticket, create backlog tickets in the same project (Hand step
+tickets included), link tickets, set a wait on a person, and dispatch the Agent Author PR job in patch mode (no branch
+push). It must not allow: merge, deploy, tag, delete a branch, push to the default branch, edit criteria, or read the
+skills repository with a credential that can write to it.
 
 ## Stops
 
-Stops after the pull request and the ticket comment, on a wait for a person, on the kill switch, outside scope, or
+Stops after the pull request and the ticket comment (any Hand step ticket is created and linked before it), on a
+wait for a person's decision, on the kill switch, outside scope, or
 when `claim_lease` is refused. Every stop after the lease was taken, including the waits in steps 7 and 9, ends it
 with `end_lease` and then leaves one comment saying which stop happened and what the next step is. A refused
 `claim_lease` writes nothing to Iris.
