@@ -97,7 +97,7 @@ create one ticket per step at the moment it is known, and give it the runbook fo
   - Title: `Hand step: <what> for <REF>`, where `<REF>` is the parent.
   - Owner and assignee: Michael.
   - Priority: `urgent` once the parent's pull request is merged (the feature is shipped and this is the last mile),
-    `high` before that. Whoever sees the merge first raises it.
+    `high` before that. The PR watcher raises it at merge (LAB-2057); until then, Michael raises it.
   - The same labels as the parent.
   - `origin` is the parent, and a `blocks` link to the parent.
 - **Description:** the full ask in the format of rules 9 and 10: the workflow or runbook, the repository, a direct

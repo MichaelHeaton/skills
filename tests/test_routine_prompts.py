@@ -14,6 +14,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
+# LAB-1612: any form of "paste" (any case) is a paste instruction, except the secrecy rule that forbids pasting a key.
+PASTE_WORD = re.compile(r"(?i)\bpast(?:e|es|ed|ing)\b")
+ALLOWED_PASTE = re.compile(r"(?i)never print, paste or commit a key")
+
+
+def paste_instructions(text):
+    """Every paste word in text outside the allowed secrecy rule, as a list (empty means clean)."""
+    return PASTE_WORD.findall(ALLOWED_PASTE.sub("", text))
+
+
 def read(rel):
     return (ROOT / rel).read_text(encoding="utf-8")
 
@@ -146,6 +156,8 @@ class ChestertonsFence(unittest.TestCase):
 class RoutineSources(unittest.TestCase):
     def test_no_paste_hand_step(self):
         # Michael on LAB-1612: no hand patches to the live routines; they get the repo version by a deploy (own ticket).
+        # The guard is on paste instructions, in any case. "Hand step ticket" (LAB-1441) is a ticket type, not a paste
+        # instruction, so the routine may name it; the secrecy rule "never print, paste or commit a key" is allowed.
         sources = {
             "README": read("README.md"),
             "coder": read("profiles/routines/coder.md"),
@@ -155,10 +167,17 @@ class RoutineSources(unittest.TestCase):
         }
         for name, text in sources.items():
             with self.subTest(name):
-                self.assertNotIn("pastes", text)
-                self.assertNotIn("hand step", text)
+                self.assertEqual(paste_instructions(text), [])
                 if "bootstrap" not in name:
                     self.assertIn("deployed from", text)
+
+    def test_paste_guard_ignores_case_and_allows_hand_step_tickets(self):
+        # skills#68 review, Nit 2: the old guard checked only the lowercase "hand step" and "pastes".
+        self.assertNotEqual(paste_instructions("Paste this text into the routine."), [])
+        self.assertNotEqual(paste_instructions("Michael PASTES step 6 by hand."), [])
+        self.assertNotEqual(paste_instructions("Hand step: pasted into the task"), [])
+        self.assertEqual(paste_instructions("Create a Hand step ticket (LAB-1441) and link it."), [])
+        self.assertEqual(paste_instructions("Never print, paste or commit a key or token."), [])
 
     def test_role_files_are_not_called_the_routine_prompt(self):
         # LAB-1473 review: the routine holds only its bootstrap, so no header may call a role file the routine's prompt.
