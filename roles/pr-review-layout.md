@@ -5,10 +5,13 @@ of truth for the [pr-reviewer](pr-reviewer.md) role, the managed-agents reviewer
 (`profiles/managed-agents/agents/pr-reviewer.md`) and PR Review Post in homelab-infra (LAB-1617). Change the format
 here, never only in a deploy repo.
 
-**Status:** PR Review Post reading this file from a pinned commit of this repository is the target, not today. Until
-the homelab-infra follow-on to LAB-1617 lands, PR Review Post keeps its own copy of the format in
-`scripts/post_pr_review.py` and its banner counts only `🔴 Important` and `🟡 Nit`; the "Counted in the banner"
-column below is the target it moves to.
+**Status:** PR Review Post reads this file's [machine-readable block](#machine-readable) at the commit pinned by
+`reviewer.skills_sha` in homelab-infra's `gitops/platform/headless-runner/reviewer-runner.yaml`, not at `main`, and
+fails closed when it cannot (homelab-infra#3523, LAB-1618; see the
+[post-pr-review runbook](https://github.com/MichaelHeaton/homelab-infra/blob/main/docs/runbooks/post-pr-review.md#body-layout-lab-1411-lab-1618)).
+A change here reaches PR Review Post only when that pin moves. Changing the block's shape needs a `version` PR Review
+Post knows (`LAYOUT_VERSIONS` in its `scripts/post_pr_review.py`: 1 and 2 today) and a pin move in homelab-infra
+([headless-runner.md § Moving a pin](https://github.com/MichaelHeaton/homelab-infra/blob/main/docs/runbooks/headless-runner.md#switch-back-to-the-routine)).
 
 Severity **names** still come from each repository's `REVIEW.md` (homelab-infra: Important and Nit; iris: Important,
 Practice, Nit and Pre-existing; Important and Nit where a repository defines none). This file fixes only how each one
@@ -22,6 +25,8 @@ Important · 🟡 2 Nit"), and adds the footer and the description hash. The rev
 
 ```markdown
 **TL;DR:** <one or two plain sentences: what the PR does and what, if anything, must change>
+
+**Door:** two-way (revert the PR) · **Blast radius:** <word>
 
 ### Findings
 | | Finding | Where | Source |
@@ -51,6 +56,9 @@ Verdict: ready to merge
 ```
 
 - `**TL;DR:**` is the first line.
+- `**Door:**` comes right under it, after one blank line so it renders as its own line:
+  `**Door:** one-way|two-way (<how to undo>) · **Blast radius:** <one word>`. See
+  [Door and blast radius](#door-and-blast-radius) (LAB-1616).
 - `### Findings` is a table `| | Finding | Where | Source |`. Each row starts with a severity row prefix (below),
   gives `path:line` and names its Source (below). With no findings, the table has no rows, or the section says `None`.
 - `### Checks`: one bullet per check, including the mergeability line (what GitHub says about conflicts and required
@@ -73,8 +81,31 @@ The Source cell is exactly one of these forms, and the finding's line comment na
 - `judgement`: a call only a reviewer can make. This is the same as the reviewer's `judgement` mark, and the two
   agree: Source `judgement` if and only if the finding is marked `judgement`.
 
-A `✅ Fixed` row keeps the Source the finding had. PR Review Post checks only the required headings, the row prefixes
-and the verdict line, so the fourth column needs no change there.
+A `✅ Fixed` row keeps the Source the finding had. PR Review Post matches finding rows by their prefix only and does
+not read `findings_table_header` or `source_forms`, so the fourth column needs no change there and no new `version`.
+
+## Door and blast radius
+
+Every review says how reversible the change is, on the `**Door:**` line under the TL;DR (LAB-1616). The two kinds map
+to Iris `risk_recovery`:
+
+| Door | Means | Iris `risk_recovery` |
+|---|---|---|
+| two-way | Undone by reverting the PR, or by a simple fix. | `auto_revert`, `manual_fix` |
+| one-way | Needs a backup restore, or cannot be undone: destroy or replace of live resources, data migrations, deleted history, secrets rotated, external sends. | `backup_restore`, `unrecoverable` |
+
+- In the brackets, say how to undo it: `revert the PR`, `fix forward`, `restore from <backup>`, `cannot be undone`.
+- **Blast radius** is one word for what breaks if it goes wrong, for example `none`, `docs`, `agents`, `ci`, `repo`,
+  `service`, `cluster`, `network`, `data`.
+- A one-way door with no rollback step or approval note in the PR or its ticket is a `🔴 Important` finding: class
+  `other` unless one fits, and the finding says "one-way door". A one-way door that has its note is only stated on the
+  line, not a finding.
+- A repository's `REVIEW.md` still wins where it says more (homelab-infra: destructive UniFi or Portainer changes
+  without an approval note).
+- PR Review Post reads this line with `door_regex` from the [machine-readable block](#machine-readable): when the
+  body's Door line says `one-way`, both banner alerts end with "🚪 One-way door" (homelab-infra#3523, LAB-1618). It
+  does so only once the `reviewer.skills_sha` pin is at or after skills#64 (LAB-1616), the change that added this line;
+  an older pin shows no door.
 
 ## Severity rows
 
@@ -110,9 +141,9 @@ differ.
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "required_headings": ["**TL;DR:**", "### Findings", "### Checks"],
-  "layout": ["**TL;DR:**", "### Findings", "### Checks", "### Ticket", "<details><summary>Details</summary>", "</details>", "Verdict:"],
+  "layout": ["**TL;DR:**", "**Door:**", "### Findings", "### Checks", "### Ticket", "<details><summary>Details</summary>", "</details>", "Verdict:"],
   "findings_table_header": "| | Finding | Where | Source |",
   "source_forms": ["<file>: <rule>", "ticket: criterion <n>", "judgement"],
   "rows": [
@@ -122,6 +153,8 @@ differ.
     {"prefix": "⚪ Pre-existing", "severity": "Pre-existing", "counted": true, "allows": "changes needed", "regex": "^\\|\\s*⚪\\s*Pre-existing\\s*\\|"},
     {"prefix": "✅ Fixed", "severity": "Fixed", "counted": false, "allows": "ready to merge", "regex": "^\\|\\s*✅\\s*Fixed\\s*\\|"}
   ],
+  "door_regex": "^\\*\\*Door:\\*\\* (one-way|two-way) \\(.+\\) · \\*\\*Blast radius:\\*\\* \\S+$",
+  "doors": {"two-way": ["auto_revert", "manual_fix"], "one-way": ["backup_restore", "unrecoverable"]},
   "verdict_regex": "^Verdict: (ready to merge|changes needed)$",
   "verdicts": {"ready to merge": "APPROVE", "changes needed": "REQUEST_CHANGES"}
 }
