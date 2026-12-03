@@ -94,8 +94,10 @@ Decided by Michael (22 Nov 2026, 7:55 AM Mountain): agents take notes on the tic
 3. **Death.** If the session dies, hangs or runs out of budget, the lease is not extended, expires by itself, and after the cooldown
    the ticket is back in the queue (NEXUS-1388 already does this; the `expired` count is the retry counter). The next agent reads the
    notes and carries on instead of starting over. A ticket that expires twice gets a person wait from the dispatcher (on its next sweep) instead of a third try.
-4. **End.** The agent ends the lease with `finished` (output ready), `released` (needs a person: it sets an exact wait first) or
-   `cancelled`.
+4. **End.** The agent ends the lease with `finished` (output ready), `released` (needs a person's decision: it sets an exact wait
+   first) or `cancelled`. A step only a person can do (a secret, an apply, a UI click, a push the job refuses) is not a wait: the
+   agent files it as its own Hand step ticket for Michael, with the runbook, `origin` the parent and a `blocks` link to it, and the
+   pull request and the parent's comment only link it (LAB-1441; the fields are in roles/coder.md, Hand steps).
 
 This needs each role to have its own Iris agent identity, scoped to read, comment, lease and the status moves its role makes (NEXUS-1022;
 LAB-996 is closed, so Iris accepts agent tokens; NEXUS-1388 QA is the first end-to-end proof). The credential sits in the Managed Agents
