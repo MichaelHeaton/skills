@@ -2,7 +2,12 @@
 
 Each test names the stale or missing text it guards against; all fail on the files as they were before LAB-1612.
 """
+import base64
+import gzip
+import os
 import re
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -334,8 +339,8 @@ class MergeMain(unittest.TestCase):
 
     def test_both_cases(self):
         self.assertIn("send no patch", CODER_ROUTINE)
-        self.assertIn("comm -12", CODER_ROUTINE)
-        self.assertIn("git diff --full-index $HEAD_SHA HEAD -- $BOTH", CODER_ROUTINE)
+        self.assertIn("comm -z -12", CODER_ROUTINE)
+        self.assertIn('git diff --full-index "$HEAD_SHA" HEAD -- "${BOTH[@]}"', CODER_ROUTINE)
         self.assertIn("never send main's files in a normal patch", CODER_ROUTINE)
 
     def test_merge_comes_before_the_review_fixes(self):
@@ -346,6 +351,63 @@ class MergeMain(unittest.TestCase):
     def test_no_silent_end(self):
         self.assertIn("Never end a run silently", CODER_ROUTINE)
         self.assertIn("`coder: nothing to do on <repo>#<n>:", CODER_ROUTINE)
+
+
+class ConflictPatchRecipe(unittest.TestCase):
+    """skills#67 review: the conflicted-case recipe ran `git diff ... -- $BOTH` unquoted and unchecked, so an empty
+    list diffed every path (sending main's files) and a path with a space split. Runs the recipe from the prompt."""
+
+    RECIPE = re.search(r"`(HEAD_SHA=\$\(git rev-parse HEAD\^1\);.*?> patch\.b64)`", CODER_ROUTINE).group(1)
+    ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid", "GIT_CONFIG_GLOBAL": os.devnull}
+
+    def git(self, repo, *args, check=True):
+        return subprocess.run(["git", "-C", repo, *args], env=self.ENV, check=check, capture_output=True, text=True)
+
+    def write(self, repo, name, text):
+        Path(repo, name).write_text(text, encoding="utf-8")
+
+    def merged_repo(self, repo, conflict):
+        self.git(repo, "init", "-q", "-b", "main")
+        self.write(repo, "a b.txt", "base\n")
+        self.write(repo, "other.txt", "base\n")
+        self.git(repo, "add", ".")
+        self.git(repo, "commit", "-qm", "base")
+        self.git(repo, "checkout", "-qb", "pr")
+        self.write(repo, "a b.txt" if conflict else "other.txt", "pr\n")
+        self.git(repo, "commit", "-qam", "pr")
+        self.git(repo, "checkout", "-q", "main")
+        self.write(repo, "a b.txt", "main\n")
+        self.write(repo, "main-only.txt", "main\n")
+        self.git(repo, "add", ".")
+        self.git(repo, "commit", "-qm", "main moved")
+        self.git(repo, "checkout", "-q", "pr")
+        self.git(repo, "merge", "-q", "main", check=False)
+        if conflict:
+            self.write(repo, "a b.txt", "main\npr\n")
+            self.git(repo, "add", "a b.txt")
+            self.git(repo, "commit", "-q", "--no-edit")
+
+    def run_recipe(self, repo):
+        return subprocess.run(["bash", "-c", self.RECIPE], cwd=repo, env=self.ENV, capture_output=True, text=True)
+
+    def test_sends_only_the_path_both_sides_changed(self):
+        with tempfile.TemporaryDirectory() as repo:
+            self.merged_repo(repo, conflict=True)
+            run = self.run_recipe(repo)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            patch = gzip.decompress(base64.b64decode(Path(repo, "patch.b64").read_text())).decode()
+            self.assertIn("a/a b.txt", patch)
+            self.assertNotIn("main-only.txt", patch)
+
+    def test_stops_when_no_path_was_changed_on_both_sides(self):
+        with tempfile.TemporaryDirectory() as repo:
+            self.merged_repo(repo, conflict=False)
+            run = self.run_recipe(repo)
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn("no path changed on both sides", run.stderr)
+            self.assertFalse(Path(repo, "patch.b64").exists())
+        self.assertIn("If it prints `no path changed on both sides`", CODER_ROUTINE)
 
 
 if __name__ == "__main__":
