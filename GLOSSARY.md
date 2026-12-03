@@ -8,9 +8,9 @@ This is the master glossary. Other repos may hold the subset of terms they use.
 
 ### Agent
 
-A system that perceives its environment and acts on it, with some autonomy, to reach goals set for it.
+Anything that can be viewed as perceiving its environment through sensors and acting upon that environment through actuators.
 - Source: Russell and Norvig, Artificial Intelligence: A Modern Approach ("agent")
-- Scope note: an AI or automated identity that does work, such as a coding agent or a scheduled job with its own account. Every account is either a human or an agent, never both. Access comes from the same groups and policies as a human's, never from being an agent.
+- Scope note: an AI or automated identity that does work, such as a coding agent or a scheduled job with its own account. Like a [human](#human), it is one kind of [principal](#principal). Access comes from the same groups and policies as a human's, never from being an agent.
 - Related, not the same: [human](#human), [principal](#principal) (either one), monitoring or CI agent (a program that collects data or runs jobs, with no identity of its own)
 
 ### Application
