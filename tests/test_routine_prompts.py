@@ -311,5 +311,42 @@ class SelfReview(unittest.TestCase):
                 self.assertIn("`self-review: <N> findings fixed before push`", text.replace("\n   ", " "))
 
 
+class MergeMain(unittest.TestCase):
+    """LAB-2045: a dirty or behind PR is brought up to date through Agent Author PR merge-main mode, and no run ends
+    silently. Every test fails on the prompt as it was, which knew only patch mode."""
+
+    def test_hard_rules_name_merge_main_mode(self):
+        rules = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("Hard rules:"))
+        self.assertIn("merge-main mode", rules)
+        self.assertIn("LAB-1711", rules)
+        self.assertNotIn("ref main, patch mode)", rules)
+
+    def test_pr_gate_lets_in_a_dirty_or_behind_pr(self):
+        step = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   - A pull request:"))
+        self.assertIn("`dirty` or `behind`", step)
+        self.assertIn("mergeable_state", step)
+
+    def test_exact_workflow_inputs(self):
+        # The inputs of agent-author-pr.yml on homelab-infra main (LAB-1711), quoted on LAB-2045.
+        for needed in ("-f target_branch=<head branch>", "-f merge_main=<head sha>", "-F patch=@patch.b64",
+                       "contents/.github/workflows/agent-author-pr.yml", "Merge main into an open PR"):
+            self.assertIn(needed, CODER_ROUTINE)
+
+    def test_both_cases(self):
+        self.assertIn("send no patch", CODER_ROUTINE)
+        self.assertIn("comm -12", CODER_ROUTINE)
+        self.assertIn("git diff --full-index $HEAD_SHA HEAD -- $BOTH", CODER_ROUTINE)
+        self.assertIn("never send main's files in a normal patch", CODER_ROUTINE)
+
+    def test_merge_comes_before_the_review_fixes(self):
+        merge = CODER_ROUTINE.index("-f merge_main=<head sha>")
+        self.assertLess(merge, CODER_ROUTINE.index("git diff --full-index <PR head sha> HEAD"))
+        self.assertLess(merge, CODER_ROUTINE.index("address every open finding"))
+
+    def test_no_silent_end(self):
+        self.assertIn("Never end a run silently", CODER_ROUTINE)
+        self.assertIn("`coder: nothing to do on <repo>#<n>:", CODER_ROUTINE)
+
+
 if __name__ == "__main__":
     unittest.main()
