@@ -139,10 +139,11 @@ class ReviewerPrompts(unittest.TestCase):
         for name, text in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
             self.assertIn("nexus-edge, my-workbench", text, f"{name} repo list lacks my-workbench")
         self.assertIn("agentic-workspace", REVIEWER_ROUTINE)  # kept while it is folded in
-        text = re.sub(r"\s+", " ", REVIEWER_ROUTINE).replace("`", "")
-        for item in ("scripts/lint.sh", "ci/woodpecker/pr/checks", "commits/<sha>/status", "signed",
-                     "my-workbench's AGENTS.md", "LAB-2064"):
-            self.assertIn(item, text, f"routine's my-workbench note lacks {item!r}")
+        for name, prompt in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
+            text = re.sub(r"\s+", " ", prompt).replace("`", "")
+            for item in ("scripts/lint.sh", "ci/woodpecker/pr/checks", "commits/<sha>/status", "signed",
+                         "commit.verification.verified", "my-workbench's AGENTS.md", "LAB-2064"):
+                self.assertIn(item, text, f"{name}'s my-workbench note lacks {item!r}")
         layout = re.sub(r"\s+", " ", read("roles/pr-review-layout.md")).replace("`", "")
         self.assertIn("ci/woodpecker/pr/checks", layout)
 
