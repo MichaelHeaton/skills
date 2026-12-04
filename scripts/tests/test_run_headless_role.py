@@ -265,7 +265,8 @@ class HeadlessWrapper(unittest.TestCase):
     # Criterion 2: reviewer scope for the reviewer role only; the DEMO/sandbox fence stays for the others.
     def test_reviewer_scope_covers_the_reviewer_repos(self):
         for name in ("homelab-infra", "iris", "nexus", "skills", "platform-bootstrap", "agent-terrarium",
-                     "nexus-sandbox", "agentic-workspace", "homelab-dispatch", "nexus-infra", "nexus-edge"):
+                     "nexus-sandbox", "agentic-workspace", "homelab-dispatch", "nexus-infra", "nexus-edge",
+                     "my-workbench"):
             with self.subTest(repo=name):
                 r = self.run_wrapper("--role", "pr-reviewer", "--repo", f"MichaelHeaton/{name}", "--pr", "7",
                                      "--tool-set", str(self.tool_set), "--dry-run")

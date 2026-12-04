@@ -58,7 +58,7 @@ ALLOWED_TICKET_PREFIX="DEMO-"
 ALLOWED_REPO="MichaelHeaton/nexus-sandbox"
 # Role pr-reviewer only (LAB-1632): the reviewer repos. The reviewer writes nothing but its PR Review Post dispatch.
 REVIEWER_ROLE="pr-reviewer"
-REVIEWER_REPOS=" MichaelHeaton/homelab-infra MichaelHeaton/iris MichaelHeaton/nexus MichaelHeaton/skills MichaelHeaton/platform-bootstrap MichaelHeaton/agent-terrarium MichaelHeaton/nexus-sandbox MichaelHeaton/agentic-workspace MichaelHeaton/homelab-dispatch MichaelHeaton/nexus-infra MichaelHeaton/nexus-edge "
+REVIEWER_REPOS=" MichaelHeaton/homelab-infra MichaelHeaton/iris MichaelHeaton/nexus MichaelHeaton/skills MichaelHeaton/platform-bootstrap MichaelHeaton/agent-terrarium MichaelHeaton/nexus-sandbox MichaelHeaton/agentic-workspace MichaelHeaton/homelab-dispatch MichaelHeaton/nexus-infra MichaelHeaton/nexus-edge MichaelHeaton/my-workbench "
 SKILLS_REPO="MichaelHeaton/skills"
 # The tools the API reviewer's prompt uses (its "Tools:" line in profiles/routines/pr-reviewer.md; a test keeps the
 # two equal). The tool set must allow each one, or the run stops before anything is read.
