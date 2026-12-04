@@ -62,7 +62,9 @@ Verdict: ready to merge
 - `### Findings` is a table `| | Finding | Where | Source |`. Each row starts with a severity row prefix (below),
   gives `path:line` and names its Source (below). With no findings, the table has no rows, or the section says `None`.
 - `### Checks`: one bullet per check, including the mergeability line (what GitHub says about conflicts and required
-  checks).
+  checks). A gate reported as a commit status rather than a check run gets its own bullet by its context name:
+  my-workbench's one gate is `scripts/lint.sh`, reported as `ci/woodpecker/pr/checks` (`- ✅ ci/woodpecker/pr/checks
+  (scripts/lint.sh)`), plus a bullet for its signed commits (LAB-2064).
 - `### Ticket`: one bullet per criterion.
 - `<details><summary>Details</summary>` ... `</details>`: the longer reasoning, one point per bullet.
 - Last, on its own line, exactly one of `Verdict: ready to merge` or `Verdict: changes needed`.

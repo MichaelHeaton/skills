@@ -134,6 +134,18 @@ class ReviewerPrompts(unittest.TestCase):
         for name, text in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
             self.assertIn("homelab-dispatch, nexus-infra, nexus-edge", text, f"{name} repo list lacks the nexus repos")
 
+    def test_my_workbench_is_reviewed_with_its_own_gate(self):
+        # LAB-2064: my-workbench PRs are reviewed; its one gate is a Woodpecker status, not a check run.
+        for name, text in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
+            self.assertIn("nexus-edge, my-workbench", text, f"{name} repo list lacks my-workbench")
+        self.assertIn("agentic-workspace", REVIEWER_ROUTINE)  # kept while it is folded in
+        text = re.sub(r"\s+", " ", REVIEWER_ROUTINE).replace("`", "")
+        for item in ("scripts/lint.sh", "ci/woodpecker/pr/checks", "commits/<sha>/status", "signed",
+                     "my-workbench's AGENTS.md", "LAB-2064"):
+            self.assertIn(item, text, f"routine's my-workbench note lacks {item!r}")
+        layout = re.sub(r"\s+", " ", read("roles/pr-review-layout.md")).replace("`", "")
+        self.assertIn("ci/woodpecker/pr/checks", layout)
+
     def test_coder_start_is_on_changes_needed(self):
         self.assertNotIn("after an Important finding", REVIEWER_ROUTINE)
 
