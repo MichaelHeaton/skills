@@ -1,0 +1,22 @@
+{
+  "cook_time_days": {
+    "patch": 2,
+    "minor": 7,
+    "major": 21
+  },
+  "risk_wait_multiplier": {
+    "low": 1.0,
+    "medium": 1.5,
+    "high": 2.0
+  },
+  "required_mitigations": {
+    "patch": [],
+    "minor": [],
+    "major": ["verified backup", "staged or canary rollout", "rollback plan"]
+  },
+  "risk_mitigations": {
+    "low": [],
+    "medium": ["verified backup"],
+    "high": ["verified backup", "rollback plan"]
+  }
+}
