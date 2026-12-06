@@ -152,10 +152,7 @@ class ReviewerPrompts(unittest.TestCase):
 
 
 class WoodpeckerStepLog(unittest.TestCase):
-    """LAB-1748: a failing Woodpecker check's log is read with woodpecker_step_log; GitHub Actions keeps --log-failed.
-
-    Fails on the files as they were, which named no way to read a Woodpecker log.
-    """
+    """A failing Woodpecker check's log is read with woodpecker_step_log; GitHub Actions keeps --log-failed."""
 
     @staticmethod
     def flat(text):
@@ -178,6 +175,7 @@ class WoodpeckerStepLog(unittest.TestCase):
             for item in ("woodpecker_step_log", "Homelab_daily", "woodpecker.specterrealm.com",
                          "the number at the end of the status link", "--log-failed", "log not read", "LAB-1748"):
                 self.assertIn(item, text, f"{name} lacks {item!r}")
+
 
 class ChestertonsFence(unittest.TestCase):
     def test_in_both_prompts_and_the_shared_rules(self):
