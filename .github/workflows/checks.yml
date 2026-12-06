@@ -3,8 +3,9 @@
 # One job, named `checks`, on every pull request to main with no path filter, so it always reports and can be a
 # required check. It runs what this repo already has and nothing new: the provenance lint, the Claude project
 # profile lint, and every unit test (tests/ and scripts/tests/). Standard library only, no install step.
-# Runs on the approved runner (see https://github.com/MichaelHeaton/skills/blob/main/GLOSSARY.md#approved-runner).
-# The current machine is runner-lxc-01-skills until retired (LAB-1800). Hosted Actions minutes ran out on 29 Nov 2026
+# It should run on the approved runner but has not moved yet; see the glossary:
+# https://github.com/MichaelHeaton/skills/blob/main/GLOSSARY.md#approved-runner. Until LAB-2232 moves it, it runs on
+# runner-lxc-01-skills, which serves only until retired (LAB-1800). Hosted Actions minutes ran out on 29 Nov 2026
 # (LAB-1668), so it does not go back to a GitHub-hosted runner. The runner's python3 is enough, since nothing is
 # installed. The required check name is `checks` (platform-bootstrap, LAB-1595).
 name: Checks
