@@ -21,6 +21,13 @@ Software designed to help users perform particular tasks or handle particular ty
 - Also known as: app
 - Related, not the same: [service](#service) (what an application runs as), [feature](#feature) (a job a person does inside it), [software](#software), Argo CD Application (a Kubernetes deploy unit; see [stack](#stack))
 
+### Approved runner
+
+The runner that CI jobs in a repo must run on, where a runner is the machine or service that executes the jobs of a CI workflow.
+- Source: GitHub Actions documentation ("runner"); "approved" is own usage (no industry standard)
+- Scope note: as of 6 Dec 2026. For every personal repo (on the MichaelHeaton GitHub account, Colony Protocol included), the approved runner is Woodpecker CI on the k3s cluster, and new or changed jobs go in the repo's `.woodpecker/` directory. The GitHub self-hosted runner (runner-lxc-01 and its sibling runners) is being retired: jobs already on it are temporary, no new job goes on it, and no new sibling runner is registered. A repo owned by a GitHub organization rather than the personal account uses GitHub-hosted runners, so that it is never linked to the homelab. Where a job can't run on Woodpecker yet (for example, one that needs GitHub OIDC), the file that defines the job names the ticket that moves it. Other docs, tests and workflows don't name a runner: they say "the approved runner (see the glossary)" and link to this entry at https://github.com/MichaelHeaton/skills/blob/main/GLOSSARY.md#approved-runner, so when the answer changes, only this entry changes.
+- Related, not the same: GitHub-hosted runner (a virtual machine GitHub runs a job on), self-hosted runner (a runner on a machine of our own, for any CI system), Woodpecker agent (the Woodpecker process that picks up and runs jobs)
+
 ### Cook time
 
 The time that must pass after a new release is published before an update to it is considered stable enough to apply.
