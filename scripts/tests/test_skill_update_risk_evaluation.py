@@ -66,6 +66,20 @@ class SkillFile(unittest.TestCase):
         # The waits live in config.json only; a number of days in the prose would drift from it.
         self.assertIsNone(re.search(r"\b\d+\s+days?\b", SKILL))
 
+    def test_skill_states_the_cook_time_rule_the_script_uses(self):
+        step = SKILL.split("\n5. ", 1)[1].split("\n6. ", 1)[0]
+        for text in ("cook_time_days[<bump class>]", "risk_wait_multiplier[<rating>]", "round up",
+                     "required_mitigations[<bump class>]", "risk_mitigations[<rating>]",
+                     "(<bump class> base <base> days, risk <rating> x<multiplier>, rounded up)"):
+            self.assertIn(text, step)
+        code, out, _ = run(["cook-time", "--current", "1.4.2", "--target", "1.5.0", "--risk", "medium"])
+        self.assertEqual(code, 0)
+        self.assertIn("cook time: 11 days (minor base 7 days, risk medium x1.5, rounded up)", out)
+
+    def test_skill_steps_need_no_shell(self):
+        steps = SKILL.split("## Steps", 1)[1].split("\n## ", 1)[0]
+        self.assertNotIn("update_eval.py", steps)
+
     def test_skill_is_read_only(self):
         self.assertIn("Never apply, download, stage or schedule the update", SKILL)
 
@@ -166,6 +180,20 @@ class Role(unittest.TestCase):
     def test_tool_list_is_read_and_ticket_comment_only(self):
         tools = frontmatter(ROLE)["tools"].strip("[]").split(", ")
         self.assertEqual(sorted(tools), ["ticket_comment", "ticket_read", "web_fetch"])
+
+    def test_role_prompt_needs_no_shell(self):
+        # The role has no shell, so its steps must not depend on running the skill's script.
+        prompt = ROLE.split("## Prompt", 1)[1].split("\n## ", 1)[0]
+        self.assertNotIn("update_eval.py", prompt)
+        self.assertNotIn("`check-comment`", prompt)
+        self.assertNotIn("`cook-time`", prompt)
+        self.assertIn("config.json", prompt)
+
+    def test_role_exempts_the_friction_ticket_rule(self):
+        prompt = ROLE.split("## Prompt", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("rule 11 (friction gets its own ticket) does not apply", prompt)
+        self.assertIn("under **Unknown**", prompt)
+        self.assertIn("no ticket creation", ROLE)
 
     def test_role_uses_the_skill_and_never_applies(self):
         self.assertIn("../skills/update-risk-evaluation/SKILL.md", ROLE)

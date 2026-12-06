@@ -30,7 +30,7 @@ Staleness flag: `OK` means nothing stale found by a text search for retired tool
 | `skills/setup-matt-pocock-skills` | One-time scaffold: Iris tracker docs, domain layout, AGENTS block. | 2026-11-26 | CHECK. Adapted for Iris + `docs/design/` — read `references/adaptation.md`. |
 | `skills/teach` | User-invoked multi-session teaching workspace (lessons, learning records, mission). | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
 | `skills/tdd` | Fixes a bug test-first: failing test, watch it fail, then fix. Only when asked or when the test path is cheap. | 2026-11-22 | OK. Imported from `cursor/plugins` at a pinned SHA (`provenance.yaml`, 2026-11-21); the Cursor origin is provenance, not a stale instruction. |
-| `skills/update-risk-evaluation` | Evaluates one pending update (current to target version): what changes, mitigations, risk rating with reasons and a cook time computed from `config.json`, posted as one ticket comment. | 2026-12-06 | OK. Native skill; `scripts/update_eval.py` computes the cook time and checks the comment's fields; tests in `scripts/tests/test_skill_update_risk_evaluation.py`. |
+| `skills/update-risk-evaluation` | Evaluates one pending update (current to target version): what changes, mitigations, risk rating with reasons and a cook time worked out from `config.json`, posted as one ticket comment. | 2026-12-06 | OK. Native skill; `scripts/update_eval.py` computes the same cook time and checks the comment's fields, for people and tests; tests in `scripts/tests/test_skill_update_risk_evaluation.py`. |
 | `skills/writing-for-agents` | Writing style for skills, AGENTS.md, and agent-facing docs. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
 
 Notes for the cleanup:

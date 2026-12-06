@@ -18,7 +18,7 @@
 
 ## Update risk evaluation
 
-[skills/update-risk-evaluation](skills/update-risk-evaluation/SKILL.md) evaluates one pending software update: what changes between the two versions, what to mitigate first, a risk rating with reasons and a recommended cook time, posted as one ticket comment. Cook times, risk multipliers and required mitigations are in its `config.json`; `scripts/update_eval.py` computes the cook time and checks the comment. The role [roles/update-evaluator.md](roles/update-evaluator.md) runs it read-only (web fetch, ticket read, ticket comment). Tests: `python3 -m unittest scripts.tests.test_skill_update_risk_evaluation`.
+[skills/update-risk-evaluation](skills/update-risk-evaluation/SKILL.md) evaluates one pending software update: what changes between the two versions, what to mitigate first, a risk rating with reasons and a recommended cook time, posted as one ticket comment. Cook times, risk multipliers and required mitigations are in its `config.json`; `scripts/update_eval.py` computes the same cook time and checks a comment's fields, for a person or a test. The role [roles/update-evaluator.md](roles/update-evaluator.md) runs the skill read-only (web fetch, ticket read, ticket comment, no shell): it works out the cook time from `config.json` by the rule in the skill's step 5, and puts friction under **Unknown** in its comment because it cannot create tickets. Tests: `python3 -m unittest scripts.tests.test_skill_update_risk_evaluation`.
 
 ## Headless runner wrapper
 

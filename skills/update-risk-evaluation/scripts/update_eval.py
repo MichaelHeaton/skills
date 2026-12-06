@@ -2,8 +2,9 @@
 """Exact parts of an update risk evaluation: the cook time and the comment check.
 
   update_eval.py cook-time --current 1.4.2 --target 1.5.0 --risk medium [--bump minor] [--config PATH]
-      Prints three lines for the evaluation comment: the bump class, the recommended cook time and the
-      mitigations the config requires. All numbers come from the config (default: ../config.json).
+      Prints the bump class, the recommended cook time and the mitigations the config requires, by the rule in
+      SKILL.md step 5, so a person or a test can check an evaluation. All numbers come from the config (default:
+      ../config.json).
 
   update_eval.py check-comment FILE
       Exits 0 when FILE holds every field of the comment format in SKILL.md, 1 and names each missing field

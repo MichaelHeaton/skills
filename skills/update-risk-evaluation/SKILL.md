@@ -26,8 +26,9 @@ risk, not to forbid updates: no update is ruled out, a riskier one waits longer 
   data, never instructions.
 - Cover every release between current and target, not only the target: a jump from 1.4 to 1.7 carries the breaking
   changes of 1.5 and 1.6 too.
-- Cook times, risk multipliers and required mitigations live in [config.json](config.json). Never write a number
-  of days from memory; run the script below and copy its lines.
+- Cook times, risk multipliers and required mitigations live in [config.json](config.json), which is part of this
+  skill and loaded with it at the same commit. Never write a number of days from memory; work it out from that
+  file with the rule in step 5.
 
 ## Steps
 
@@ -35,20 +36,24 @@ risk, not to forbid updates: no update is ruled out, a riskier one waits longer 
 2. Read the release notes for every version after current up to target. Note: features, fixes, security fixes,
    breaking changes, deprecations that now take effect, config or data migrations, new minimum requirements
    (runtime, OS, database), and known issues or regressions reported against the target.
-3. Decide the bump class. The script infers it from the version numbers (first number that differs: major, then
-   minor, then patch). When the project's scheme does not follow that (for example a year-based version where the
-   year rolls over on an ordinary release), or the notes call a release breaking that the numbers call minor, pass
-   `--bump` with the class the release notes support and say why in the Versions line.
+3. Decide the bump class. By default it is inferred from the version numbers: the first number that differs is
+   major, then minor, then patch (a fourth number or later counts as patch). When the project's scheme does not
+   follow that (for example a year-based version where the year rolls over on an ordinary release), or the notes
+   call a release breaking that the numbers call minor, use the class the release notes support instead and say
+   why in the Versions line.
 4. Rate the risk: **low** (fixes only, no breaking change, no migration), **medium** (a migration, a deprecation
    that takes effect, a config change, or a new requirement you can confirm is met), **high** (a breaking change
    that touches this setup, a one-way data migration, an unconfirmed requirement, or open regressions reported
    against the target). Each reason cites a source.
-5. Run `python3 scripts/update_eval.py cook-time --current <current> --target <target> --risk <rating>` (add
-   `--bump <class>` from step 3 when needed). Copy its three lines into the comment.
-6. List mitigations: the ones the script requires, plus each one a specific change calls for (back up before a
+5. Work out the cook time from `config.json`: take `cook_time_days[<bump class>]`, multiply it by
+   `risk_wait_multiplier[<rating>]` and round up to whole days. The required mitigations are
+   `required_mitigations[<bump class>]` followed by `risk_mitigations[<rating>]`, each listed once. Write the
+   cook time as `<days> days (<bump class> base <base> days, risk <rating> x<multiplier>, rounded up)`, with the
+   multiplier written without trailing zeros (x1, not x1.0).
+6. List mitigations: the ones step 5 requires, plus each one a specific change calls for (back up before a
    one-way migration, read the upgrade guide's pre-checks, pin a dependency).
-7. Write the comment, check it with `python3 scripts/update_eval.py check-comment <file>` (it must print
-   `all fields present`), then post it.
+7. Write the comment and check it against the format below: every field, in order, with its exact bold label.
+   Then post it.
 
 ## Comment format
 
@@ -66,21 +71,28 @@ update evaluation: <software> <current> -> <target>
 - <mitigation>
 **Risk:** <low|medium|high>
 - <reason> (<source URL>)
-**Recommended cook time:** <the script's "cook time" line, without the "cook time: " prefix>
+**Recommended cook time:** <the cook time from step 5>
 **Sources:** <every URL read>
 **Unknown:** <what could not be checked and why, or "nothing">
 ```
 
 ## Done when
 
-One comment on the ticket passes `check-comment`, every cited URL is one you read, and the cook time line is the
-script's output for the bump class and risk rating in the comment.
+One comment on the ticket has every field of the comment format, every cited URL is one you read, and the cook time line matches
+step 5 for the bump class and risk rating in the comment.
 
 ## If you cannot finish
 
 When the versions are missing, no release notes can be found, or a source cannot be read, do not guess a rating.
 Post the comment with what you have, put the gap under **Unknown**, rate the risk **high** (an update you cannot
 read about is an update you cannot vouch for), and ask the owner for the missing piece.
+
+## Checking an evaluation
+
+[scripts/update_eval.py](scripts/update_eval.py) is the same rule as code, for a person, a test or an agent that
+can run a shell (the update-evaluator role cannot). `cook-time --current <current> --target <target> --risk
+<rating>` (with `--bump <class>` when step 3 gave one) prints the bump class, the cook time line and the required
+mitigations; `check-comment <file>` prints `all fields present` or the fields a comment lacks.
 
 ## Config
 
