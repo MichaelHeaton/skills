@@ -4,12 +4,12 @@ Taken 26 Nov 2026 (Mountain) from `main` of `MichaelHeaton/skills`, with grill-s
 
 The repo holds two kinds of agent-facing instruction files. Both are listed, because agents load both and both go stale the same way.
 
-- **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 18 skills and 18 `SKILL.md` files.
-- **Part B: roles and rules.** `roles/*.md` and `rules/*.md`, plus the one Managed Agents definition. There are 10 files (5 roles, 1 finding-class list, 1 review layout, 2 rules files, 1 agent definition).
+- **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 19 skills and 19 `SKILL.md` files.
+- **Part B: roles and rules.** `roles/*.md` and `rules/*.md`, plus the one Managed Agents definition. There are 11 files (6 roles, 1 finding-class list, 1 review layout, 2 rules files, 1 agent definition).
 
 Staleness flag: `OK` means nothing stale found by a text search for retired tools and flows (Plane, Kong, `NEXUS-1891`, sub-agent handoff, Cursor-only steps) and a read of the head of the file. `STALE` and `CHECK` say why. The bodies were not all read line by line; verdicts on `CHECK` rows need a read.
 
-## Part A: skills (18)
+## Part A: skills (19)
 
 | Skill | Purpose | Last changed | Flag |
 | --- | --- | --- | --- |
@@ -30,6 +30,7 @@ Staleness flag: `OK` means nothing stale found by a text search for retired tool
 | `skills/setup-matt-pocock-skills` | One-time scaffold: Iris tracker docs, domain layout, AGENTS block. | 2026-11-26 | CHECK. Adapted for Iris + `docs/design/` — read `references/adaptation.md`. |
 | `skills/teach` | User-invoked multi-session teaching workspace (lessons, learning records, mission). | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
 | `skills/tdd` | Fixes a bug test-first: failing test, watch it fail, then fix. Only when asked or when the test path is cheap. | 2026-11-22 | OK. Imported from `cursor/plugins` at a pinned SHA (`provenance.yaml`, 2026-11-21); the Cursor origin is provenance, not a stale instruction. |
+| `skills/update-risk-evaluation` | Evaluates one pending update (current to target version): what changes, mitigations, risk rating with reasons and a cook time computed from `config.json`, posted as one ticket comment. | 2026-12-06 | OK. Native skill; `scripts/update_eval.py` computes the cook time and checks the comment's fields; tests in `scripts/tests/test_skill_update_risk_evaluation.py`. |
 | `skills/writing-for-agents` | Writing style for skills, AGENTS.md, and agent-facing docs. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
 
 Notes for the cleanup:
@@ -37,7 +38,7 @@ Notes for the cleanup:
 - Skills added 21–22 Nov had no time to go stale before this update; grill stack and `iris-tickets` landed 26 Nov. The skills that drifted while Michael used Cursor are the roughly 120 in `ai-skills`, which are not in this repo yet (migration is LAB-1326). The real cleanup list is that older inventory, re-run with the same flags once those skills land here.
 - Adapted skills with substantial changes carry `provenance.yaml` and, where the adaptation is non-trivial, `references/provenance.md` (today: formal-verification, encode-corrections, grill stack, LAB-1549 Pocock imports including batch-4 implement loop). `setup-matt-pocock-skills` also has `references/adaptation.md`. `tdd` has `provenance.yaml` only.
 
-## Part B: roles, rules and agent definitions (10)
+## Part B: roles, rules and agent definitions (11)
 
 | File | Purpose | Last changed | Flag |
 | --- | --- | --- | --- |
@@ -48,6 +49,7 @@ Notes for the cleanup:
 | `roles/pr-review-layout.md` | The PR review body layout, icon key and severity row prefixes, with a machine-readable block; the source for the reviewer and PR Review Post (LAB-1617). LAB-1616: the Door and Blast radius line, mapped to Iris `risk_recovery`. | 2026-12-02 | OK. Checked by `scripts/tests/test_pr_review_layout.py` and `scripts/tests/test_pr_review_source.py`. LAB-1619: Findings table has a Source column. PR Review Post does not read it yet (homelab-infra follow-on). |
 | `roles/qa.md` | Verifies one deployed ticket against each criterion's verify step and moves it on or sends it back. | 2026-11-23 | CHECK. Says a failed lease is a stop "until LAB-1445"; the agent identity work has landed, so the sentence is probably out of date. |
 | `roles/review-finding-classes.md` | The fixed list of finding classes and fix-at values the reviewer uses (LAB-1474). | 2026-11-24 | OK. This is the signal source for the value measure in the design note. |
+| `roles/update-evaluator.md` | Evaluates one pending-update ticket with the update-risk-evaluation skill and posts one comment; tools are web fetch, ticket read and ticket comment only. | 2026-12-06 | OK. Not started by the dispatcher yet. |
 | `rules/standing-rules.md` | How work is done by every person, agent and session; each line names what enforces it. | 2026-11-30 | OK |
 | `rules/coordinator-agent-rules.md` | The 15 rules every coordinator-started agent carries. | 2026-11-28 | STALE. Rule 1 limits scope to the `DEMO` space and `nexus-sandbox`; rule 2 reads the kill switch on NEXUS-1891 (the dispatcher now reads LAB-1468; other readers still read NEXUS-1891); rule 7 says Iris one call at a time, no retries; the opening names the coordinator (NEXUS-1891) as the starter. Every role inherits it. |
 | `profiles/managed-agents/agents/pr-reviewer.md` | The Managed Agents definition of the PR reviewer: model, tools, no web access. | 2026-12-02 | OK. LAB-1612: same layout, verdict and tags as the role. LAB-1660: prevention tickets as in the role. LAB-1617: reads the layout from `roles/pr-review-layout.md`. LAB-1616: the Door line and the one-way door rule. LAB-1619: a Source on every finding and line comment. |

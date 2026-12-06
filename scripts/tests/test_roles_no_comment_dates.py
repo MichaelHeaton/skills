@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RULE = "Don't write dates or times in ticket comments; the comment's own timestamp is the record. Name the run by its session id if needed."
-ROLES = ["coder", "groomer", "ops-investigator", "pr-fixer", "pr-reviewer", "qa"]
+ROLES = ["coder", "groomer", "ops-investigator", "pr-fixer", "pr-reviewer", "qa", "update-evaluator"]
 # A stamp instruction: a claim/run/comment line told to carry a date or time.
 STAMP = re.compile(
     r"(?is)(claim:[^\n]{0,80}<(time|date)|\brun\s*<(time|date)|until\s*<time|"

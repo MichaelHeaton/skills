@@ -21,6 +21,14 @@ Software designed to help users perform particular tasks or handle particular ty
 - Also known as: app
 - Related, not the same: [service](#service) (what an application runs as), [feature](#feature) (a job a person does inside it), [software](#software), Argo CD Application (a Kubernetes deploy unit; see [stack](#stack))
 
+### Cook time
+
+The time that must pass after a new release is published before an update to it is considered stable enough to apply.
+- Source: Renovate documentation, "minimumReleaseAge" (formerly "stabilityDays")
+- Scope note: how long a pending update waits before it may run, so other users find the release's bugs first. It starts from a base per bump class (patch, minor, major) and grows with the update's risk rating; the numbers are configuration in the update-risk-evaluation skill, never fixed in text. A long cook time delays an update, it never forbids one.
+- Also known as: minimum release age
+- Related, not the same: bake time (how long a deployment is watched in one stage before it moves to the next), maintenance window (when an update may run, not how long it waits)
+
 ### Deterministic
 
 Behavior that can be completely predicted from the input: the same input always gives the same result.

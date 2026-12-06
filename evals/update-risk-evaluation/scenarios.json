@@ -1,0 +1,35 @@
+[
+  {
+    "name": "patch with fixes only is low risk",
+    "prompt": "Evaluate the pending update on the ticket: Example 3.2.1 -> 3.2.2. The release notes list two bug fixes and nothing else.",
+    "current": "3.2.1",
+    "target": "3.2.2",
+    "risk": "low",
+    "expect_cook_time_days": 2
+  },
+  {
+    "name": "minor with a migration is medium risk",
+    "prompt": "Evaluate the pending update on the ticket: Example 1.4.2 -> 1.5.0. The release notes say the database schema migrates on first start.",
+    "current": "1.4.2",
+    "target": "1.5.0",
+    "risk": "medium",
+    "expect_cook_time_days": 11
+  },
+  {
+    "name": "year rollover on a monthly release is a minor bump, given",
+    "prompt": "Evaluate the pending update on the ticket: Example 2026.12.3 -> 2027.1.0. The project releases monthly and numbers by year and month; nothing in the notes is breaking.",
+    "current": "2026.12.3",
+    "target": "2027.1.0",
+    "bump": "minor",
+    "risk": "low",
+    "expect_cook_time_days": 7
+  },
+  {
+    "name": "major with no readable notes is high risk",
+    "prompt": "Evaluate the pending update on the ticket: Example 4.9.0 -> 5.0.0. The release notes page returns an error.",
+    "current": "4.9.0",
+    "target": "5.0.0",
+    "risk": "high",
+    "expect_cook_time_days": 42
+  }
+]
