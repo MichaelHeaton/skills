@@ -151,6 +151,34 @@ class ReviewerPrompts(unittest.TestCase):
         self.assertNotIn("after an Important finding", REVIEWER_ROUTINE)
 
 
+class WoodpeckerStepLog(unittest.TestCase):
+    """LAB-1748: a failing Woodpecker check's log is read with woodpecker_step_log; GitHub Actions keeps --log-failed.
+
+    Fails on the files as they were, which named no way to read a Woodpecker log.
+    """
+
+    @staticmethod
+    def flat(text):
+        return re.sub(r"\s+", " ", text).replace("`", "")
+
+    def test_coder_reads_woodpecker_logs_with_the_tool(self):
+        for name, text in (("coder routine", CODER_ROUTINE), ("coder role", CODER_ROLE)):
+            text = self.flat(text)
+            for item in ("woodpecker_step_log", "woodpecker.specterrealm.com", "the number at the end of the status link",
+                         "failing step", "--log-failed", "LAB-1748"):
+                self.assertIn(item, text, f"{name} lacks {item!r}")
+
+    def test_coder_routine_names_the_tool_with_the_connector(self):
+        iris_line = next(line for line in CODER_ROUTINE.splitlines() if line.startswith("Iris: use only"))
+        self.assertIn("woodpecker_step_log", iris_line)
+
+    def test_reviewer_reads_woodpecker_logs_on_homelab_daily(self):
+        for name, text in (("reviewer routine", REVIEWER_ROUTINE), ("reviewer role", REVIEWER_ROLE)):
+            text = self.flat(text)
+            for item in ("woodpecker_step_log", "Homelab_daily", "woodpecker.specterrealm.com",
+                         "the number at the end of the status link", "--log-failed", "log not read", "LAB-1748"):
+                self.assertIn(item, text, f"{name} lacks {item!r}")
+
 class ChestertonsFence(unittest.TestCase):
     def test_in_both_prompts_and_the_shared_rules(self):
         for name, text in {"coder routine": CODER_ROUTINE, "coder role": CODER_ROLE, "reviewer routine": REVIEWER_ROUTINE,

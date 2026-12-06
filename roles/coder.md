@@ -50,7 +50,12 @@ in full. Then:
 6. Run the repository's tests and checks and keep the output. A criterion is met only if its verify step passes.
    When you are fixing review findings on a pull request that already has them (from the reviewer App or from the
    owner), follow the review-finding rule in [pr-fixer](pr-fixer.md) step 5: each finding gets a test or check
-   that fails on the old code, or a stated reason; never weaken or skip an existing check.
+   that fails on the old code, or a stated reason; never weaken or skip an existing check. Read a failing check's
+   log before fixing it (LAB-1748): a Woodpecker check (its status links to woodpecker.specterrealm.com) through
+   the agent connector's read-only `woodpecker_step_log` (`repo` the repository name, `pipeline` the number at the
+   end of the status link, `step` the failing step or left out for every step); a GitHub Actions check through
+   `gh run view <run id> --log-failed`. Quote the failing lines in the fix and the ticket comment instead of asking
+   the owner for the log.
    **Self-review** before every Agent Author PR call, a new pull request or a fix push: review your own diff
    against the PR reviewer's standard by reference, never from a copy: step 3 of
    [profiles/routines/pr-reviewer.md](../profiles/routines/pr-reviewer.md) at the same version as this file, and the

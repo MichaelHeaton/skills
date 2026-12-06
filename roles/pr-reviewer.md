@@ -56,7 +56,12 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
      `claude/<slug>`, signed commits, and the description carries what the repository's template requires.
    - **Mergeability.** Read what GitHub says: whether the pull request can merge, and the state of every required
      check. A conflict, a failing check or a pending required check is a finding. Do not trigger or re-run
-     anything.
+     anything. Read a failing check's log before writing the finding, and quote the failing lines in it
+     (LAB-1748). A check whose commit status links to woodpecker.specterrealm.com is a Woodpecker one: read it with
+     `woodpecker_step_log` on the `Homelab_daily` connector (read-only), with `repo` the repository name,
+     `pipeline` the number at the end of the status link and `step` the failing step (left out, every step). A
+     GitHub Actions check keeps `gh run view <run id> --log-failed`. A run without the tool says `log not read` and
+     why, with the status link.
 5. Post **one** review through the PR Review Post workflow, never with your own GitHub access (the connection acts as
    the owner, so a review posted that way shows as the owner's). The workflow posts it as the reviewer App and sets
    the review state from the verdict line: `Verdict: ready to merge` approves, `Verdict: changes needed` requests
