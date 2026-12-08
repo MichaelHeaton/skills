@@ -17,7 +17,9 @@ def due_line(row):
     """The due-section line the skill's step 3 describes, built from one report row."""
     due = datetime.date.fromisoformat(row["due_date"])
     days = row["days_left"]
-    if days < 0:
+    if days == -1:
+        left = "1 day overdue"
+    elif days < 0:
         left = f"{-days} days overdue"
     elif days == 0:
         left = "due today"
@@ -57,6 +59,7 @@ class MorningSkill(unittest.TestCase):
         self.assertIn(f"[<REF>]({LINK}<REF>)", TEXT)
         self.assertIn("(Mountain)", TEXT)
         self.assertIn("never from your own arithmetic", TEXT)
+        self.assertIn("`1 day overdue` when it is -1", TEXT)
 
     def test_empty_report_is_one_line_and_a_failed_read_is_not_empty(self):
         self.assertIn("write exactly one line and nothing else in the section: `Nothing due in the next 30 days.`", TEXT)
@@ -77,7 +80,7 @@ class MorningSkill(unittest.TestCase):
 
     def test_scenarios_cover_overdue_soon_empty_and_error(self):
         lines = [l for s in SCENARIOS for l in s["expect_lines"]]
-        for needle in ("days overdue", "due today", "1 day left", "days left", "Nothing due in the next 30 days.", "Could not read"):
+        for needle in ("days overdue", "1 day overdue", "due today", "1 day left", "days left", "Nothing due in the next 30 days.", "Could not read"):
             self.assertTrue(any(needle in l for l in lines), needle)
 
     def test_scenario_rows_are_in_report_order(self):

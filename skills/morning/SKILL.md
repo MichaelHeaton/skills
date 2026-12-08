@@ -40,8 +40,8 @@ with its wait note. If there are none, write one line: `Nothing is waiting on yo
    - The due date is the row's `due_date`, a calendar date, written as weekday, day, month and year with `(Mountain)`
      after it. Do not convert it between time zones: shifting a date-only value can move it by a day.
    - The days left come from the row's `days_left`, never from your own arithmetic: the report counts them on the
-     Mountain-time day. Write `N days overdue` when it is below 0, `due today` when it is 0, `1 day left` when it
-     is 1 and `N days left` otherwise.
+     Mountain-time day. Write `1 day overdue` when it is -1, `N days overdue` when it is below -1, `due today`
+     when it is 0, `1 day left` when it is 1 and `N days left` otherwise.
 4. When the report returns no rows, write exactly one line and nothing else in the section:
    `Nothing due in the next 30 days.`
 5. When the report cannot be read (an error, a missing tool, no access), write one line naming the problem:
