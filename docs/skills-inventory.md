@@ -4,12 +4,12 @@ Taken 26 Nov 2026 (Mountain) from `main` of `MichaelHeaton/skills`, with grill-s
 
 The repo holds two kinds of agent-facing instruction files. Both are listed, because agents load both and both go stale the same way.
 
-- **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 19 skills and 19 `SKILL.md` files.
+- **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 20 skills and 20 `SKILL.md` files.
 - **Part B: roles and rules.** `roles/*.md` and `rules/*.md`, plus the one Managed Agents definition. There are 11 files (6 roles, 1 finding-class list, 1 review layout, 2 rules files, 1 agent definition).
 
 Staleness flag: `OK` means nothing stale found by a text search for retired tools and flows (Plane, Kong, `NEXUS-1891`, sub-agent handoff, Cursor-only steps) and a read of the head of the file. `STALE` and `CHECK` say why. The bodies were not all read line by line; verdicts on `CHECK` rows need a read.
 
-## Part A: skills (19)
+## Part A: skills (20)
 
 | Skill | Purpose | Last changed | Flag |
 | --- | --- | --- | --- |
@@ -26,6 +26,7 @@ Staleness flag: `OK` means nothing stale found by a text search for retired tool
 | `skills/implement` | User-invoked build loop: ticket → tdd → code-review → commit. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`; Iris tickets. |
 | `skills/improve-codebase-architecture` | User-invoked scan → HTML architecture report → grill on chosen deepening candidate. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`; chains to `codebase-design`, `grilling`, `domain-modeling`. |
 | `skills/iris-tickets` | Files or updates Iris tickets with the correct `work_type`; friction and interrupts as `unplanned_work`. | 2026-11-26 | OK. Native skill (no `provenance.yaml`). |
+| `skills/morning` | Morning brief from Iris: tickets waiting on Michael, then the shared report `due-next-30-days` (overdue first, link, Mountain due date, days left; one line when empty, another when unreadable). | 2026-12-08 | OK. Native skill; meant to replace the stock claude.ai `morning` account skill, deployed outside this repo; eval scenarios in `evals/morning/scenarios.json`, tests in `scripts/tests/test_skill_morning.py`. |
 | `skills/retro` | User-invoked session retrospective → environment improvements via writing-for-agents. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
 | `skills/setup-matt-pocock-skills` | One-time scaffold: Iris tracker docs, domain layout, AGENTS block. | 2026-11-26 | CHECK. Adapted for Iris + `docs/design/` — read `references/adaptation.md`. |
 | `skills/teach` | User-invoked multi-session teaching workspace (lessons, learning records, mission). | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
