@@ -8,6 +8,10 @@
 
 [rules/standing-rules.md](rules/standing-rules.md) is how work is done in every repo, by people and agents alike. Each line names what enforces it. Lessons go there or into a check, never only into an agent's memory. Checked by `python3 -m unittest scripts.tests.test_standing_rules`.
 
+## Reason classes
+
+[rules/reason-classes.md](rules/reason-classes.md) is the one list of reason classes an agent names when it hands a ticket back (the Go Tickets spec's list, word for word), how the hand-back is written, and the friction note when a class repeats. The groomer and coder roles use it. Checked by `python3 -m unittest scripts.tests.test_reason_classes`.
+
 ## Which machine gets which skill
 
 [manifests/systems.json](manifests/systems.json) flags every skill for `personal`, `work` or both. A deploy reads it and installs only the skills flagged for the machine's system, so a skill reaches a machine because someone put it there, not because it was in the repo. Format and the editing rule: [manifests/README.md](manifests/README.md). Checked by `python3 -m unittest scripts.tests.test_systems_manifest`.

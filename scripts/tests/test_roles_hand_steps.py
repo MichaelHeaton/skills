@@ -46,7 +46,7 @@ FIELDS = [
     "never carry the steps themselves",
     "merging the pull request",
     "anything an agent can dispatch",
-    "A person wait stays only for a decision",
+    "A decision is handed back as the role's Stops say",
 ]
 
 
@@ -63,7 +63,8 @@ class HandStepRule(unittest.TestCase):
         # The old step 9 and step 7 sent hand steps to a person wait.
         self.assertNotIn("needs a decision or a step only a person can take, set a wait", text)
         self.assertNotIn("attach the patch to the ticket and set a person wait", text)
-        self.assertRegex(text, r"(?i)decision.{0,120}set a wait of kind `person`")
+        self.assertRegex(text, r"(?i)decision.{0,120}Hand step: decide")
+        self.assertNotIn("set a wait of kind `person`", text)
         self.assertIn("Hand step ticket", section(read("roles/coder.md"), "Stops"))
 
     def test_pr_fixer_links_hand_steps_in_its_comment_and_stops(self):

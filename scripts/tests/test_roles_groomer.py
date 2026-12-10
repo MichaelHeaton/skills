@@ -21,7 +21,8 @@ class GroomerRole(unittest.TestCase):
 
     def test_asked_ticket_gets_groomer_asked_and_no_agent_ready(self):
         self.assertIn("Add the label `groomer-asked`", TEXT)
-        self.assertIn("Never set a wait and add `agent-ready` on the same ticket in one run", TEXT)
+        self.assertIn("Never hand a ticket back and add `agent-ready` on the same ticket in one run", TEXT)
+        self.assertNotIn("Never set a wait and add `agent-ready`", TEXT)
 
     def test_frontmatter_names_the_access_group_and_model(self):
         head = (ROOT / "roles" / "groomer.md").read_text().split("---")[1]

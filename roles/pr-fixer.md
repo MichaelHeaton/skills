@@ -71,8 +71,8 @@ create one ticket per step at the moment it is known, and give it the runbook fo
   never carry the steps themselves.
 - **No Hand step ticket for** merging the pull request (the pull request is that ask) or anything an agent can
   dispatch.
-- **Waits:** the `blocks` link replaces a person wait on the parent for a hand step. A person wait stays only for a
-  decision. A run that leaves only Hand step tickets ends its lease `finished`.
+- **Waits:** the `blocks` link replaces a person wait on the parent for a hand step. A decision is handed back as
+  the role's Stops say. A run that leaves only Hand step tickets ends its lease `finished`.
 
 ## Comments
 

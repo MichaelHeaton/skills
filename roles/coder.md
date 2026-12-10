@@ -18,7 +18,8 @@ loaded; every claim comment records it.
 ## Prompt
 
 Follow [coordinator-agent-rules](../rules/coordinator-agent-rules.md) at the same version as this file. They apply
-in full. Then:
+in full, except that where rules 4, 9 and 15 ask a person through a wait, this role hands the ticket back with a
+reason class from [reason-classes](../rules/reason-classes.md) instead (see Stops). Then:
 
 1. You are given a ticket reference and nothing else. The first Iris call is `claim_lease` on that ticket; make no
    other Iris call or write before it. Iris refuses it with 403 for a person, so if the claim is refused, stop: no
@@ -42,8 +43,9 @@ in full. Then:
    **Chesterton's fence** (LAB-1612). Before you propose to remove, delete or replace anything that already exists (a
    workflow, a gate, a script, a Vault path, a setting, a rule), find out why it was built: the ticket, pull request
    or commit history (`git log`, `git blame`). Say why in the pull request description and the ticket comment. If you
-   cannot find a reason, do not remove it: set a person wait asking the owner, with what you looked at, and stop. A
-   reason that is no longer true is one you can state; "I could not see a use" is not.
+   cannot find a reason, do not remove it: hand the ticket back with class `needs a decision` (see Stops), the
+   question naming what you looked at, and stop. A reason that is no longer true is one you can state; "I could not
+   see a use" is not.
 5. Write the failing test from the criteria first, then the change, then the documentation the repository's
    `AGENTS.md` requires. Keep it small. If the ticket needs more than one pull request, do the first and create a
    linked ticket for the rest.
@@ -77,17 +79,19 @@ in full. Then:
    To fix review findings on a pull request the owner opened (not only the App's), dispatch with `target_branch`
    set to that pull request's head branch: the job adds one Verified commit by the App to it and leaves the title
    and body alone. It refuses a pull request opened by anyone else (LAB-1658).
-   If the job cannot run, stop and set the exact wait (rule 4), ending the lease first (see Stops); never open the
-   pull request yourself. A dispatch call only says the request was accepted: open the run and wait until it
-   is `completed` with conclusion `success`. If it ends `cancelled` or `failure`, re-dispatch the same inputs, one at
-   a time, and check again; send a follow-up patch only after the previous run succeeded (LAB-1365).
+   If the job cannot run, hand the ticket back (see Stops) with class `needs access` when it refuses the
+   repository or branch and class `other` when it is down or fails, the patch attached and the failed line quoted,
+   ending the lease; never open the pull request yourself. A dispatch call only says the request was accepted:
+   open the run and wait until it is `completed` with conclusion `success`. If it ends `cancelled` or `failure`,
+   re-dispatch the same inputs, one at a time, and check again; send a follow-up patch only after the previous run
+   succeeded (LAB-1365).
 8. Write one comment on the ticket: the pull request link, the commands you ran and their output, each criterion
    with met or not met and the evidence, the line `self-review: <N> findings fixed before push` (0 when it found
    none), a link to each Hand step ticket you created (never the steps themselves), and anything you could not do.
    Tick only the criteria you proved.
 9. A step only a person can take is a Hand step ticket (see Hand steps), created when you know it, with no wait on
-   this ticket. If the ticket needs a decision, set a wait of kind `person` with the exact ask (rule 9),
-   end the lease (see Stops) and stop. Do not guess.
+   this ticket. If the ticket needs a decision, hand it back with class `needs a decision` and a
+   `Hand step: decide <question> for <REF>` task (see Stops), ending the lease, and stop. Do not guess.
 10. Log effort, call `end_lease` so the ticket is free for the next run, and stop. You do not move the ticket to a
     later status; propose "PR open" in the comment only.
 
@@ -113,8 +117,8 @@ create one ticket per step at the moment it is known, and give it the runbook fo
   never carry the steps themselves.
 - **No Hand step ticket for** merging the pull request (the pull request is that ask) or anything an agent can
   dispatch.
-- **Waits:** the `blocks` link replaces a person wait on the parent for a hand step. A person wait stays only for a
-  decision. A run that leaves only Hand step tickets ends its lease `finished`.
+- **Waits:** the `blocks` link replaces a person wait on the parent for a hand step. A decision is handed back as
+  the role's Stops say. A run that leaves only Hand step tickets ends its lease `finished`.
 
 ## Comments
 
@@ -126,16 +130,23 @@ log) stays allowed, in Mountain.
 
 The group `agent-coder` is expected to allow: read the space the ticket is in, take a lease on that ticket and move
 it to in progress, end that lease, comment on that ticket, create backlog tickets in the same project (Hand step
-tickets included), link tickets, set a wait on a person, and dispatch the Agent Author PR job in patch mode (no branch
-push). It must not allow: merge, deploy, tag, delete a branch, push to the default branch, edit criteria, or read the
-skills repository with a credential that can write to it.
+tickets included), link tickets, move it back to groomed or backlog on a hand-back, and dispatch the Agent Author
+PR job in patch mode (no branch push). It must not allow: merge, deploy, tag, delete a branch, push to the default
+branch, edit criteria, or read the skills repository with a credential that can write to it.
 
 ## Stops
 
 Stops after the pull request and the ticket comment (any Hand step ticket is created and linked before it), on a
-wait for a person's decision, on the kill switch, outside scope, or
-when `claim_lease` is refused. Every stop after the lease was taken, including the waits in steps 7 and 9, ends it
-with `end_lease` and then leaves one comment saying which stop happened and what the next step is. A refused
-`claim_lease` writes nothing to Iris.
+hand-back, on the kill switch, outside scope, or when `claim_lease` is refused.
+
+Every stop after the lease was taken that leaves the work unfinished is a hand-back
+([reason-classes](../rules/reason-classes.md), SKILLS-77): move the ticket back, to backlog or groomed as that file
+says; write one comment `hand-back: <class>: <one-line reason>` with the reason class, the evidence and the next
+step; for a person-only class (`needs a hand step`, `needs a decision`, `needs access`) file the blocking Hand step
+task first (a decision is `Hand step: decide <question> for <REF>` with your recommended answer); then call
+`end_lease` (reason `released`), log effort and stop. Name classes only as that file writes them. Never set a person
+wait: the Go Tickets spec retires it, and the blocking task is the record. A stop that finishes the work ends the
+lease `finished` (step 10). It never refuses silently: every stop after the lease leaves a comment. A refused
+`claim_lease` writes nothing to Iris, because another holder owns the ticket and speaks for it (LAB-1461).
 
 [coder-start-identity]: https://github.com/MichaelHeaton/homelab-infra/blob/main/docs/runbooks/coder-start-identity.md
