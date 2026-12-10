@@ -143,6 +143,11 @@ class KnownBad(Base):
         self.edit("skills.md", "## Standing rules\n", "## Standing rules\n\n- Use the Plane board.\n")
         self.assertFails("blocked term")
 
+    def test_aws_account_number_is_blocked_by_pattern(self):
+        # Made-up account ID: the check must catch any 12-digit number, not one listed literal.
+        self.edit("skills.md", "## Standing rules\n", "## Standing rules\n\n- Deploy to account 123456789012.\n")
+        self.assertFails(r"blocked term /\b\d{12}\b/")
+
     def test_homelab_project_without_homelab_infra_repo(self):
         self.edit("skills.md", "  - MichaelHeaton/homelab-infra\n", "")
         self.assertFails("repos must include MichaelHeaton/homelab-infra")

@@ -248,7 +248,7 @@ Hook files counted: 28 (the rows above cover all of them).
 
 ## Stale facts (with file and line)
 
-Searched both repos, case-insensitive, for: Kong, 336090301942, Plane, SpecterRealm, McCleaton, realm, and `mcp__` server names.
+Searched both repos, case-insensitive, for: Kong, an AWS account number, Plane, SpecterRealm, McCleaton, realm, and `mcp__` server names.
 
 | Stale fact | File:line | Notes |
 | --- | --- | --- |
@@ -262,7 +262,7 @@ Searched both repos, case-insensitive, for: Kong, 336090301942, Plane, SpecterRe
 | `AGENTS.md` skill count | `AGENTS.md` ("64 skills") vs 120 actual | drift |
 | `.deploy/repo-manifest.json` | generated 2026-09-01 | drift |
 
-**Not found** (searched, zero hits in either repo): Kong, AWS account 336090301942, Plane (the single word-boundary hit is the ordinary phrase "control-plane" in `iac-recover/SKILL.md:31`), McCleaton, "realm" as a word (other than within SpecterRealm). The `skills` repo has none of the named stale facts, but see its `scheduled-coordinator.md` (DEMO / `nexus-sandbox` scope) for dated content.
+**Not found** (searched, zero hits in either repo): Kong, an AWS account number, Plane (the single word-boundary hit is the ordinary phrase "control-plane" in `iac-recover/SKILL.md:31`), McCleaton, "realm" as a word (other than within SpecterRealm). The `skills` repo has none of the named stale facts, but see its `scheduled-coordinator.md` (DEMO / `nexus-sandbox` scope) for dated content.
 
 Note: the `skills` design doc line 4 says "Earlier wording that says 'the skills repo' means this repository", which is consistent.
 
