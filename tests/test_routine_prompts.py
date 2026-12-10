@@ -151,6 +151,41 @@ class ReviewerPrompts(unittest.TestCase):
         self.assertNotIn("after an Important finding", REVIEWER_ROUTINE)
 
 
+class FindingClasses(unittest.TestCase):
+    """The live reviewer prompt classifies every finding and counts it on its class ticket, by reference to the role
+    file. Fails on the prompt as it was, which never named review-finding-classes."""
+
+    def flat(self):
+        return re.sub(r"\s+", " ", REVIEWER_ROUTINE)
+
+    def test_every_finding_gets_a_class_and_fix_at_from_the_class_list(self):
+        text = self.flat()
+        self.assertIn("give every finding a class and a fix-at from roles/review-finding-classes.md", text)
+        self.assertIn("`[<class> / <fix-at>]` in each finding's row", text)
+        self.assertIn("count of each class and fix-at next to the checkable and judgement count", text)
+        self.assertTrue((ROOT / "roles" / "review-finding-classes.md").exists())
+
+    def test_class_ticket_step_is_the_role_files_by_reference(self):
+        text = self.flat()
+        self.assertIn("as step 7 of roles/pr-reviewer.md says", text)
+        self.assertIn("never from memory or a copy", text)
+        self.assertRegex(REVIEWER_ROLE, r"\n7\. Count each finding on its class ticket")
+        # The role's step 7 bullets are not copied into the prompt.
+        self.assertNotIn("labels `review-finding-class`", text)
+
+    def test_lookup_goes_through_the_named_report(self):
+        text = self.flat()
+        self.assertIn("only through the `review-finding-classes` report (iris_tickets_shared_search_run)", text)
+        self.assertIn("file no class ticket and put the unfiled class counts in the step 6 comment", text)
+
+    def test_class_order_and_comment(self):
+        text = self.flat()
+        self.assertLess(text.index("Then classify and count"), text.index("Then prevent:"))
+        self.assertIn("classes <class ticket refs counted on, or unfiled class counts>", text)
+        self.assertIn("create nothing but class and prevention tickets", text)
+        self.assertIn("fix-at `none` gets no class ticket and no prevention ticket", text)
+
+
 class WoodpeckerStepLog(unittest.TestCase):
     """A failing Woodpecker check's log is read with woodpecker_step_log; GitHub Actions keeps --log-failed."""
 
