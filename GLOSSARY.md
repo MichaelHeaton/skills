@@ -218,6 +218,12 @@ A collection of resources and components that work together, exposing or consumi
 - Scope note: a set of catalog products that work together (see [product](#product)). Whether two systems are independent, and so can be changed in parallel, is worked out from the dependency links between their products, never kept as a hand-made list.
 - Related, not the same: [domain](#domain) (holds systems), [product](#product), [platform](#platform), [stack](#stack) (a deployable unit), operating system
 
+### Systems manifest
+
+A file that lists which items a deployment installs on which systems.
+- Source: common industry usage (no formal standard)
+- Scope note: `manifests/systems.json` in this repo: each skill id mapped to the systems it installs on (`personal`, `work`), with one row for every skill in `skills/`. It decides only which machines get a skill, not what a consumer may load.
+
 ### Technology stack
 
 The set of technologies (languages, frameworks, databases, runtimes) that an application or service is built and run with.
