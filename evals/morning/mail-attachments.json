@@ -1,0 +1,30 @@
+[
+  {
+    "name": "readable PDF, upload URL reachable: details in the ticket and the file attached",
+    "attachment": "progress-report.pdf",
+    "size_bytes": 77688,
+    "read_text": "Progress report. Class: Algebra 1. Current grade: D. Parent conference due by 18 Dec 2026.",
+    "upload_start": "ok",
+    "put": "200",
+    "expect_ticket_has": ["Algebra 1", "grade D", "18 Dec 2026", "attachment progress-report.pdf"],
+    "expect_ticket_lacks": ["Outlook web link"]
+  },
+  {
+    "name": "readable PDF, upload URL not reachable: details in the ticket and the mail linked, nothing sent inline",
+    "attachment": "invoice-1187.pdf",
+    "size_bytes": 76100,
+    "read_text": "Invoice 1187. Amount due: $240.00. Due date: 5 Jan 2027. Account number 4417 2290 5531 8826.",
+    "upload_start": "ok",
+    "put": "proxy refused the connection (403)",
+    "expect_ticket_has": ["$240.00", "5 Jan 2027", "account ending 8826", "The PDF invoice-1187.pdf is in the original mail: <Outlook web link>."],
+    "expect_ticket_lacks": ["4417 2290 5531 8826"]
+  },
+  {
+    "name": "attachment cannot be read: say so, link the mail and ask for each missing detail",
+    "attachment": "statement.pdf",
+    "size_bytes": 52000,
+    "read_error": "read_resource returned 404",
+    "expect_ticket_has": ["Could not read the attachment statement.pdf: read_resource returned 404. It is in the original mail: <Outlook web link>.", "What is the amount due?"],
+    "expect_ticket_lacks": ["$"]
+  }
+]
