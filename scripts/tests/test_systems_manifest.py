@@ -10,8 +10,18 @@ MANIFEST = ROOT / "manifests" / "systems.json"
 SKILLS = ROOT / "skills"
 
 
-def load():
-    return json.loads(MANIFEST.read_text(encoding="utf-8"))
+def no_duplicate_keys(pairs):
+    """A repeated key in one JSON object is an edit mistake, not a last-wins override."""
+    seen = {}
+    for key, value in pairs:
+        if key in seen:
+            raise ValueError(f"duplicate key in the manifest: {key}")
+        seen[key] = value
+    return seen
+
+
+def load(path=MANIFEST):
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicate_keys)
 
 
 class SystemsManifestTest(unittest.TestCase):
@@ -48,6 +58,23 @@ class SystemsManifestTest(unittest.TestCase):
                 self.assertTrue(assigned, f"{skill} is listed but goes to no system")
                 unknown = sorted(set(assigned) - set(self.systems))
                 self.assertEqual(unknown, [], f"{skill} names unknown systems: {', '.join(unknown)}")
+
+    def test_a_skill_is_not_listed_for_a_system_twice(self):
+        for skill, assigned in self.skills.items():
+            with self.subTest(skill=skill):
+                self.assertEqual(len(assigned), len(set(assigned)), f"{skill} repeats a system")
+
+    def test_a_repeated_key_is_an_error(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "systems.json"
+            path.write_text(
+                '{"systems": ["personal"], "skills": {"tdd": ["personal"], "tdd": ["personal"]}}',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "duplicate key"):
+                load(path)
 
 
 if __name__ == "__main__":
