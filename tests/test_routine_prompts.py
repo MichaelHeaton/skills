@@ -454,6 +454,60 @@ class MergeMain(unittest.TestCase):
         self.assertIn("`coder: nothing to do on <repo>#<n>:", CODER_ROUTINE)
 
 
+class RequiredContextsAndBehindBy(unittest.TestCase):
+    """SKILLS-90: the coder said "nothing to do" on a PR 5 commits behind main whose one required status had never
+    posted. Every test fails on the prompt as it was, which read only `mergeable_state` and never the required contexts."""
+
+    def pr_gate(self):
+        return next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   - A pull request:"))
+
+    def test_gate_reads_required_contexts_and_commit_statuses(self):
+        step = self.pr_gate()
+        for needed in (".protection.required_status_checks.contexts[]", "rules/branches/<base>",
+                       "required_status_checks", "commits/<sha>/check-runs", "`.../status`",
+                       "A required context missing at head is work, not a pass", "`agent-review`"):
+            self.assertIn(needed, step)
+
+    def test_staleness_comes_from_behind_by(self):
+        step = self.pr_gate()
+        self.assertIn("compare/<base>...<head sha> --jq .behind_by", step)
+        self.assertIn("`behind_by` is above 0", step)
+        self.assertIn("`dirty` or `behind`", step)  # MergeMain's gate still holds
+        out_of_date = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Out of date first"))
+        self.assertIn("`behind_by` is above 0 whatever `mergeable_state` says", out_of_date)
+        self.assertLess(out_of_date.index("behind_by"), out_of_date.index("-f merge_main=<head sha>"))
+
+    def test_missing_context_after_merge_is_a_hand_step(self):
+        line = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Missing required context"))
+        self.assertIn("ci_run_status", line)
+        self.assertIn("Hand step ticket", line)
+        self.assertIn("no empty commit", line)
+        iris_line = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("Iris: use only"))
+        self.assertIn("ci_run_status", iris_line)
+
+    def test_missing_context_wait_is_bounded(self):
+        line = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Missing required context"))
+        self.assertNotIn("give it time", line)
+        self.assertIn("once a minute for up to 10 minutes", line)
+
+    def test_ci_run_status_missing_or_erroring_goes_to_a_hand_step(self):
+        line = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Missing required context"))
+        self.assertIn("If ci_run_status is not on the connector or returns an error, do not retry it", line)
+        self.assertIn("go straight to the Hand step ticket", line)
+        self.assertLess(line.index("returns an error"), line.index("it is a Hand step ticket (step 6)"))
+        header = read("profiles/routines/coder.md").split("## Prompt")[0]
+        self.assertIn("ci_run_status", header)
+
+    def test_comments_state_contexts_and_behind_by(self):
+        self.assertIn("`coder: nothing to do on <repo>#<n>: <mergeable_state>, behind_by <N>, required "
+                      "<context>=<state at head> for each required context,", CODER_ROUTINE)
+        self.assertIn("for a PR its `behind_by` and each required context with its state at head", CODER_ROUTINE)
+
+    def test_reason_is_recorded_next_to_the_prompt(self):
+        text = read("profiles/routines/coder.md")
+        self.assertIn("SKILLS-90", text.split("## Prompt")[0])
+
+
 class PlainDiffFallback(unittest.TestCase):
     """SKILLS-102 (LAB-1650): a session that cannot pass the patch as a file sends Agent Author PR's plain-diff input,
     never hand-typed base64. Fails on the prompts as they were, which named only gzip and base64."""
