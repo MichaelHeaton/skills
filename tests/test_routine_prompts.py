@@ -185,6 +185,14 @@ class FindingClasses(unittest.TestCase):
         self.assertIn("create nothing but class and prevention tickets", text)
         self.assertIn("fix-at `none` gets no class ticket and no prevention ticket", text)
 
+    def test_api_runner_classifies_from_the_skills_clone_and_files_nothing(self):
+        # The API runner has the class list (the runner passes the skills clone) but no report or ticket create.
+        text = self.flat()
+        self.assertIn("On the API runner, read roles/review-finding-classes.md and roles/pr-reviewer.md in the skills "
+                      "clone the notes name and give every finding its class and fix-at the same way", text)
+        self.assertIn("so it files no class ticket and puts the unfiled class counts in the step 6 comment", text)
+        self.assertNotIn("[class not read]", text)
+
 
 class WoodpeckerStepLog(unittest.TestCase):
     """A failing Woodpecker check's log is read with woodpecker_step_log; GitHub Actions keeps --log-failed."""

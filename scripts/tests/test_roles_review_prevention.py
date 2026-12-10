@@ -56,7 +56,7 @@ class PreventionTicket(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn("Never read an error as \"not found\"", text)
 
-    def test_routine_allows_only_prevention_tickets_beyond_comments(self):
+    def test_routine_allows_only_class_and_prevention_tickets_beyond_comments(self):
         # Class tickets are allowed too: the role's Access section records the owner's decision.
         self.assertIn("create nothing but class and prevention tickets", ROUTINE)
         self.assertNotIn("Never use any other Iris write:", ROUTINE)

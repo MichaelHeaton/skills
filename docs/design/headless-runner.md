@@ -155,6 +155,11 @@ can read Iris but not post, or the reverse, spends the run and leaves nothing. W
   `[bot]` suffix that REST and the prompt use, so the wrapper adds it to each thread and comment author. If the API's head differs from the fetched
   head the run is skipped with exit 0; if any read fails it stops with exit 1 before the model call.
   `GITHUB_API_URL` overrides the API origin (tests use a local server).
+- **Skills clone.** The skills clone the prompt was read from is also passed with `--add-dir` and named in the notes
+  (`Skills clone (read only, the prompt's commit): <dir>`), so the reviewer reads `roles/review-finding-classes.md`
+  and step 7 of `roles/pr-reviewer.md` at that commit and gives every finding a class and a fix-at (SKILLS-78). The
+  tool set has no write tool, so the clone stays read only; filing class tickets waits on the same missing create and
+  link tools as prevention tickets.
 - **Tool set.** The prompt's API runner paragraph in `profiles/routines/pr-reviewer.md` lists the tools it uses:
   `Read`, `Glob`, `Grep`, `mcp__iris__iris_tickets_list`, `mcp__iris__iris_ticket`, `mcp__iris__iris_ticket_comment`,
   `mcp__iris__iris_ticket_log_effort`, `mcp__review__post_review`. The wrapper holds the same list

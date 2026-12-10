@@ -624,6 +624,16 @@ class ApiReviewer(unittest.TestCase):
         args = self.claude_args()
         self.assertTrue(any(a.endswith("/pr-data") for a in self.flag_values(args, "--add-dir")))
 
+    def test_api_reviewer_gets_the_skills_clone_for_the_class_list(self):
+        # SKILLS-78: the prompt classifies findings from roles/review-finding-classes.md in the skills clone.
+        r = self.run_wrapper(*self.api_args(), **self.api_env())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        args = self.claude_args()
+        dirs = [args[i + 1] for i, a in enumerate(args) if a == "--add-dir"]
+        skills_dir = next(d for d in dirs if d.endswith("/skills"))
+        prompt = args[args.index("-p") + 1]
+        self.assertIn(f"Skills clone (read only, the prompt's commit): {skills_dir}", prompt)
+
     def test_moved_head_in_the_api_skips_without_a_model_call(self):
         FakeApi.state["head"] = "f" * 40
         r = self.run_wrapper(*self.api_args(), **self.api_env())

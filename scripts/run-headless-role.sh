@@ -413,8 +413,9 @@ The pull request head is checked out in the current directory; it has no remote.
   if [ "$api_reviewer" = 1 ]; then
     prompt="$prompt
 Runner: API (direct mode). PR data (read only, from the GitHub API at the checked-out head): $ctx
-Files there: summary.json, pr.json, reviews.json, check-runs.json, review-threads.json."
-    extra_dirs=(--add-dir "$ctx")
+Files there: summary.json, pr.json, reviews.json, check-runs.json, review-threads.json.
+Skills clone (read only, the prompt's commit): $skills"
+    extra_dirs=(--add-dir "$ctx" --add-dir "$skills")
   fi
   mapfile -t allow < <(jq -r '.allow[]' "$tool_set")
   mapfile -t deny < <(jq -r '(.deny // [])[]' "$tool_set")
