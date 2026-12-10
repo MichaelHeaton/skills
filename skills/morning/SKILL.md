@@ -1,6 +1,6 @@
 ---
 name: morning
-description: "Michael's morning brief from Iris: the tickets waiting on him, then every ticket with a hard due date that is overdue or due in the next 30 days, read from the shared report due-next-30-days; and, when the morning routine turns a mail into a ticket, how to read a PDF attached to that mail into the ticket and attach the file or link the mail. Use when Michael asks for his morning brief, what needs him today, or what is due soon, or when a mail with an attachment becomes a ticket."
+description: "Michael's morning brief from Iris: tickets waiting on him, then tickets overdue or due in the next 30 days from the shared report due-next-30-days. Use when Michael asks for his morning brief, what needs him today or what is due soon, or when a mail with an attachment becomes a ticket."
 ---
 
 # Morning brief
@@ -59,8 +59,9 @@ Follow this for each PDF (or other document) attached to a mail that the morning
 
 1. **Read it.** Call the Microsoft 365 connector's `read_resource` on the attachment's resource address, with nothing
    added to the address: it returns the document's text. Write the details the ticket needs into the ticket text: for
-   example the class, the grade, the amount and the due date, plus who sent it. Write the details, not the whole
-   document. Never copy a full account number: write only its last four digits, as `account ending 1234`.
+   example the class, the grade, the amount and the due date, plus who sent it. Write each detail after its name, as
+   `grade D` or `amount due $240.00`, so a one-letter value is still clear. Write the details, not the whole document.
+   Never copy a full account number: write only its last four digits, as `account ending 1234`.
 2. **Attach it, only through the upload URL.** Save the exact file by calling `read_resource` on the same address with
    `?as=file` added. Call `iris_files_upload_start`, PUT the saved file to the `upload_url` it returns, finalize the
    upload, and attach the stored file to the ticket. If upload_start fails, or the PUT cannot reach the URL (no DNS,

@@ -6,7 +6,7 @@
     "read_text": "Progress report. Class: Algebra 1. Current grade: D. Parent conference due by 18 Dec 2026.",
     "upload_start": "ok",
     "put": "200",
-    "expect_ticket_has": ["Algebra 1", "D", "18 Dec 2026", "attachment progress-report.pdf"],
+    "expect_ticket_has": ["Algebra 1", "grade D", "18 Dec 2026", "attachment progress-report.pdf"],
     "expect_ticket_lacks": ["Outlook web link"]
   },
   {

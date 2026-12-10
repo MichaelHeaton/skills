@@ -47,6 +47,10 @@ class MorningSkill(unittest.TestCase):
         self.assertEqual(keys, ["name", "description"])
         self.assertIn("name: morning", head)
 
+    def test_description_is_under_the_300_character_cap(self):
+        description = re.search(r'^description: "(.*)"$', RAW, re.M).group(1)
+        self.assertLess(len(description), 300)
+
     def test_due_section_follows_waiting_on_you(self):
         self.assertLess(RAW.index("### 1. Waiting on you"), RAW.index("### 2. Due in the next 30 days"))
 
@@ -100,6 +104,7 @@ class MailAttachments(unittest.TestCase):
     def test_reads_the_attachment_text_and_masks_account_numbers(self):
         self.assertIn("Call the Microsoft 365 connector's `read_resource` on the attachment's resource address, with nothing added", TEXT)
         self.assertIn("the class, the grade, the amount and the due date", TEXT)
+        self.assertIn("Write each detail after its name, as `grade D` or `amount due $240.00`", TEXT)
         self.assertIn("Never copy a full account number: write only its last four digits, as `account ending 1234`", TEXT)
 
     def test_attaches_only_through_the_upload_url_and_never_inline_over_20_kb(self):
@@ -131,6 +136,13 @@ class MailAttachments(unittest.TestCase):
                     self.assertIn(link, s["expect_ticket_has"])
                 else:
                     self.assertIn(f"attachment {s['attachment']}", s["expect_ticket_has"])
+
+    def test_mail_expectations_are_long_enough_to_fail(self):
+        # A one- or two-character expected substring matches almost any ticket text, so the check could never fail.
+        for s in MAIL_SCENARIOS:
+            for expected in s["expect_ticket_has"]:
+                with self.subTest(s["name"], expected=expected):
+                    self.assertGreaterEqual(len(expected), 3)
 
     def test_mail_scenarios_never_keep_a_full_account_number(self):
         for s in MAIL_SCENARIOS:
