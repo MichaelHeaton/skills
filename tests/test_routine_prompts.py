@@ -454,6 +454,26 @@ class MergeMain(unittest.TestCase):
         self.assertIn("`coder: nothing to do on <repo>#<n>:", CODER_ROUTINE)
 
 
+class PlainDiffFallback(unittest.TestCase):
+    """SKILLS-102 (LAB-1650): a session that cannot pass the patch as a file sends Agent Author PR's plain-diff input,
+    never hand-typed base64. Fails on the prompts as they were, which named only gzip and base64."""
+
+    def test_both_coder_files_name_the_plain_diff(self):
+        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+            with self.subTest(name):
+                flat = text.replace("\n   ", " ")
+                self.assertIn("No shell file to pass", flat)
+                self.assertIn("starting with `diff --git`", flat)
+                self.assertIn("make_agent_patch.py", flat)
+                self.assertIn("--plain` in homelab-infra", flat)
+                self.assertIn("never hand-type base64", flat)
+
+    def test_shell_route_stays(self):
+        self.assertIn("git diff --full-index origin/main HEAD | gzip -9 | base64 -w0 > patch.b64", CODER_ROUTINE)
+        self.assertIn("-F patch=@patch.b64", CODER_ROUTINE)
+        self.assertIn("git diff --full-index origin/main HEAD | gzip -9 | base64 -w0", CODER_ROLE)
+
+
 class ConflictPatchRecipe(unittest.TestCase):
     """skills#67 review: the conflicted-case recipe ran `git diff ... -- $BOTH` unquoted and unchecked, so an empty
     list diffed every path (sending main's files) and a path with a space split. Runs the recipe from the prompt."""
