@@ -1,0 +1,25 @@
+{
+  "systems": ["personal", "work"],
+  "skills": {
+    "ask-matt": ["personal"],
+    "code-review": ["personal", "work"],
+    "codebase-design": ["personal", "work"],
+    "comment-check": ["personal", "work"],
+    "domain-modeling": ["personal", "work"],
+    "encode-corrections": ["personal", "work"],
+    "formal-verification": ["personal", "work"],
+    "grill-me": ["personal", "work"],
+    "grill-with-docs": ["personal", "work"],
+    "grilling": ["personal", "work"],
+    "implement": ["personal", "work"],
+    "improve-codebase-architecture": ["personal", "work"],
+    "iris-tickets": ["personal", "work"],
+    "morning": ["personal", "work"],
+    "retro": ["personal", "work"],
+    "setup-matt-pocock-skills": ["personal"],
+    "tdd": ["personal", "work"],
+    "teach": ["personal"],
+    "update-risk-evaluation": ["personal", "work"],
+    "writing-for-agents": ["personal", "work"]
+  }
+}
