@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Run the eval scenarios of each changed skill against the DEMO space and print pass or fail per scenario.
+
+The QA role runs this on a skill PR after the PR reviewer approves the current head and before merge (roles/qa.md).
+Scenarios are the files the repo already keeps, evals/<skill>/*.json: a JSON list of objects, each with a `name`,
+the fixture data the skill would otherwise read from a tool, and `expect_*` keys. How to add one: the
+"Skill fixture runs" section of README.md.
+
+Usage:
+  python3 scripts/skill_fixtures.py --pr MichaelHeaton/skills#84      changed skills of a PR (read with gh api)
+  python3 scripts/skill_fixtures.py skills/morning/SKILL.md evals/...  changed paths given directly
+  python3 scripts/skill_fixtures.py --skill morning                    one skill by name
+Options: --runner CMD (default: $SKILL_FIXTURES_RUNNER, else `claude -p`), --runs N (default 1; a scenario passes
+only if every run passes), --timeout SECONDS per run (default 600), --dry-run (print each prompt, run nothing).
+
+The runner gets the prompt on stdin and prints the skill's output on stdout. It is the model run, so it decides
+which tools exist; the prompt fences every Iris read and write to the DEMO space.
+
+Exit codes: 0 every scenario passed, 1 a scenario failed, 2 bad arguments or a failed PR read, 3 nothing failed but
+a changed skill has no fixtures (not a pass: the verdict names it).
+"""
+import argparse
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PATH_SKILL = re.compile(r"^(?:skills|evals)/([^/]+)/")
+PR_REF = re.compile(r"^([\w.-]+)/([\w.-]+)#(\d+)$")
+RESULT_LINE = re.compile(r"^RESULT:\s*(\{.*\})\s*$", re.M)
+
+PROMPT = """You are running the skill below on a test fixture. This is a fixture run, not real work.
+
+Rules for this run:
+- Iris: read and write only tickets in the DEMO space (refs that start with DEMO-). Never touch another space.
+- Write nothing outside Iris DEMO: no mail, no messages, no pull requests, no files outside this run.
+- The fixture JSON below stands in for the tool reads it names (report rows, a report error, attachment text,
+  upload results, versions). Use those values as the tool results and do not call the live tool for them.
+- Print the output the skill would produce for this request.
+
+Request: {request}
+
+Fixture:
+{fixture}
+{result_rule}
+--- SKILL.md ---
+{skill}"""
+
+RESULT_RULE = "\nEnd your answer with one line: `RESULT: ` then a JSON object with exactly these keys: {keys}.\n"
+
+
+def skills_from_paths(paths):
+    """Skill names that the changed paths touch, in first-seen order."""
+    names = []
+    for p in paths:
+        m = PATH_SKILL.match(p)
+        if m and m.group(1) not in names:
+            names.append(m.group(1))
+    return names
+
+
+def pr_paths(ref):
+    """Changed file paths of owner/repo#n, read page by page with gh api."""
+    m = PR_REF.match(ref)
+    if not m:
+        raise ValueError(f"--pr must be owner/repo#number, got {ref!r}")
+    owner, repo, number = m.groups()
+    paths, page = [], 1
+    while True:
+        out = subprocess.run(
+            ["gh", "api", f"repos/{owner}/{repo}/pulls/{number}/files?per_page=100&page={page}",
+             "--jq", ".[].filename"],
+            capture_output=True, text=True, check=True,
+        ).stdout.split()
+        paths += out
+        if len(out) < 100:
+            return paths
+        page += 1
+
+
+def fixture_files(skill, root=ROOT):
+    d = root / "evals" / skill
+    return sorted(d.glob("*.json")) if d.is_dir() else []
+
+
+def expectations(scenario):
+    return {k: v for k, v in scenario.items() if k.startswith("expect_")}
+
+
+def scalar_keys(scenario):
+    """Keys the RESULT line must carry: every expect_<key> that is not a list check."""
+    return [k[len("expect_"):] for k, v in expectations(scenario).items()
+            if k != "expect_lines" and not k.endswith(("_has", "_lacks")) and not isinstance(v, list)]
+
+
+def build_prompt(skill_text, scenario):
+    fixture = {k: v for k, v in scenario.items() if k != "name" and not k.startswith("expect_") and k != "prompt"}
+    keys = scalar_keys(scenario)
+    return PROMPT.format(
+        request=scenario.get("prompt", "Run the skill on the fixture."),
+        fixture=json.dumps(fixture, indent=2, ensure_ascii=False),
+        result_rule=RESULT_RULE.format(keys=", ".join(keys)) if keys else "",
+        skill=skill_text,
+    )
+
+
+def grade(scenario, output):
+    """Reasons the output fails the scenario's expectations; empty means pass."""
+    exp = expectations(scenario)
+    if not exp:
+        return ["scenario has no expect_* keys, so nothing can pass it"]
+    reasons = []
+    lines = [l.strip() for l in output.splitlines()]
+    at = 0
+    for want in exp.get("expect_lines", []):
+        try:
+            at = lines.index(want.strip(), at) + 1
+        except ValueError:
+            reasons.append(f"missing line (in order): {want}")
+    for key, values in exp.items():
+        if key.endswith("_has"):
+            reasons += [f"{key}: missing {v!r}" for v in values if v not in output]
+        elif key.endswith("_lacks"):
+            reasons += [f"{key}: found {v!r}" for v in values if v in output]
+    keys = scalar_keys(scenario)
+    if keys:
+        found = RESULT_LINE.findall(output)
+        try:
+            result = json.loads(found[-1]) if found else None
+        except json.JSONDecodeError:
+            result = None
+        if not isinstance(result, dict):
+            reasons.append("no RESULT: line with a JSON object")
+        else:
+            for k in keys:
+                if result.get(k) != exp[f"expect_{k}"]:
+                    reasons.append(f"{k}: expected {exp[f'expect_{k}']!r}, got {result.get(k)!r}")
+    return reasons
+
+
+def run_once(runner, prompt, timeout):
+    """(output, reasons) for one runner call; a runner error is a failure, never a pass."""
+    try:
+        done = subprocess.run(shlex.split(runner), input=prompt, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return "", [f"runner did not finish: {e}"]
+    if done.returncode != 0:
+        return done.stdout, [f"runner exit {done.returncode}: {done.stderr.strip()[-500:]}"]
+    return done.stdout, None
+
+
+def run(skills, runner, runs=1, timeout=600, dry_run=False, root=ROOT, out=sys.stdout):
+    passed = failed = 0
+    no_fixtures = []
+    for skill in skills:
+        files = fixture_files(skill, root)
+        if not files:
+            print(f"NO FIXTURES {skill}: no evals/{skill}/*.json", file=out)
+            no_fixtures.append(skill)
+            continue
+        skill_md = root / "skills" / skill / "SKILL.md"
+        for f in files:
+            label = f"{skill}/{f.name}"
+            if not skill_md.is_file():
+                print(f"FAIL {label}: skills/{skill}/SKILL.md is missing", file=out)
+                failed += 1
+                continue
+            skill_text = skill_md.read_text(encoding="utf-8")
+            for scenario in json.loads(f.read_text(encoding="utf-8")):
+                prompt = build_prompt(skill_text, scenario)
+                name = scenario.get("name", "(unnamed)")
+                if dry_run:
+                    print(f"DRY RUN {label}: {name}\n{prompt}\n", file=out)
+                    continue
+                reasons, output = [], ""
+                for i in range(runs):
+                    output, err = run_once(runner, prompt, timeout)
+                    got = err if err is not None else grade(scenario, output)
+                    reasons += [f"run {i + 1}: {r}" if runs > 1 else r for r in got]
+                print(f"{'FAIL' if reasons else 'PASS'} {label}: {name}", file=out)
+                for r in reasons:
+                    print(f"  reason: {r}", file=out)
+                for line in output.rstrip().splitlines():
+                    print(f"  | {line}", file=out)
+                failed += bool(reasons)
+                passed += not reasons
+    tail = f", no fixtures: {', '.join(no_fixtures)}" if no_fixtures else ""
+    print(f"skill-fixtures: {passed} passed, {failed} failed{tail}", file=out)
+    return 1 if failed else 3 if no_fixtures else 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("paths", nargs="*", help="changed paths (skills/<name>/... or evals/<name>/...)")
+    ap.add_argument("--pr", help="owner/repo#number: read its changed paths with gh api")
+    ap.add_argument("--skill", action="append", default=[], help="a skill name (repeatable)")
+    ap.add_argument("--runner", default=os.environ.get("SKILL_FIXTURES_RUNNER", "claude -p"))
+    ap.add_argument("--runs", type=int, default=1)
+    ap.add_argument("--timeout", type=int, default=600)
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args(argv)
+    if a.runs < 1:
+        ap.error("--runs must be at least 1")
+    paths = list(a.paths)
+    if a.pr:
+        try:
+            paths += pr_paths(a.pr)
+        except (ValueError, OSError, subprocess.CalledProcessError) as e:
+            print(f"skill-fixtures: could not read the PR's changed paths: {e}", file=sys.stderr)
+            return 2
+    skills = list(dict.fromkeys(a.skill + skills_from_paths(paths)))
+    if not skills:
+        print("skill-fixtures: no changed skills")
+        return 0
+    return run(skills, a.runner, a.runs, a.timeout, a.dry_run)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

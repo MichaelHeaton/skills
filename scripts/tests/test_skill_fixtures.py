@@ -1,0 +1,158 @@
+"""scripts/skill_fixtures.py runs a changed skill's evals/<skill>/ scenarios through a runner and prints pass or
+fail per scenario; a skill with no scenarios is reported as no fixtures, not as a pass.
+Run: python3 -m unittest scripts.tests.test_skill_fixtures -v"""
+import io
+import json
+import shlex
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import skill_fixtures as sf  # noqa: E402
+
+MORNING = json.loads((ROOT / "evals" / "morning" / "scenarios.json").read_text())
+
+
+def fake_runner(tmp, body):
+    """A runner command whose script reads the prompt on stdin and runs `body` (Python) with it as `prompt`."""
+    path = Path(tmp) / "runner.py"
+    path.write_text("import sys\nprompt = sys.stdin.read()\n" + body)
+    return f"{shlex.quote(sys.executable)} {shlex.quote(str(path))}"
+
+
+def make_repo(tmp, skill="demo", scenarios=None):
+    root = Path(tmp) / "repo"
+    (root / "skills" / skill).mkdir(parents=True)
+    (root / "skills" / skill / "SKILL.md").write_text("---\nname: demo\n---\nSay hello.\n")
+    if scenarios is not None:
+        (root / "evals" / skill).mkdir(parents=True)
+        (root / "evals" / skill / "scenarios.json").write_text(json.dumps(scenarios))
+    return root
+
+
+class Paths(unittest.TestCase):
+    def test_changed_paths_map_to_skills_once(self):
+        paths = ["skills/morning/SKILL.md", "evals/morning/scenarios.json", "evals/iris-tickets/scenarios.json",
+                 "roles/qa.md", "README.md"]
+        self.assertEqual(sf.skills_from_paths(paths), ["morning", "iris-tickets"])
+
+    def test_bad_pr_ref_is_a_usage_error(self):
+        self.assertEqual(sf.main(["--pr", "not-a-pr"]), 2)
+
+    def test_no_changed_skill_is_not_an_error(self):
+        self.assertEqual(sf.main(["roles/qa.md"]), 0)
+
+
+class Grade(unittest.TestCase):
+    def test_expect_lines_in_order(self):
+        s = {"name": "x", "expect_lines": ["a", "b"]}
+        self.assertEqual(sf.grade(s, "a\nzz\nb\n"), [])
+        self.assertTrue(sf.grade(s, "b\na\n"))
+
+    def test_has_and_lacks(self):
+        s = {"name": "x", "expect_ticket_has": ["grade D"], "expect_ticket_lacks": ["web link"]}
+        self.assertEqual(sf.grade(s, "grade D"), [])
+        self.assertEqual(len(sf.grade(s, "web link")), 2)
+
+    def test_scalar_expectations_read_the_last_result_line(self):
+        s = {"name": "x", "expect_work_type": "unplanned_work"}
+        self.assertEqual(sf.grade(s, 'RESULT: {"work_type": "unplanned_work"}'), [])
+        self.assertTrue(sf.grade(s, 'RESULT: {"work_type": "internal_projects"}'))
+        self.assertEqual(sf.grade(s, "no result"), ["no RESULT: line with a JSON object"])
+
+    def test_scenario_without_expectations_cannot_pass(self):
+        self.assertTrue(sf.grade({"name": "x"}, "anything"))
+
+
+class Prompt(unittest.TestCase):
+    def test_prompt_fences_demo_and_hides_expectations(self):
+        p = sf.build_prompt("SKILL BODY", MORNING[0])
+        self.assertIn("only tickets in the DEMO space", p)
+        self.assertIn("RCV-220", p)
+        self.assertNotIn("expect_lines", p)
+        self.assertNotIn("**Overdue**", p)
+        self.assertIn("SKILL BODY", p)
+
+    def test_scalar_expectation_asks_for_result_line_with_key_only(self):
+        p = sf.build_prompt("S", {"name": "x", "prompt": "File it.", "expect_cook_time_days": 7})
+        self.assertIn("Request: File it.", p)
+        self.assertIn("RESULT: ` then a JSON object with exactly these keys: cook_time_days", p)
+        self.assertNotIn(": 7", p)
+
+
+class Run(unittest.TestCase):
+    def test_morning_prints_one_line_per_scenario(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # The prompt leaves out the scenario name, so the fake runner answers by the fixture's first ref.
+            by_ref = {}
+            for s in MORNING:
+                key = s["report_rows"][0]["ref"] if s.get("report_rows") else s.get("report_error", "EMPTY")
+                by_ref[key] = "\n".join(s["expect_lines"])
+            body = ("import json\nby_ref = json.loads(%r)\nhit = [v for k, v in by_ref.items() if k != 'EMPTY' and k in prompt]\n"
+                    "print(hit[0] if hit else by_ref['EMPTY'])\n") % json.dumps(by_ref)
+            out = io.StringIO()
+            code = sf.run(["morning"], fake_runner(tmp, body), out=out)
+        lines = out.getvalue().splitlines()
+        results = [l for l in lines if l.startswith(("PASS ", "FAIL "))]
+        scen = [l for l in results if l.startswith(("PASS morning/scenarios.json", "FAIL morning/scenarios.json"))]
+        self.assertEqual(len(scen), len(MORNING))
+        for s, line in zip(MORNING, scen):
+            self.assertEqual(line, f"PASS morning/scenarios.json: {s['name']}")
+        self.assertEqual(code, 1)  # the mail-attachments scenarios get no matching answer from this runner
+        self.assertTrue(lines[-1].startswith("skill-fixtures: 4 passed, "))
+
+    def test_pass_fail_and_output_are_printed(self):
+        scenarios = [{"name": "says hello", "expect_lines": ["hello"]},
+                     {"name": "says bye", "expect_lines": ["bye"]}]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_repo(tmp, scenarios=scenarios)
+            out = io.StringIO()
+            code = sf.run(["demo"], fake_runner(tmp, "print('hello')\n"), root=root, out=out)
+        text = out.getvalue()
+        self.assertIn("PASS demo/scenarios.json: says hello\n  | hello\n", text)
+        self.assertIn("FAIL demo/scenarios.json: says bye\n  reason: missing line (in order): bye\n  | hello\n", text)
+        self.assertTrue(text.endswith("skill-fixtures: 1 passed, 1 failed\n"))
+        self.assertEqual(code, 1)
+
+    def test_skill_with_no_fixtures_is_reported_not_passed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_repo(tmp)
+            out = io.StringIO()
+            code = sf.run(["demo"], fake_runner(tmp, "print('x')\n"), root=root, out=out)
+        self.assertEqual(out.getvalue(), "NO FIXTURES demo: no evals/demo/*.json\n"
+                                         "skill-fixtures: 0 passed, 0 failed, no fixtures: demo\n")
+        self.assertEqual(code, 3)
+
+    def test_runner_error_is_a_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_repo(tmp, scenarios=[{"name": "s", "expect_lines": ["hello"]}])
+            out = io.StringIO()
+            code = sf.run(["demo"], fake_runner(tmp, "print('hello')\nsys.exit(4)\n"), root=root, out=out)
+        self.assertIn("reason: runner exit 4", out.getvalue())
+        self.assertEqual(code, 1)
+
+    def test_every_run_must_pass(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_repo(tmp, scenarios=[{"name": "s", "expect_lines": ["hello"]}])
+            counter = Path(tmp) / "n"
+            body = (f"from pathlib import Path\np = Path({str(counter)!r})\nn = int(p.read_text()) if p.exists() else 0\n"
+                    "p.write_text(str(n + 1))\nprint('hello' if n == 0 else 'nope')\n")
+            out = io.StringIO()
+            code = sf.run(["demo"], fake_runner(tmp, body), runs=2, root=root, out=out)
+        self.assertIn("reason: run 2: missing line (in order): hello", out.getvalue())
+        self.assertEqual(code, 1)
+
+    def test_dry_run_calls_no_runner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_repo(tmp, scenarios=[{"name": "s", "expect_lines": ["hello"]}])
+            out = io.StringIO()
+            code = sf.run(["demo"], "/nonexistent/runner", dry_run=True, root=root, out=out)
+        self.assertIn("DRY RUN demo/scenarios.json: s", out.getvalue())
+        self.assertEqual(code, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
