@@ -222,7 +222,8 @@ A collection of resources and components that work together, exposing or consumi
 
 A file that lists which items a deployment installs on which systems.
 - Source: common industry usage (no formal standard)
-- Scope note: `manifests/systems.json` in this repo: each skill id mapped to the systems it installs on (`personal`, `work`), with one row for every skill in `skills/`. It decides only which machines get a skill, not what a consumer may load.
+- Scope note: `manifests/systems.json` in this repo: each skill id mapped to the systems it installs on (`personal`, `work`), with one row for every skill in `skills/`. System here means a class of machine, not the catalog sense above. It decides only which machines get a skill, not what a consumer may load.
+- Related, not the same: [system](#system) (a set of catalog products, not a class of machine)
 
 ### Technology stack
 
