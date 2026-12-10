@@ -74,6 +74,10 @@ in full. Then:
    (LAB-1372). If the work needs one of those refused changes, that push is a Hand step ticket (see Hand steps)
    with the patch attached and the exact push in its runbook. The job opens the pull request and requests the
    owner's review.
+   No shell file to pass (the patch would be typed or copied by hand instead of sent with `-F patch=@file`): send
+   the plain unified diff as the patch input, the same `git diff --full-index origin/main HEAD` text starting with
+   `diff --git` (or `python3 scripts/make_agent_patch.py origin/main --plain` in homelab-infra), which the job also
+   takes (LAB-1650); never hand-type base64, which arrives corrupted at any size. The shell route stays the default.
    To fix review findings on a pull request the owner opened (not only the App's), dispatch with `target_branch`
    set to that pull request's head branch: the job adds one Verified commit by the App to it and leaves the title
    and body alone. It refuses a pull request opened by anyone else (LAB-1658).
