@@ -22,7 +22,7 @@ A test checks the cases someone thought to write. A formal check covers every ca
 1. Pick the target from the code: the promise whose break costs most and that tests reach least. Ask only what the code can't tell you.
 2. Pick the tool from the question. Ordering and race questions suit a model checker over a small model (TLA+ by default). "Every input" questions suit a verifier that runs on the code, or generated-input tests when the language has none.
 3. Verify one property, seen to fail first.
-4. Leave a project-local verify skill where the repo keeps its skills (for Claude Code, `.claude/skills/<name>/SKILL.md`). It names the files and functions it covers, the commit where the model last matched the code, the command to run, and how to tell a bug from a model error.
+4. Leave a project-local verify skill in the folder the harness reads its skills from. It names the files and functions it covers, the commit where the model last matched the code, the command to run, and how to tell a bug from a model error.
 5. Before hand-off, follow that skill as the next agent would, on a scratch change that breaks the property. It must catch it. Then drop the scratch change.
 
 ## Bringing a check back in line
