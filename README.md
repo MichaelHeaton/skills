@@ -8,6 +8,10 @@
 
 [rules/standing-rules.md](rules/standing-rules.md) is how work is done in every repo, by people and agents alike. Each line names what enforces it. Lessons go there or into a check, never only into an agent's memory. Checked by `python3 -m unittest scripts.tests.test_standing_rules`.
 
+## Which machine gets which skill
+
+[manifests/systems.json](manifests/systems.json) flags every skill for `personal`, `work` or both. A deploy reads it and installs only the skills flagged for the machine's system, so a skill reaches a machine because someone put it there, not because it was in the repo. Format and the editing rule: [manifests/README.md](manifests/README.md). Checked by `python3 -m unittest scripts.tests.test_systems_manifest`.
+
 ## Claude project profiles
 
 `profiles/claude-projects/` holds the shared project-instruction template and one file per Claude project (name, icon, colour, scope, repos, models, instructions), plus the [UI checklist](profiles/claude-projects/_ui-checklist.md). Check with `python3 scripts/claude_projects.py lint`; tests: `python3 -m unittest scripts.tests.test_claude_projects`.
