@@ -46,8 +46,9 @@ CLUB_RULES = COMMON_RULES + [
 TEMPLATES = {"_template.md": HOMELAB_RULES, "_template-club.md": CLUB_RULES}
 # Own-setup projects (template: own) must carry none of these.
 HOMELAB_TERMS = ["homelab-infra", "Agent Author PR", "Terrarium-Agent", "platform-bootstrap", "Vault", "PR Review Post"]
-# Environment-specific or stale terms blocked from the repo (LAB-1325 X1, project rules).
-BANNED = [r"specterrealm", r"\bKong\b", r"336090301942", r"\bPlane\b", r"\bAdobe\b", r"\bUV Cyber\b", r"\bUVCYBER\b",
+# Environment-specific or stale terms blocked from the repo (LAB-1325 X1, project rules). Any standalone 12-digit
+# number is blocked as a possible AWS account ID, so no real one is written here.
+BANNED = [r"specterrealm", r"\bKong\b", r"\b\d{12}\b", r"\bPlane\b", r"\bAdobe\b", r"\bUV Cyber\b", r"\bUVCYBER\b",
           r"https?://\S*\.(?:specterrealm|mccleaton)\.", r"\brealm\b"]
 BANNED_EXEMPT = ("Kong (being replaced by agentgateway)",)  # naming a stale fact to flag is allowed
 
