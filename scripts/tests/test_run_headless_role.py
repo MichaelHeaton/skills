@@ -625,7 +625,7 @@ class ApiReviewer(unittest.TestCase):
         self.assertTrue(any(a.endswith("/pr-data") for a in self.flag_values(args, "--add-dir")))
 
     def test_api_reviewer_gets_the_skills_clone_for_the_class_list(self):
-        # SKILLS-78: the prompt classifies findings from roles/review-finding-classes.md in the skills clone.
+        # The prompt classifies findings from roles/review-finding-classes.md in the skills clone.
         r = self.run_wrapper(*self.api_args(), **self.api_env())
         self.assertEqual(r.returncode, 0, r.stderr)
         args = self.claude_args()
