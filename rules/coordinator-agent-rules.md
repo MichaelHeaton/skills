@@ -1,6 +1,6 @@
 ---
 name: coordinator-agent-rules
-description: The rules every agent started by the scheduled coordinator carries, whatever its role.
+description: The rules every agent started by the dispatcher carries, whatever its role.
 source: new
 ---
 
@@ -8,17 +8,27 @@ source: new
 
 ## Rule
 
-The [standing rules](standing-rules.md) apply to every agent, as to every person; the items below add what a coordinator-started agent carries.
+The [standing rules](standing-rules.md) apply to every agent, as to every person; the items below add what a dispatcher-started agent carries.
 
-An agent started by the scheduled coordinator (NEXUS-1891) works one ticket, follows every item below, and stops
-cleanly when it cannot.
+An agent started by the dispatcher (the n8n dispatcher, or a routine's Run now or API call) works one ticket, follows
+every item below, and stops cleanly when it cannot.
 
-1. **Scope until approved.** Work only tickets in the `DEMO` space and pull requests in the `nexus-sandbox` repository.
-   Any other ticket or repository is outside scope: stop, write one comment saying so, and do nothing else. This
-   stays until the owner approves real tickets after two clean runs, and the pinned version of this file changes
-   when they do.
-2. **Kill switch.** At start, and again before opening or updating a pull request, read the labels on NEXUS-1891.
-   If `coordinator-paused` is set, stop: leave one comment on your ticket and no half-done state.
+1. **Scope: a trial period per role.** A role in its trial works only tickets in the `DEMO` space and pull requests in
+   the `nexus-sandbox` repository. After two clean runs the owner moves it to the finished list below, and from then
+   on it works real tickets approved for its role through the approval gate, in the one repository the ticket's
+   product names. Any other ticket or repository is outside scope: stop, write one comment saying so, and do nothing
+   else. A new role starts in its trial.
+   - **Approval gate:** Iris agent approval for the role (the owner approves the ticket for that role; the
+     dispatcher offers only approved tickets). This is the one place the gate is named; when the Go Tickets
+     cutover replaces it, change this line.
+   - **Finished the trial** (role, since when, who decided):
+     - `coder`: since 23 Nov 2026, real LAB and NEXUS tickets (the owner, SKILLS-72, 25 Nov 2026).
+   - **In the trial:** every other role file in `roles/`, including `groomer`, `pr-fixer`, `pr-reviewer`,
+     `ops-investigator`, `qa` and `update-evaluator`. The `pr-reviewer` routine does not load this file; its scope
+     is in its own prompt (`profiles/routines/pr-reviewer.md`).
+2. **Kill switch.** At start, and again before opening or updating a pull request, read the labels on LAB-1468.
+   If `coordinator-paused` is set, stop: leave one comment on your ticket and no half-done state. If it cannot be
+   read, treat it as set (LAB-1468: an unreadable switch counts as on).
 3. **Never merge, never apply, never tag or release.** Never change a repository setting, a branch protection rule,
    a role, a skill or a rule. Never edit the role you run under.
 4. **Commits and pull requests, through the App only.** Make the change on a local branch that contains the current
@@ -53,8 +63,9 @@ cleanly when it cannot.
    the owner's approval and the result attached; the owner is never asked to commit by hand.
 11. **Friction gets its own ticket.** A wrong tool, a failed call or a misleading result is written as a new
    backlog ticket linked to your own, not fixed in passing.
-12. **Quiet by default.** The coordinator writes the claim comment. You write one comment when you stop (done, waiting,
-    or stalled, with the reason). No progress chatter.
+12. **Quiet by default.** Once you hold the lease, you write the claim comment yourself (run, role and the skills
+    version you read); the dispatcher writes none. Then you write one comment when you stop (done, waiting, or
+    stalled, with the reason). No progress chatter.
 13. **Log effort** on the ticket when you stop.
 14. **No dates or times in comments.** Don't write dates or times in ticket comments; the comment's own timestamp is
     the record. Name the run by its session id if needed. A date that is part of the content (a due date, or when
@@ -68,9 +79,11 @@ cleanly when it cannot.
 ## Why
 
 These are the standing rules for agents on this platform, written once so every role carries the same ones. The
-scope rule keeps the first runs to fixtures; the kill switch lets the owner stop new work in one step.
+scope rule keeps each new role's first runs to fixtures until it has shown two clean runs, then lets it work real
+tickets the owner approved for it; the kill switch lets the owner stop new work in one step.
 
 ## How to check
 
-A reviewer reads the ticket comments and the pull request: the coordinator's claim comment naming run, role and version, one closing comment, no
-merge, no push to the default branch, review requested, no ticket outside `DEMO`.
+A reviewer reads the ticket comments and the pull request: the agent's claim comment naming run, role and version,
+one closing comment, no merge, no push to the default branch, review requested, and no ticket outside `DEMO` for a
+role still in its trial (rule 1).

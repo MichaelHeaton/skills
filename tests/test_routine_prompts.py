@@ -363,7 +363,7 @@ class InventoryAndWording(unittest.TestCase):
         # Review nit on skills#44: the row said 13 rules, 2026-11-16 and flagged rule 4 as a scratch-branch push.
         row = next(l for l in read("docs/skills-inventory.md").splitlines() if l.startswith("| `rules/coordinator-agent-rules.md`"))
         self.assertIn("The 15 rules", row)
-        self.assertIn("2026-11-28", row)
+        self.assertIn("2026-12-10", row)  # SKILLS-72 changed the rules file on this date
         self.assertNotIn("scratch-branch push", row)
         # Review nit on skills#44 at d7ecb1f: a file changed on 2026-11-28 is not "the oldest file in the repo".
         self.assertNotIn("oldest file", row)

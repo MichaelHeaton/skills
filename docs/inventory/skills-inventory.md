@@ -215,7 +215,7 @@ All 120 are deployed to `~/.claude/skills/<name>` as per-item symlinks by `make 
 
 | Files | Purpose | Verdict | Reason | Loaded by today |
 | --- | --- | --- | --- | --- |
-| branch-guard.py, branch-guard-track.py, branch-guard-missing-nudge.py | PreToolUse/PostToolUse: block a commit when the branch does not match the recorded expectation | keep (as idea) | Needs rewrite for the App-only/scratch-branch flow; blocks plain `git commit`, which coordinator rules already forbid | Claude Code via `~/.claude/hooks` symlinks and a hand-edited `~/.claude/settings.json` (not in repo; to check on Mac) |
+| branch-guard.py, branch-guard-track.py, branch-guard-missing-nudge.py | PreToolUse/PostToolUse: block a commit when the branch does not match the recorded expectation | keep (as idea) | Needs rewrite for the App-only patch-mode flow; blocks plain `git commit`, which coordinator rules already forbid | Claude Code via `~/.claude/hooks` symlinks and a hand-edited `~/.claude/settings.json` (not in repo; to check on Mac) |
 | cursor-ide-commit-guard.py | Block file edits on the wrong branch inside Cursor | fix | Cursor-specific; this is the guard for the Cursor-on-Mac case | Claude Code via `~/.claude/hooks` symlinks and a hand-edited `~/.claude/settings.json` (not in repo; to check on Mac) |
 | git-ops-reminder.py, git-ops-track.py | Nudge toward the git-ops skill | retire | Reminder pair exists only because git-ops is a 553-line skill; drop if git-ops is rewritten | Claude Code via `~/.claude/hooks` symlinks and a hand-edited `~/.claude/settings.json` (not in repo; to check on Mac) |
 | issue-create-reminder.py/-track.py, issue-update-reminder.py/-track.py, ticket-write-verify-reminder.py/-track.py, confluence-section-edit-reminder.py/-track.py | Nudge toward the issue-*/ticket-write-verify/confluence skills | retire | Target skills are Jira/GitHub/Confluence based; superseded by Iris | Claude Code via `~/.claude/hooks` symlinks and a hand-edited `~/.claude/settings.json` (not in repo; to check on Mac) |
@@ -271,7 +271,7 @@ Note: the `skills` design doc line 4 says "Earlier wording that says 'the skills
 | Between | Conflict |
 | --- | --- |
 | ai-skills `CLAUDE.md:25` vs `scripts/install-system.sh:2-3`, `principles/deployment.md`, `Makefile` help | Copy-only vs per-item symlinks. `docs/multi-ai.md` and `memory/feedback_repo_first.md` also say copy. A Mac installed under an older version has copies, so what Cursor loads depends on which install ran last. |
-| ai-skills `CLAUDE.md` (branch `feat/...`, `gh pr create`) vs skills `rules/coordinator-agent-rules.md` rule 4 | Plain git/`gh pr create` vs PRs only through the App with scratch branch `claude/<slug>`. |
+| ai-skills `CLAUDE.md` (branch `feat/...`, `gh pr create`) vs skills `rules/coordinator-agent-rules.md` rule 4 | Plain git/`gh pr create` vs PRs only through the App (Agent Author PR in patch mode, branch `claude/<slug>`). |
 | ai-skills Cursor rule `02-ticket-workflow-status.mdc` vs Iris workflow | Board states and Jira transitions vs backlog/groomed/in_progress/pr_open/qa/closed. |
 | ai-skills `issue-*` skills vs skills `groomer`, `coder` roles | Two ticket procedures for two ticket systems. |
 | ai-skills `dev-team-*` agents, `reviewer` agent, `contextual-pr-review`, `deep-review` vs skills `coder`, `pr-reviewer` | Same jobs in two formats. |
