@@ -485,6 +485,19 @@ class RequiredContextsAndBehindBy(unittest.TestCase):
         iris_line = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("Iris: use only"))
         self.assertIn("ci_run_status", iris_line)
 
+    def test_missing_context_wait_is_bounded(self):
+        line = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Missing required context"))
+        self.assertNotIn("give it time", line)
+        self.assertIn("once a minute for up to 10 minutes", line)
+
+    def test_ci_run_status_missing_or_erroring_goes_to_a_hand_step(self):
+        line = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Missing required context"))
+        self.assertIn("If ci_run_status is not on the connector or returns an error, do not retry it", line)
+        self.assertIn("go straight to the Hand step ticket", line)
+        self.assertLess(line.index("returns an error"), line.index("it is a Hand step ticket (step 6)"))
+        header = read("profiles/routines/coder.md").split("## Prompt")[0]
+        self.assertIn("ci_run_status", header)
+
     def test_comments_state_contexts_and_behind_by(self):
         self.assertIn("`coder: nothing to do on <repo>#<n>: <mergeable_state>, behind_by <N>, required "
                       "<context>=<state at head> for each required context,", CODER_ROUTINE)
