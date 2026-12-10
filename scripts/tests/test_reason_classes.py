@@ -86,7 +86,28 @@ class CoderStop(unittest.TestCase):
         self.assertIn("reason class", stops)
         self.assertIn("`end_lease`", stops)
         self.assertIn("never refuses silently", stops)
-        self.assertLess(stops.index("hand-back: <class>"), stops.index("`end_lease`"))
+        hand_back = stops.split("Every other stop after the lease", 1)[1]
+        self.assertLess(hand_back.index("hand-back: <class>"), hand_back.index("`end_lease`"))
+
+    def test_step_2_stops_comment_and_end_the_lease_without_a_status_move(self):
+        # A hand-back would move a ticket that is not this run's to move (another agent's claim, pr_open, qa, closed).
+        stops = flat("roles/coder.md").split("## Stops", 1)[1]
+        exceptions = stops.split("Every other stop after the lease", 1)[0]
+        for stop in ("the kill switch", "out of scope", "another agent holding the claim",
+                     "not groomed or in progress"):
+            self.assertIn(stop, exceptions)
+        self.assertRegex(exceptions, r"leave the status where it is")
+        self.assertRegex(exceptions, r"`stop: <one-line reason>`, call `end_lease` \(reason `released`\)")
+        self.assertIn("no status move", exceptions)
+
+
+class SharedWaitsBullet(unittest.TestCase):
+    def test_a_role_still_on_person_waits_says_so_and_names_its_follow_up(self):
+        for rel in ("roles/coder.md", "roles/pr-fixer.md"):
+            self.assertIn("A decision follows the role's Stops.", flat(rel), rel)
+        fixer_stops = flat("roles/pr-fixer.md").split("## Stops", 1)[1]
+        self.assertIn("on a wait for a person's decision", fixer_stops)
+        self.assertRegex(fixer_stops, r"still asks for a person's decision with a wait.*SKILLS-249")
 
 
 if __name__ == "__main__":

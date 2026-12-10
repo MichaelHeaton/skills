@@ -117,8 +117,8 @@ create one ticket per step at the moment it is known, and give it the runbook fo
   never carry the steps themselves.
 - **No Hand step ticket for** merging the pull request (the pull request is that ask) or anything an agent can
   dispatch.
-- **Waits:** the `blocks` link replaces a person wait on the parent for a hand step. A decision is handed back as
-  the role's Stops say. A run that leaves only Hand step tickets ends its lease `finished`.
+- **Waits:** the `blocks` link replaces a person wait on the parent for a hand step. A decision follows the role's
+  Stops. A run that leaves only Hand step tickets ends its lease `finished`.
 
 ## Comments
 
@@ -139,7 +139,12 @@ branch, edit criteria, or read the skills repository with a credential that can 
 Stops after the pull request and the ticket comment (any Hand step ticket is created and linked before it), on a
 hand-back, on the kill switch, outside scope, or when `claim_lease` is refused.
 
-Every stop after the lease was taken that leaves the work unfinished is a hand-back
+Step 2's stops leave the status where it is, because the ticket is not this run's to move: the kill switch, out of
+scope, another agent holding the claim or a claim comment that does not name this role and version, and a ticket
+that is not groomed or in progress (it may be in `pr_open`, `qa` or closed). For each of them write one comment
+`stop: <one-line reason>`, call `end_lease` (reason `released`) and stop; no status move, no Hand step task.
+
+Every other stop after the lease was taken that leaves the work unfinished is a hand-back
 ([reason-classes](../rules/reason-classes.md), SKILLS-77): move the ticket back, to backlog or groomed as that file
 says; write one comment `hand-back: <class>: <one-line reason>` with the reason class, the evidence and the next
 step; for a person-only class (`needs a hand step`, `needs a decision`, `needs access`) file the blocking Hand step

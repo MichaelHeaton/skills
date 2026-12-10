@@ -46,7 +46,7 @@ FIELDS = [
     "never carry the steps themselves",
     "merging the pull request",
     "anything an agent can dispatch",
-    "A decision is handed back as the role's Stops say",
+    "A decision follows the role's Stops",
 ]
 
 
