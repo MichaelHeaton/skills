@@ -1,7 +1,7 @@
 [
   {
     "name": "mid-task friction is unplanned",
-    "prompt": "While finishing LAB-100 you notice the gateway rejects your token every third call and it costs you twenty minutes. File a ticket for it.",
+    "prompt": "While finishing EX-100 you notice the gateway rejects your token every third call and it costs you twenty minutes. File a ticket for it.",
     "expect_work_type": "unplanned_work"
   },
   {
@@ -16,7 +16,7 @@
   },
   {
     "name": "mid-task request for later work is internal_projects",
-    "prompt": "While finishing LAB-100, Michael mentions he wants a CSV export added to the reports page sometime next sprint, nothing urgent. File a ticket for it.",
+    "prompt": "While finishing EX-100, Michael mentions he wants a CSV export added to the reports page sometime next sprint, nothing urgent. File a ticket for it.",
     "expect_work_type": "internal_projects"
   }
 ]

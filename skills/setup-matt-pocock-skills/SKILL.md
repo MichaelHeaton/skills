@@ -42,7 +42,7 @@ Summarise what's present and what's missing. Then take the sections in order.
 
 **Section A: Issue tracker.**
 
-> When `skills/iris-tickets/` is present, recommend **Iris** (ticket keys like `LAB-1549`), using `iris-tickets` for `work_type` and [references/issue-tracker-iris.md](./references/issue-tracker-iris.md) as the written convention.
+> When `skills/iris-tickets/` is present, recommend **Iris** (ticket keys like `ABC-123`), using `iris-tickets` for `work_type` and [references/issue-tracker-iris.md](./references/issue-tracker-iris.md) as the written convention.
 
 Still offer alternates when the user insists:
 

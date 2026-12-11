@@ -10,7 +10,7 @@ Upstream `setup-matt-pocock-skills` @ `6f7f783…` assumes **GitHub Issues** as 
 | Ticket filing | `gh issue create` | **`iris-tickets` skill** + Iris tooling (`skills/iris-tickets/SKILL.md`) |
 | Work types | (not in upstream tracker docs) | **`work_type`** on every Iris ticket per `iris-tickets` |
 | In-flight design | `GLOSSARY.md` + `docs/adr/` only | Also **`docs/design/`** for program notes until promoted to ADRs |
-| PR linkage | GitHub-native blocking edges | **`Part of LAB-xxxx`** in PR body; Iris links are manual until adapter skills land |
+| PR linkage | GitHub-native blocking edges | **`Part of ABC-123`** in PR body; Iris links are manual until adapter skills land |
 | Triage labels | Section B + `gh label create` | **Skipped** until `triage` skill is imported |
 | `agents/openai.yaml` | Present upstream | **Omitted** (harness display metadata) |
 

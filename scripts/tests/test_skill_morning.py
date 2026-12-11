@@ -71,8 +71,8 @@ class MorningSkill(unittest.TestCase):
         self.assertIn("Never write the empty line for a failed read", TEXT)
 
     def test_example_line_in_the_skill_matches_the_format(self):
-        example = re.search(r"^\s*`(- \[LAB-12\].*)`$", RAW, re.M).group(1)
-        row = {"ref": "LAB-12", "title": "Renew the hub subscription", "due_date": "2026-12-15", "days_left": 7}
+        example = re.search(r"^\s*`(- \[EX-7\].*)`$", RAW, re.M).group(1)
+        row = {"ref": "EX-7", "title": "Renew the hub subscription", "due_date": "2026-12-15", "days_left": 7}
         self.assertEqual(example, due_line(row))
 
     def test_scenarios_match_the_format(self):

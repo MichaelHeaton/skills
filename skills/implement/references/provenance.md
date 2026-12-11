@@ -11,4 +11,4 @@ Adapted from mattpocock/skills `skills/engineering/implement` (https://github.co
 
 ## Kept in meaning
 
-- TDD at seams via Skill tool; regular typecheck/test cadence; closing `code-review`; commit on current branch.
+- TDD at seams, following the coder role's TDD reference; regular typecheck/test cadence; closing `code-review`; commit on current branch.

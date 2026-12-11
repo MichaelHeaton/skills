@@ -41,7 +41,7 @@ with its wait note. If there are none, write one line: `Nothing is waiting on yo
 2. List every row in the report's order, under two plain sub-headings: **Overdue** for rows with `days_left` below 0,
    then **Due soon** for the rest. Leave out a sub-heading that would be empty.
 3. Each row is one line: the ticket link and title, the due date, then the days left:
-   `- [LAB-12](https://iris.specterrealm.com/tickets/LAB-12) Renew the hub subscription: due Tue 15 Dec 2026 (Mountain), 7 days left`
+   `- [EX-7](https://iris.specterrealm.com/tickets/EX-7) Renew the hub subscription: due Tue 15 Dec 2026 (Mountain), 7 days left`
    - The due date is the row's `due_date`, a calendar date, written as weekday, day, month and year with `(Mountain)`
      after it. Do not convert it between time zones: shifting a date-only value can move it by a day.
    - The days left come from the row's `days_left`, never from your own arithmetic: the report counts them on the

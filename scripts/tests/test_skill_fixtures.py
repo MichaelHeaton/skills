@@ -98,7 +98,7 @@ class Prompt(unittest.TestCase):
         p = sf.build_prompt("SKILL BODY", MORNING[0])
         self.assertIn("You have no tools in this run.", p)
         self.assertIn("in the DEMO space", p)
-        self.assertIn("RCV-220", p)
+        self.assertIn("EX-1", p)
         self.assertNotIn("expect_lines", p)
         self.assertNotIn("**Overdue**", p)
         self.assertIn("SKILL BODY", p)

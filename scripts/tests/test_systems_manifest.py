@@ -70,7 +70,7 @@ class SystemsManifestTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "systems.json"
             path.write_text(
-                '{"systems": ["personal"], "skills": {"tdd": ["personal"], "tdd": ["personal"]}}',
+                '{"systems": ["personal"], "skills": {"retro": ["personal"], "retro": ["personal"]}}',
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "duplicate key"):
