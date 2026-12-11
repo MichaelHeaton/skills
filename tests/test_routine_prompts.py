@@ -136,9 +136,19 @@ class ReviewerPrompts(unittest.TestCase):
             self.assertIn("homelab-dispatch, nexus-infra, nexus-edge", text, f"{name} repo list lacks the nexus repos")
 
     def test_cp_verdant_is_reviewed(self):
-        # cp-verdant PRs are reviewed like any other; its Woodpecker checks are read as required checks.
-        for name, text in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
-            self.assertIn("my-workbench, minecraft-modpack-cp-verdant", text, f"{name} repo list lacks cp-verdant")
+        # cp-verdant's gates are Woodpecker commit statuses only (no check runs), so each prompt must read them.
+        for name, prompt in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
+            self.assertIn("my-workbench, minecraft-modpack-cp-verdant", prompt, f"{name} repo list lacks cp-verdant")
+            text = re.sub(r"\s+", " ", prompt).replace("`", "")
+            self.assertIn("minecraft-modpack-cp-verdant: its gates are", text, f"{name} has no cp-verdant note")
+            note = text[text.index("minecraft-modpack-cp-verdant: its gates are"):]
+            note = note[:note.index(". ", note.index("its own Checks bullet")) + 1]
+            for item in ("ci/woodpecker/pr/pack-validate", "ci/woodpecker/pr/prettier", "commits/<sha>/status",
+                         "its own Checks bullet", "failing, pending or missing is a finding"):
+                self.assertIn(item, note, f"{name}'s cp-verdant note lacks {item!r}")
+        layout = re.sub(r"\s+", " ", read("roles/pr-review-layout.md")).replace("`", "")
+        for item in ("ci/woodpecker/pr/pack-validate", "ci/woodpecker/pr/prettier"):
+            self.assertIn(item, layout, f"layout lacks cp-verdant's {item!r}")
 
     def test_my_workbench_is_reviewed_with_its_own_gate(self):
         # my-workbench PRs are reviewed; its one gate is a Woodpecker status, not a check run.
