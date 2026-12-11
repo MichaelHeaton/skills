@@ -34,7 +34,7 @@ Project settings are not API-managed, so each project is set up by hand in claud
 | 5 | Models | Coordinator and Threads as listed; turn on "Continue threads automatically when usage limits reset" when `continue_on_reset` is true | `models_coordinator`, `models_threads`, `continue_on_reset` |
 | 6 | Cloud environment | the environment named, which must already be set up from its file in `profiles/cloud-environments/` (see that folder's `_ui-checklist.md`) | `environment` |
 | 7 | Repositories | exactly the repos listed, nothing else | `repos` |
-| 8 | Connectors | the daily Iris connector (`/mcp/daily`) only. Full `iris-mcp` is off everywhere; switch it on in a single session only for one-off work the daily connector cannot do (CRM imports, wiki), then off. Until LAB-1321 lands, the agent projects still list `iris-mcp`; the profile states the target | `connectors` |
+| 8 | Connectors | the daily Iris connector (`/mcp/daily`) only. Full `iris-mcp` is off everywhere; switch it on in a single session only for one-off work the daily connector cannot do (CRM imports, wiki), then off. | `connectors` |
 
 ## Check it worked
 

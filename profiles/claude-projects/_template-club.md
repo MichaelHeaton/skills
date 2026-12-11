@@ -2,8 +2,8 @@
 
 The text pasted into **Memory > Project instructions** of the club projects (Flyers Cycling Club, Ride Cedar Valley), LAB-1364 Q5 option A.
 Between the two `---` lines is the instruction text. `[[ project.* ]]` placeholders come from the project's file in this folder;
-`[[ tracker.* ]]` and `[[ workspace.* ]]` come from the environment's answer file (LAB-1341). Render with
-`python3 scripts/claude_projects.py render <slug> --ticket-url https://<your tracker>/tickets` (the project file carries `workspace_suite`).
+`[[ tracker.* ]]` comes from the environment's answer file (LAB-1341) and `[[ workspace.suite ]]` from the project file's `workspace_suite`. Render with
+`python3 scripts/claude_projects.py render <slug> --ticket-url https://<your tracker>/tickets`.
 
 It keeps the general rules of `_template.md` and drops the homelab-only ones (Agent Author PR via the homelab repo, platform-bootstrap, Vault).
 Generic only: no hostnames, no member or club details.
