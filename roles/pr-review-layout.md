@@ -66,7 +66,9 @@ Verdict: ready to merge
   my-workbench's one gate is `scripts/lint.sh`, reported as `ci/woodpecker/pr/checks` (`- ✅ ci/woodpecker/pr/checks
   (scripts/lint.sh)`), plus a bullet for its signed commits (LAB-2064).
   skills reports its checks as the check run `checks` and as the commit status `ci/woodpecker/pr/checks`; each
-  gets its own bullet (`- ✅ ci/woodpecker/pr/checks (Woodpecker copy of checks)`, SKILLS-110).
+  gets its own bullet (`- ✅ ci/woodpecker/pr/checks (Woodpecker copy of checks)`, SKILLS-110). skills asks for
+  approval on every pull request, so a status still `Pipeline is pending approval` is not a finding:
+  `- ⚠️ ci/woodpecker/pr/checks: waiting for approval (<status link>)`.
 - `### Ticket`: one bullet per criterion.
 - `<details><summary>Details</summary>` ... `</details>`: the longer reasoning, one point per bullet.
 - Last, on its own line, exactly one of `Verdict: ready to merge` or `Verdict: changes needed`.

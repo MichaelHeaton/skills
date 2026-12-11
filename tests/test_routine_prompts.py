@@ -156,9 +156,17 @@ class ReviewerPrompts(unittest.TestCase):
             note = text[text.index("skills (SKILLS-110)"):]
             for item in ("ci/woodpecker/pr/checks", "commits/<sha>/status", "its own Checks bullet"):
                 self.assertIn(item, note, f"{name}'s skills note lacks {item!r}")
+            # skills asks for approval on every pull request, so the status is usually pending approval when the
+            # reviewer runs; that must not be a finding (review of skills#87).
+            note = note[:note.index(". ", note.index("its own Checks bullet")) + 1]
+            self.assertNotIn("failing, pending or missing is a finding", note, f"{name} flags pending approval")
+            for item in ("Pipeline is pending approval", "⚠️ waiting for approval (<status link>)",
+                         "not a finding"):
+                self.assertIn(item, note, f"{name}'s skills note lacks {item!r}")
         layout = re.sub(r"\s+", " ", read("roles/pr-review-layout.md")).replace("`", "")
         self.assertIn("skills reports its checks as the check run checks and as the commit status "
                       "ci/woodpecker/pr/checks", layout)
+        self.assertIn("- ⚠️ ci/woodpecker/pr/checks: waiting for approval (<status link>)", layout)
 
     def test_coder_start_is_on_changes_needed(self):
         self.assertNotIn("after an Important finding", REVIEWER_ROUTINE)
