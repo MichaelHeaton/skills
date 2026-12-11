@@ -1,7 +1,7 @@
-# Skill writing guide: goal-oriented or step-by-step (LAB-1340)
+# Skill writing guide: goal-oriented or step-by-step
 
 Status: proposal for review. Nothing here is decided until Mike says so.
-Written 21 Nov 2026 (Mountain) for the rewrite in LAB-1326. Part of the decided design in
+Written 21 Nov 2026 (Mountain) for the planned rewrite. Part of the decided design in
 [skills-repo-structure.md](skills-repo-structure.md); this guide adds only the writing style.
 
 ## Summary
@@ -64,7 +64,7 @@ in depth, so I make no claim about their conventions.
 
 | Question | Goal-oriented (outcome, constraints, done-criteria) | Step-by-step (numbered procedure) |
 | --- | --- | --- |
-| Unattended runs (LAB-1288, scheduled coordinator) | Strong when the environment varies, since the model adapts. Weak where nobody is watching and a wrong adaptation is costly, unless the stop conditions and done-criteria are explicit. | Strong for a fixed, short sequence. Brittle when a step no longer applies: the model either follows it blindly or silently skips it. |
+| Unattended runs (scheduled coordinator) | Strong when the environment varies, since the model adapts. Weak where nobody is watching and a wrong adaptation is costly, unless the stop conditions and done-criteria are explicit. | Strong for a fixed, short sequence. Brittle when a step no longer applies: the model either follows it blindly or silently skips it. |
 | Token size | Short. Cost is mostly the description and a few constraints. | Longer. Long procedures also tempt the model to restate each step, and they grow as edge cases are patched in. |
 | Surviving tool renames (Q4) | Good: it names the action ("claim the ticket"), which the capability map resolves per surface. | Poor if steps name tools inline; fine if each step names an action and the map resolves it. |
 | Auditability and review | Needs good done-criteria, or a reviewer cannot tell a right route from a wrong one. | Easy to diff and review; the plan is written down. |
@@ -280,7 +280,7 @@ frontmatter `metadata` map, so older skills stayed valid. This repo starts with 
 
 ## Testing the choice
 
-The recommendation should be checked with data on the first rewrites in LAB-1326, not argued. Protocol, kept small:
+The recommendation should be checked with data on the first rewrites, not argued. Protocol, kept small:
 
 1. Pick three real skills from the inventory: one mostly step-by-step and routine (ticket grooming), one judgement
    heavy (PR review), one with an exact output (a claim comment or PR body).
@@ -293,7 +293,7 @@ The recommendation should be checked with data on the first rewrites in LAB-1326
    builder can tell why the run did what it did.
 6. Record the result in the skill's PR. If the strict version wins for a skill, keep it and note why here.
 
-This needs the headless runner proof (LAB-1327) before unattended runs on DEMO are possible, so this step waits on
+This needs the headless runner proof before unattended runs on DEMO are possible, so this step waits on
 that. Until then, run them interactively on DEMO.
 
 ## Review checklist for a skill PR
@@ -313,10 +313,10 @@ that. Until then, run them interactively on DEMO.
 ## Open questions for Mike
 
 1. **Default style.** Accept goal-first with strict steps only where the rule above says so? (Recommended.)
-2. **Strictness for the existing roles.** The four roles (`coder`, `groomer`, `pr-fixer`, `pr-reviewer`) are numbered
+2. **Strictness for the existing roles.** The roles (`coder`, `groomer`, `pr-reviewer`) are numbered
    procedures. They run unattended against a scope fence, so I would keep their numbered steps and the shared rules
    as they are, and rewrite only when a test shows a gain. Agree?
-3. **Evals.** Is the three-skill test above enough for LAB-1326's gate, or should every rewritten skill carry
+3. **Evals.** Is the three-skill test above enough for the rewrite's gate, or should every rewritten skill carry
    scenarios? (Q5 already makes behaviour tests a later ticket.)
 
 ## Sources

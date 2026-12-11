@@ -22,7 +22,7 @@
 
 ## Skills usage and inventory
 
-[docs/design/skill-usage-and-improvement.md](docs/design/skill-usage-and-improvement.md) is the proposal for logging skill use, judging value and the improvement loop (LAB-1521). [docs/skills-inventory.md](docs/skills-inventory.md) lists every skill, role and rule with a last-changed date and a staleness flag.
+[docs/design/skill-usage-and-improvement.md](docs/design/skill-usage-and-improvement.md) is the proposal for logging skill use, judging value and the improvement loop. [docs/skills-inventory.md](docs/skills-inventory.md) lists every skill, role and rule with a last-changed date and a staleness flag.
 
 ## Update risk evaluation
 
@@ -62,8 +62,8 @@ unit test in `scripts/tests/` usually reads the same file, so keep the two in st
 
 ## Headless runner wrapper
 
-`scripts/run-headless-role.sh` runs one role as `claude -p` on an API key (design: [docs/design/headless-runner.md](docs/design/headless-runner.md)). Role `pr-reviewer` takes `--pr`, `--tool-set` and `--allow-repo` and runs the prompt in `profiles/routines/pr-reviewer.md` (LAB-1632). In direct mode with the Iris and reviewer-post settings it is the API reviewer: Iris MCP, a `post_review` tool and the PR data read for it (LAB-1740). Tests: `python3 -m unittest scripts.tests.test_run_headless_role`.
+`scripts/run-headless-role.sh` runs one role as `claude -p` on an API key (design: [docs/design/headless-runner.md](docs/design/headless-runner.md)). Role `pr-reviewer` takes `--pr`, `--tool-set` and `--allow-repo` and runs the prompt in `profiles/routines/pr-reviewer.md`. In direct mode with the Iris and reviewer-post settings it is the API reviewer: Iris MCP, a `post_review` tool and the PR data read for it. Tests: `python3 -m unittest scripts.tests.test_run_headless_role`.
 
 ## Routine prompts
 
-`profiles/routines/` holds the instructions the claude.ai routines `coder` and `pr-reviewer` read from `main` through their fixed bootstraps (LAB-1612). These files are the source of truth: the live routines are deployed from them by a fixed bootstrap (LAB-1473). Each routine holds only its bootstrap, [coder.bootstrap.md](profiles/routines/coder.bootstrap.md) or [pr-reviewer.bootstrap.md](profiles/routines/pr-reviewer.bootstrap.md), which clones this repo at `main` and follows the role file, so a merge to `main` is the deploy and each run's comment names the commit it read (`instructions: skills@<sha>`). A bootstrap is replaced whole in its routine, never edited in place. Change a prompt here only, never by hand in the routine. Guards: `python3 -m unittest discover -s tests`.
+`profiles/routines/` holds the instructions the claude.ai routines `coder` and `pr-reviewer` read from `main` through their fixed bootstraps. These files are the source of truth: the live routines are deployed from them by a fixed bootstrap. Each routine holds only its bootstrap, [coder.bootstrap.md](profiles/routines/coder.bootstrap.md) or [pr-reviewer.bootstrap.md](profiles/routines/pr-reviewer.bootstrap.md), which clones this repo at `main` and follows the role file, so a merge to `main` is the deploy and each run's comment names the commit it read (`instructions: skills@<sha>`). A bootstrap is replaced whole in its routine, never edited in place. Change a prompt here only, never by hand in the routine. Guards: `python3 -m unittest discover -s tests`.
