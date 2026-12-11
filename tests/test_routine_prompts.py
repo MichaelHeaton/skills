@@ -148,7 +148,7 @@ class ReviewerPrompts(unittest.TestCase):
         self.assertIn("ci/woodpecker/pr/checks", layout)
 
     def test_skills_woodpecker_status_is_read(self):
-        # SKILLS-110: skills' checks also report the Woodpecker commit status ci/woodpecker/pr/checks. Fails on the
+        # skills' checks also report the Woodpecker commit status ci/woodpecker/pr/checks. Fails on the
         # prompts as they were, which read only check runs for skills.
         for name, prompt in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
             text = re.sub(r"\s+", " ", prompt).replace("`", "")
@@ -157,7 +157,7 @@ class ReviewerPrompts(unittest.TestCase):
             for item in ("ci/woodpecker/pr/checks", "commits/<sha>/status", "its own Checks bullet"):
                 self.assertIn(item, note, f"{name}'s skills note lacks {item!r}")
             # skills asks for approval on every pull request, so the status is usually pending approval when the
-            # reviewer runs; that must not be a finding (review of skills#87).
+            # reviewer runs; that must not be a finding.
             note = note[:note.index(". ", note.index("its own Checks bullet")) + 1]
             self.assertNotIn("failing, pending or missing is a finding", note, f"{name} flags pending approval")
             for item in ("Pipeline is pending approval", "⚠️ waiting for approval (<status link>)",

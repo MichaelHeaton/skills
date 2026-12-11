@@ -1,6 +1,6 @@
 # Woodpecker copy of the GitHub Actions job `checks` in .github/workflows/checks.yml, moving it off runner-lxc-01 to
 # the approved runner (GLOSSARY.md#approved-runner). It reports the commit status ci/woodpecker/pr/checks.
-# checks.yml stays the required check until platform-bootstrap requires this context instead (SKILLS-110).
+# checks.yml stays the required check until platform-bootstrap requires this context instead.
 # Same steps, same commands: tests/test_woodpecker_checks.py fails if the two drift, so change both in one PR.
 # skills is public: Woodpecker has Trusted off and asks for approval on every pull request. No secret.
 # Image: homelab-infra image/ci-homelab-infra.Dockerfile (public). Besides python3 it has bash, git, jq and curl,

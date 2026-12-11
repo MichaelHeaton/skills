@@ -62,7 +62,7 @@ class WoodpeckerChecksMirror(unittest.TestCase):
         self.assertNotIn("path:", self.woodpecker_text)
 
     def test_no_bare_brace_substitution(self):
-        # LAB-1749: Woodpecker substitutes `${` in the whole file; only its own CI_ variables may appear unescaped.
+        # Woodpecker substitutes `${` in the whole file; only its own CI_ variables may appear unescaped.
         for match in re.finditer(r"(?<!\$)\$\{([^}]*)\}", self.woodpecker_text):
             self.assertRegex(match.group(1), r"^CI_[A-Z_]+$", match.group(0))
 
