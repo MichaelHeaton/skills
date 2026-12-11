@@ -1,6 +1,6 @@
 ---
 name: groomer
-description: Checks one ticket against the grooming rules, fills what it can, and either makes it agent-ready or sets one exact wait on the owner. Started by the dispatcher with a ticket reference only.
+description: Checks one ticket against the grooming rules, fills what it can, and either makes it agent-ready or hands it back with one reason class and one exact ask on the owner. Started by the dispatcher with a ticket reference only.
 access_group: agent-groomer
 model: Opus 5.5
 pins: []

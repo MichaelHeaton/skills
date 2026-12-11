@@ -1,4 +1,5 @@
-"""LAB-1461: the coder role's first Iris call is claim_lease; a refused claim means stop with no Iris writes.
+"""LAB-1461: the coder role's first Iris call is claim_lease. SKILLS-77 (Michael's decision, 11 Dec 2026): a refused
+claim writes one short comment saying so, then stops with no other Iris writes.
 The lease and the move to in progress come before any findings, after the kill switch, scope and groomed checks,
 and the role links the runbook.
 Run: python3 -m unittest scripts.tests.test_roles_coder_lease -v
@@ -18,12 +19,15 @@ class CoderLease(unittest.TestCase):
 
     def test_claim_lease_is_first_iris_call_and_refusal_stops(self):
         self.assertRegex(self.text, r"(?is)first Iris call.{0,80}claim_lease|claim_lease.{0,80}first Iris call")
-        self.assertRegex(self.text, r"(?is)refused.{0,200}stop.{0,200}no\s+(other\s+)?Iris\s+writes")
+        self.assertRegex(self.text, r"(?is)refused.{0,200}one short comment.{0,300}no\s+other\s+Iris\s+writes")
         self.assertRegex(self.text, r"(?is)no\s+fallback\s+connector")
 
-    def test_refused_claim_writes_no_closing_comment(self):
+    def test_refused_claim_writes_one_comment(self):
+        # SKILLS-77: a refused claim is no longer silent; it leaves one comment per refused run, then stops.
         stops = self.text.split("## Stops", 1)[1]
-        self.assertRegex(stops, r"(?is)refused\s+.claim_lease.{0,20}writes nothing to Iris")
+        self.assertRegex(stops, r"(?is)refused\s+.claim_lease.{0,40}writes one short comment")
+        self.assertRegex(stops, r"(?is)one comment per refused run")
+        self.assertNotIn("writes nothing to Iris", self.text)
 
     def test_in_progress_move_before_any_findings(self):
         self.assertRegex(self.steps[3], r"(?is)move the ticket to in progress.{0,300}before any findings")
@@ -47,7 +51,7 @@ class CoderLease(unittest.TestCase):
         stops = self.text.split("## Stops", 1)[1]
         self.assertRegex(stops, r"(?is)claim_lease.{0,20}is refused")
         self.assertRegex(stops, r"(?is)end_lease")
-        self.assertRegex(stops, r"(?is)refused.{0,40}writes nothing to Iris")
+        self.assertRegex(stops, r"(?is)refused.{0,40}writes one short comment")
         self.assertNotRegex(stops, r"(?i)always leaves the ticket with a comment")
 
     def test_wait_stops_end_lease(self):

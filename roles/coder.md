@@ -22,8 +22,9 @@ in full, except that where rules 4, 9 and 15 ask a person through a wait, this r
 reason class from [reason-classes](../rules/reason-classes.md) instead (see Stops). Then:
 
 1. You are given a ticket reference and nothing else. The first Iris call is `claim_lease` on that ticket; make no
-   other Iris call or write before it. Iris refuses it with 403 for a person, so if the claim is refused, stop: no
-   other Iris writes, no fallback connector, and never print a token. From
+   other Iris call or write before it. Iris refuses it with 403 for a person, so if the claim is refused, write
+   one short comment saying so (see Stops) and stop: no other Iris writes, no fallback connector, and never print
+   a token. From
    [coder-start-identity] take rule 1, and rule 2's lease and status move; the claim comment is yours too, written
    once the lease is held (rule 12). Every Iris write goes through the agent connector.
 2. With the lease held, read the kill switch (rule 2) and the scope (rule 1); stop if either says stop. Then read the
@@ -156,7 +157,9 @@ step; for a person-only class (`needs a hand step`, `needs a decision`, `needs a
 task first (a decision is `Hand step: decide <question> for <REF>` with your recommended answer); then call
 `end_lease` (reason `released`), log effort and stop. Name classes only as that file writes them. Never set a person
 wait: the Go Tickets spec retires it, and the blocking task is the record. A stop that finishes the work ends the
-lease `finished` (step 10). It never refuses silently: every stop after the lease leaves a comment. A refused
-`claim_lease` writes nothing to Iris, because another holder owns the ticket and speaks for it (LAB-1461).
+lease `finished` (step 10). It never refuses silently, before the claim or after it. A refused `claim_lease`
+writes one short comment on the ticket, `stop: claim refused: <holder, if the refusal names one>; this run stopped`,
+and nothing else: no status move, no Hand step task, no `end_lease` (it holds none), and one comment per refused run
+(Michael, 11 Dec 2026, on SKILLS-77, replacing LAB-1461's silent stop "so we know what is happening").
 
 [coder-start-identity]: https://github.com/MichaelHeaton/homelab-infra/blob/main/docs/runbooks/coder-start-identity.md
