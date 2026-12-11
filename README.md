@@ -28,6 +28,34 @@
 
 [skills/morning](skills/morning/SKILL.md) is Michael's morning brief from Iris: the tickets waiting on him, then every open ticket that is overdue or due in the next 30 days, read from the shared report `due-next-30-days` by name (overdue first, each with its link, its due date in Mountain time and its days left; one line when nothing is due, and a different line when the report cannot be read). When the morning routine turns a mail into a ticket, its section 3 reads each PDF attachment with the Microsoft 365 connector's `read_resource` and writes the details into the ticket (account numbers masked to the last four), attaches the file only through `iris_files_upload_start` and a PUT of the `?as=file` copy (never inline base64 over about 20 KB), and otherwise links the original mail; an unreadable attachment is named on the ticket with a question for the missing detail. The brief itself stays read only. It is meant to replace the stock claude.ai `morning` account skill; deploying it to the account is done outside this repo (my-workbench deploys skills from here). Eval scenarios: `evals/morning/scenarios.json` and `evals/morning/mail-attachments.json`. Tests: `python3 -m unittest scripts.tests.test_skill_morning`.
 
+## Skill fixture runs
+
+`scripts/skill_fixtures.py` is the QA role's pre-merge check for a skill change ([roles/qa.md](roles/qa.md), section
+Skill fixture run): it runs each changed skill's scenarios against the DEMO space and prints `PASS` or `FAIL` per
+scenario with the model's output.
+
+Run it on a pull request with `python3 scripts/skill_fixtures.py --pr MichaelHeaton/skills#<n>`, on one skill with
+`--skill <name>`, or on changed paths given as arguments. The default runner is `claude -p --tools ''
+--strict-mcp-config`: no built-in tools and no MCP servers, so a run cannot reach Iris or any other live system and the
+fixture stands in for every tool read. `--runner` replaces it (the prompt on stdin, the output on stdout) and must be
+just as closed. Each scenario runs three times by default (`--runs N` changes it) and passes only if every run passes
+(single runs mislead). `--dry-run` prints the prompts without running anything. Exit codes: 0 all passed, 1 a
+scenario failed, 2 bad arguments, 3 a changed skill has no fixtures (not a pass).
+
+Add scenarios to `evals/<skill>/` as JSON files, each a list of objects: a `name`, an optional `prompt` (the request;
+otherwise "Run the skill on the fixture"), the fixture values that stand in for the tool reads the skill makes (for
+example `report_rows`), and at least one `expect_*` key, which the model never sees:
+
+- `expect_lines`: lines that must appear in the output, in this order.
+- `expect_<anything>_has` / `expect_<anything>_lacks`: strings that must or must not appear.
+- any other `expect_<key>` (a string, number, list or object): the run must end with a `RESULT: {...}` JSON line
+  whose `<key>` equals the value.
+
+A single string counts as a one-item list for `expect_lines`, `_has` and `_lacks`. A scenario fails unless it has at
+least one expectation the output must match (only `_lacks` keys or empty lists would pass on empty output). A skill's
+unit test in `scripts/tests/` usually reads the same file, so keep the two in step. Tests:
+`python3 -m unittest scripts.tests.test_skill_fixtures`.
+
 ## Headless runner wrapper
 
 `scripts/run-headless-role.sh` runs one role as `claude -p` on an API key (design: [docs/design/headless-runner.md](docs/design/headless-runner.md)). Role `pr-reviewer` takes `--pr`, `--tool-set` and `--allow-repo` and runs the prompt in `profiles/routines/pr-reviewer.md` (LAB-1632). In direct mode with the Iris and reviewer-post settings it is the API reviewer: Iris MCP, a `post_review` tool and the PR data read for it (LAB-1740). Tests: `python3 -m unittest scripts.tests.test_run_headless_role`.
