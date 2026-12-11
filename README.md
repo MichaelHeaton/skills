@@ -35,11 +35,12 @@ Skill fixture run): it runs each changed skill's scenarios against the DEMO spac
 scenario with the model's output.
 
 Run it on a pull request with `python3 scripts/skill_fixtures.py --pr MichaelHeaton/skills#<n>`, on one skill with
-`--skill <name>`, or on changed paths given as arguments. `--runner` sets the model command (default
-`$SKILL_FIXTURES_RUNNER`, else `claude -p`); it gets the prompt on stdin and prints the output. `--runs 3` runs each
-scenario three times and passes it only if all three pass (single runs mislead). `--dry-run` prints the prompts
-without running anything. Exit codes: 0 all passed, 1 a scenario failed, 2 bad arguments, 3 a changed skill has no
-fixtures (not a pass).
+`--skill <name>`, or on changed paths given as arguments. The default runner is `claude -p --tools ''
+--strict-mcp-config`: no built-in tools and no MCP servers, so a run cannot reach Iris or any other live system and the
+fixture stands in for every tool read. `--runner` replaces it (the prompt on stdin, the output on stdout) and must be
+just as closed. Each scenario runs three times by default (`--runs N` changes it) and passes only if every run passes
+(single runs mislead). `--dry-run` prints the prompts without running anything. Exit codes: 0 all passed, 1 a
+scenario failed, 2 bad arguments, 3 a changed skill has no fixtures (not a pass).
 
 Add scenarios to `evals/<skill>/` as JSON files, each a list of objects: a `name`, an optional `prompt` (the request;
 otherwise "Run the skill on the fixture"), the fixture values that stand in for the tool reads the skill makes (for
@@ -47,10 +48,13 @@ example `report_rows`), and at least one `expect_*` key, which the model never s
 
 - `expect_lines`: lines that must appear in the output, in this order.
 - `expect_<anything>_has` / `expect_<anything>_lacks`: strings that must or must not appear.
-- any other `expect_<key>`: the run must end with a `RESULT: {...}` JSON line whose `<key>` equals the value.
+- any other `expect_<key>` (a string, number, list or object): the run must end with a `RESULT: {...}` JSON line
+  whose `<key>` equals the value.
 
-A scenario with no `expect_*` key fails. A skill's unit test in `scripts/tests/` usually reads the same file, so keep
-the two in step. Tests: `python3 -m unittest scripts.tests.test_skill_fixtures`.
+A single string counts as a one-item list for `expect_lines`, `_has` and `_lacks`. A scenario fails unless it has at
+least one expectation the output must match (only `_lacks` keys or empty lists would pass on empty output). A skill's
+unit test in `scripts/tests/` usually reads the same file, so keep the two in step. Tests:
+`python3 -m unittest scripts.tests.test_skill_fixtures`.
 
 ## Headless runner wrapper
 

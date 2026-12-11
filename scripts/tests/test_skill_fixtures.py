@@ -66,11 +66,38 @@ class Grade(unittest.TestCase):
     def test_scenario_without_expectations_cannot_pass(self):
         self.assertTrue(sf.grade({"name": "x"}, "anything"))
 
+    def test_empty_output_fails_every_kind_of_expectation(self):
+        kinds = [{"expect_lines": ["a"]}, {"expect_lines": "a"}, {"expect_x_has": ["a"]}, {"expect_x_has": "a"},
+                 {"expect_work_type": "unplanned_work"}, {"expect_cook_time_days": 7}, {"expect_labels": ["a"]},
+                 {"expect_flags": {"a": 1}}, {"expect_ok": False}, {"expect_x_lacks": ["a"]},
+                 {"expect_lines": []}, {"expect_x_has": []}]
+        for kind in kinds:
+            with self.subTest(kind=kind):
+                self.assertTrue(sf.grade({"name": "x", **kind}, ""))
+
+    def test_empty_output_fails_every_scenario_in_evals(self):
+        for f in sorted((ROOT / "evals").glob("*/*.json")):
+            for s in json.loads(f.read_text()):
+                with self.subTest(file=f.name, scenario=s.get("name")):
+                    self.assertTrue(sf.grade(s, ""))
+
+    def test_list_valued_expectation_is_compared_through_the_result_line(self):
+        s = {"name": "x", "expect_labels": ["a", "b"]}
+        self.assertEqual(sf.result_keys(s), ["labels"])
+        self.assertEqual(sf.grade(s, 'RESULT: {"labels": ["a", "b"]}'), [])
+        self.assertTrue(sf.grade(s, 'RESULT: {"labels": ["a"]}'))
+
+    def test_string_has_and_lacks_are_one_item_not_characters(self):
+        self.assertEqual(sf.grade({"name": "x", "expect_t_has": "abc"}, "xx abc"), [])
+        self.assertEqual(sf.grade({"name": "x", "expect_t_has": "abc"}, "a b c"), ["expect_t_has: missing 'abc'"])
+        self.assertEqual(sf.grade({"name": "x", "expect_t_has": "z", "expect_t_lacks": "abc"}, "z a b c"), [])
+
 
 class Prompt(unittest.TestCase):
     def test_prompt_fences_demo_and_hides_expectations(self):
         p = sf.build_prompt("SKILL BODY", MORNING[0])
-        self.assertIn("only tickets in the DEMO space", p)
+        self.assertIn("You have no tools in this run.", p)
+        self.assertIn("in the DEMO space", p)
         self.assertIn("RCV-220", p)
         self.assertNotIn("expect_lines", p)
         self.assertNotIn("**Overdue**", p)
@@ -81,6 +108,26 @@ class Prompt(unittest.TestCase):
         self.assertIn("Request: File it.", p)
         self.assertIn("RESULT: ` then a JSON object with exactly these keys: cook_time_days", p)
         self.assertNotIn(": 7", p)
+
+
+class Defaults(unittest.TestCase):
+    def test_default_runner_has_no_tools_and_no_mcp_servers(self):
+        argv = shlex.split(sf.DEFAULT_RUNNER)
+        self.assertEqual(argv[:2], ["claude", "-p"])
+        self.assertEqual(argv[argv.index("--tools") + 1], "")
+        self.assertIn("--strict-mcp-config", argv)
+        self.assertNotIn("--mcp-config", argv)
+
+    def test_main_uses_the_closed_runner_and_three_runs_by_default(self):
+        seen = {}
+        real = sf.run
+        sf.run = lambda skills, runner, runs, timeout, dry_run: seen.update(runner=runner, runs=runs) or 0
+        try:
+            sf.main(["--skill", "morning"])
+        finally:
+            sf.run = real
+        self.assertEqual(seen, {"runner": sf.DEFAULT_RUNNER, "runs": 3})
+        self.assertGreaterEqual(sf.DEFAULT_RUNS, 3)
 
 
 class Run(unittest.TestCase):
@@ -110,7 +157,7 @@ class Run(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = make_repo(tmp, scenarios=scenarios)
             out = io.StringIO()
-            code = sf.run(["demo"], fake_runner(tmp, "print('hello')\n"), root=root, out=out)
+            code = sf.run(["demo"], fake_runner(tmp, "print('hello')\n"), runs=1, root=root, out=out)
         text = out.getvalue()
         self.assertIn("PASS demo/scenarios.json: says hello\n  | hello\n", text)
         self.assertIn("FAIL demo/scenarios.json: says bye\n  reason: missing line (in order): bye\n  | hello\n", text)
@@ -130,7 +177,7 @@ class Run(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = make_repo(tmp, scenarios=[{"name": "s", "expect_lines": ["hello"]}])
             out = io.StringIO()
-            code = sf.run(["demo"], fake_runner(tmp, "print('hello')\nsys.exit(4)\n"), root=root, out=out)
+            code = sf.run(["demo"], fake_runner(tmp, "print('hello')\nsys.exit(4)\n"), runs=1, root=root, out=out)
         self.assertIn("reason: runner exit 4", out.getvalue())
         self.assertEqual(code, 1)
 

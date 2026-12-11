@@ -10,18 +10,19 @@ Usage:
   python3 scripts/skill_fixtures.py --pr MichaelHeaton/skills#84      changed skills of a PR (read with gh api)
   python3 scripts/skill_fixtures.py skills/morning/SKILL.md evals/...  changed paths given directly
   python3 scripts/skill_fixtures.py --skill morning                    one skill by name
-Options: --runner CMD (default: $SKILL_FIXTURES_RUNNER, else `claude -p`), --runs N (default 1; a scenario passes
-only if every run passes), --timeout SECONDS per run (default 600), --dry-run (print each prompt, run nothing).
+Options: --runner CMD (default: DEFAULT_RUNNER below), --runs N (default 3, since single runs mislead; a scenario
+passes only if every run passes), --timeout SECONDS per run (default 600), --dry-run (print each prompt, run nothing).
 
-The runner gets the prompt on stdin and prints the skill's output on stdout. It is the model run, so it decides
-which tools exist; the prompt fences every Iris read and write to the DEMO space.
+The runner gets the prompt on stdin and prints the skill's output on stdout. The default runner is `claude -p` with
+no built-in tools and no MCP servers, so a run cannot reach Iris or any other live system whatever the skill text
+says; the fixture stands in for every tool read. A runner given with --runner must be just as closed; the prompt
+still fences any Iris read or write to the DEMO space, but that is a request to the model, not a guard.
 
 Exit codes: 0 every scenario passed, 1 a scenario failed, 2 bad arguments or a failed PR read, 3 nothing failed but
 a changed skill has no fixtures (not a pass: the verdict names it).
 """
 import argparse
 import json
-import os
 import re
 import shlex
 import subprocess
@@ -32,11 +33,15 @@ ROOT = Path(__file__).resolve().parents[1]
 PATH_SKILL = re.compile(r"^(?:skills|evals)/([^/]+)/")
 PR_REF = re.compile(r"^([\w.-]+)/([\w.-]+)#(\d+)$")
 RESULT_LINE = re.compile(r"^RESULT:\s*(\{.*\})\s*$", re.M)
+DEFAULT_RUNNER = "claude -p --tools '' --strict-mcp-config"
+DEFAULT_RUNS = 3
 
 PROMPT = """You are running the skill below on a test fixture. This is a fixture run, not real work.
 
 Rules for this run:
-- Iris: read and write only tickets in the DEMO space (refs that start with DEMO-). Never touch another space.
+- You have no tools in this run. The fixture JSON below is the only data.
+- Iris: any ticket you would read or write is in the DEMO space (refs that start with DEMO-). Never touch another
+  space; describe the ticket you would file instead of claiming a write.
 - Write nothing outside Iris DEMO: no mail, no messages, no pull requests, no files outside this run.
 - The fixture JSON below stands in for the tool reads it names (report rows, a report error, attachment text,
   upload results, versions). Use those values as the tool results and do not call the live tool for them.
@@ -91,15 +96,24 @@ def expectations(scenario):
     return {k: v for k, v in scenario.items() if k.startswith("expect_")}
 
 
-def scalar_keys(scenario):
-    """Keys the RESULT line must carry: every expect_<key> that is not a list check."""
-    return [k[len("expect_"):] for k, v in expectations(scenario).items()
-            if k != "expect_lines" and not k.endswith(("_has", "_lacks")) and not isinstance(v, list)]
+def is_text_check(key):
+    """expect_lines, expect_*_has and expect_*_lacks are checked against the output text."""
+    return key == "expect_lines" or key.endswith(("_has", "_lacks"))
+
+
+def as_list(value):
+    """A text check's value: a single string counts as a one-item list, never as its characters."""
+    return [value] if isinstance(value, str) else list(value)
+
+
+def result_keys(scenario):
+    """Keys the RESULT line must carry: every expect_<key> that is not a text check, whatever its value's type."""
+    return [k[len("expect_"):] for k in expectations(scenario) if not is_text_check(k)]
 
 
 def build_prompt(skill_text, scenario):
     fixture = {k: v for k, v in scenario.items() if k != "name" and not k.startswith("expect_") and k != "prompt"}
-    keys = scalar_keys(scenario)
+    keys = result_keys(scenario)
     return PROMPT.format(
         request=scenario.get("prompt", "Run the skill on the fixture."),
         fixture=json.dumps(fixture, indent=2, ensure_ascii=False),
@@ -111,22 +125,23 @@ def build_prompt(skill_text, scenario):
 def grade(scenario, output):
     """Reasons the output fails the scenario's expectations; empty means pass."""
     exp = expectations(scenario)
-    if not exp:
-        return ["scenario has no expect_* keys, so nothing can pass it"]
+    if not any(not k.endswith("_lacks") and (not is_text_check(k) or as_list(v)) for k, v in exp.items()):
+        return ["scenario has no expect_* key that output must match (only empty lists or _lacks keys), "
+                "so empty output would pass it"]
     reasons = []
     lines = [l.strip() for l in output.splitlines()]
     at = 0
-    for want in exp.get("expect_lines", []):
+    for want in as_list(exp.get("expect_lines", [])):
         try:
             at = lines.index(want.strip(), at) + 1
         except ValueError:
             reasons.append(f"missing line (in order): {want}")
     for key, values in exp.items():
         if key.endswith("_has"):
-            reasons += [f"{key}: missing {v!r}" for v in values if v not in output]
+            reasons += [f"{key}: missing {v!r}" for v in as_list(values) if v not in output]
         elif key.endswith("_lacks"):
-            reasons += [f"{key}: found {v!r}" for v in values if v in output]
-    keys = scalar_keys(scenario)
+            reasons += [f"{key}: found {v!r}" for v in as_list(values) if v in output]
+    keys = result_keys(scenario)
     if keys:
         found = RESULT_LINE.findall(output)
         try:
@@ -153,7 +168,7 @@ def run_once(runner, prompt, timeout):
     return done.stdout, None
 
 
-def run(skills, runner, runs=1, timeout=600, dry_run=False, root=ROOT, out=sys.stdout):
+def run(skills, runner=DEFAULT_RUNNER, runs=DEFAULT_RUNS, timeout=600, dry_run=False, root=ROOT, out=sys.stdout):
     passed = failed = 0
     no_fixtures = []
     for skill in skills:
@@ -198,8 +213,8 @@ def main(argv=None):
     ap.add_argument("paths", nargs="*", help="changed paths (skills/<name>/... or evals/<name>/...)")
     ap.add_argument("--pr", help="owner/repo#number: read its changed paths with gh api")
     ap.add_argument("--skill", action="append", default=[], help="a skill name (repeatable)")
-    ap.add_argument("--runner", default=os.environ.get("SKILL_FIXTURES_RUNNER", "claude -p"))
-    ap.add_argument("--runs", type=int, default=1)
+    ap.add_argument("--runner", default=DEFAULT_RUNNER)
+    ap.add_argument("--runs", type=int, default=DEFAULT_RUNS)
     ap.add_argument("--timeout", type=int, default=600)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
