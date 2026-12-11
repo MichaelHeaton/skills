@@ -1,14 +1,14 @@
 # Design: the agent factory (dispatcher, identity broker, hosted agents)
 
-Status: draft for Michael's review. Decisions 2 to 4 are made and decision 1 (dispatcher host) is open (below); nothing is built. Sign-off: LAB-1370, criterion 5 (agent factory design approved).
+Status: draft for Michael's review. Decisions 2 to 4 are made and decision 1 (dispatcher host) is open (below); nothing is built.
 Source: Michael, 22 Nov 2026, 7:28 to 7:46 AM Mountain. He wants to stop relaying prompts between agents, to follow how others build
 "software factories" instead of a self-built homelab runner, and to avoid another band-aid: the fine-grained personal token proposed for
-the Managed Agents test (LAB-1370) was rejected because it makes the agent act as him and widens Actions write to seven repositories.
+the Managed Agents test was rejected because it makes the agent act as him and widens Actions write to seven repositories.
 Reference: OpenAI's Performance Factory write-up, as read by Michael on 22 Nov 2026 (<https://openai.com/index/how-openai-performance-factory-keeps-chatgpt-fast/>), whose shape is close to what already exists here.
 
 ## Purpose
 
-One design for how agent roles (coder, PR reviewer, PR fixer, groomer) are started, where they run, and what identity they act with, so
+One design for how agent roles (coder, PR reviewer, groomer; the PR fixer was retired into the coder) are started, where they run, and what identity they act with, so
 that the pieces built next do not have to be ripped out. It supersedes, if approved, the interim scheduled coordinator
 ([scheduled-coordinator.md](scheduled-coordinator.md)) and the homelab headless runner ([headless-runner.md](headless-runner.md)).
 
@@ -17,9 +17,9 @@ that the pieces built next do not have to be ripped out. It supersedes, if appro
 | Part | Industry pattern (OpenAI Performance Factory) | Here today | Gap |
 | --- | --- | --- | --- |
 | Task state | A task service with configured workflows: states, allowed moves, which steps need an engineer | Iris tickets: statuses, gated moves, structured waits, saved searches | None |
-| Dispatch | A deterministic loop checks which tasks are ready and assigns them | An LLM coordinator prompt (NEXUS-1891), now two hourly plan-billed scheduled tasks | Make it a plain script |
+| Dispatch | A deterministic loop checks which tasks are ready and assigns them | An LLM coordinator prompt, now two hourly plan-billed scheduled tasks | Make it a plain script |
 | Triggers | Event subscriptions wake tasks: PR review comments, failed checks, a finished deploy | Hourly polling | GitHub events start runs |
-| Runtime | Cloud execution, no laptops or hand-run boxes | Claude cloud sessions on the plan; a parked homelab pod (LAB-1329) | Managed Agents (LAB-1370) |
+| Runtime | Cloud execution, no laptops or hand-run boxes | Claude cloud sessions on the plan; a parked homelab pod | Managed Agents |
 | Identity | A dedicated service identity, scoped, its actions distinguishable from people's | GitHub Apps for writes (coding-agents, pr-reviewer), but reads and dispatches go through Michael's GitHub connection | An identity broker |
 | Review | A separate agent tries to disprove each result before people see it; people gate every merge | The PR reviewer role and PR Review Post; Michael merges | None |
 | Self-repair and evals | A daily check turns tool and access failures into repair tasks; skills are backtested before rollout | Friction tickets by hand | Later |
@@ -92,18 +92,18 @@ Decided by Michael (22 Nov 2026, 7:55 AM Mountain): agents take notes on the tic
 2. **Heartbeat.** The agent extends the lease every 5 to 10 minutes while it works, and writes a short progress note on the ticket at
    the same time: what it has done, what it is doing next, where its work is (branch, patch, findings so far).
 3. **Death.** If the session dies, hangs or runs out of budget, the lease is not extended, expires by itself, and after the cooldown
-   the ticket is back in the queue (NEXUS-1388 already does this; the `expired` count is the retry counter). The next agent reads the
+   the ticket is back in the queue (the QA watcher already does this; the `expired` count is the retry counter). The next agent reads the
    notes and carries on instead of starting over. A ticket that expires twice gets a person wait from the dispatcher (on its next sweep) instead of a third try.
 4. **End.** The agent ends the lease with `finished` (output ready), `released` (needs a person's decision: it sets an exact wait
    first) or `cancelled`. A step only a person can do (a secret, an apply, a UI click, a push the job refuses) is not a wait: the
    agent files it as its own Hand step ticket for Michael, with the runbook, `origin` the parent and a `blocks` link to it, and the
-   pull request and the parent's comment only link it (LAB-1441; the fields are in roles/coder.md, Hand steps).
+   pull request and the parent's comment only link it (the fields are in roles/coder.md, Hand steps).
 
-This needs each role to have its own Iris agent identity, scoped to read, comment, lease and the status moves its role makes (NEXUS-1022;
-LAB-996 is closed, so Iris accepts agent tokens; NEXUS-1388 QA is the first end-to-end proof). The credential sits in the Managed Agents
+This needs each role to have its own Iris agent identity, scoped to read, comment, lease and the status moves its role makes (Iris
+now accepts agent tokens, and the QA watcher is the first end-to-end proof). The credential sits in the Managed Agents
 vault as a bearer credential for the Iris MCP address, so the agent never sees its value. Ticket history then shows the agent, not
 Michael. These Iris credentials are the exceptions to decision 4's per-run credentials: each is a standing per-role credential because
-Iris identities are per role (NEXUS-1022) and Iris cannot mint run-scoped tokens today. Each is limited to read, comment, lease and the
+Iris identities are per role and Iris cannot mint run-scoped tokens today. Each is limited to read, comment, lease and the
 role's own status moves, and can be rotated or revoked in Vault.
 
 The dispatcher writes to Iris too (the person wait, the PR link), so it has its own Iris identity, `iris-agent-dispatcher`, with its
@@ -134,16 +134,16 @@ Agents' own scheduled deployments are not used: the scheduler and events decide 
 ## What happens to existing work
 
 - Plan-billed scheduled tasks "agent reviewer" and "agent worker" (22 Nov 2026): interim only, switched off when the dispatcher runs.
-- LAB-1329 (pod follow-ups): token minting moves into the dispatcher; the CronJob, the pod Iris sign-in and the image build are not needed.
-- LAB-1368 (reviewer on the pod): its tool-set idea becomes the Managed Agents tool configuration; the pod pieces stop.
-- LAB-1370 (Managed Agents test): kept, without the personal token. The first test is a session started by hand with a token minted by
+- Pod follow-ups: token minting moves into the dispatcher; the CronJob, the pod Iris sign-in and the image build are not needed.
+- Reviewer on the pod: its tool-set idea becomes the Managed Agents tool configuration; the pod pieces stop.
+- Managed Agents test: kept, without the personal token. The first test is a session started by hand with a token minted by
   the dispatcher's token step.
 - The headless runner and scheduled coordinator designs are marked superseded once this is approved.
-- Scheduled-task prompts (LAB-1473): the coder and pr-reviewer tasks hold only a fixed bootstrap,
+- Scheduled-task prompts: the coder and pr-reviewer tasks hold only a fixed bootstrap,
   [coder.bootstrap.md](../../profiles/routines/coder.bootstrap.md) and
   [pr-reviewer.bootstrap.md](../../profiles/routines/pr-reviewer.bootstrap.md), which clones this repo at `main` and follows
   [profiles/routines/coder.md](../../profiles/routines/coder.md) or [pr-reviewer.md](../../profiles/routines/pr-reviewer.md).
-  A merge to `main` is the deploy, and each run names the commit it read (`instructions: skills@<sha>`). LAB-1613 moves the
+  A merge to `main` is the deploy, and each run names the commit it read (`instructions: skills@<sha>`). A planned change moves the
   reviewer to the API, reading the same file.
 
 ## Open (for Michael)
