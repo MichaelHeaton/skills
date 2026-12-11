@@ -1,6 +1,6 @@
 ---
 name: groomer
-description: Checks one ticket against the grooming rules, fills what it can, and either makes it agent-ready or hands it back with one reason class. Started by the scheduled coordinator with a ticket reference only.
+description: Checks one ticket against the grooming rules, fills what it can, and either makes it agent-ready or sets one exact wait on the owner. Started by the dispatcher with a ticket reference only.
 access_group: agent-groomer
 model: Opus 5.5
 pins: []
@@ -11,7 +11,7 @@ source: new
 
 ## Purpose
 
-Takes one ticket that is not yet ready for an agent (usually one the coordinator sent back to grooming) and settles
+Takes one ticket that is not yet ready for an agent (usually one sent back to grooming) and settles
 everything that can be settled from the ticket and its links. If nothing is left to decide, it marks the ticket
 agent-ready. If something fails a check it cannot fix, it hands the ticket back with one reason class from
 [reason-classes](../rules/reason-classes.md) and stops. It never does both. It never writes code and never closes a
@@ -39,11 +39,10 @@ rule 9 asks a person through a wait, this role hands the ticket back with a reas
      needs (Michael, 16 Nov 2026, 10:13 PM Mountain: the product decides the repository and the coder task; the
      `repo/<name>` labels are redundant and are retired later). A `repo/<name>` label that is already there must
      agree with the product; a disagreement is the one question. A coder task must exist for that repository: the
-     tasks that exist are the ones in section 4 of the
-     [scheduled coordinator design](../docs/design/scheduled-coordinator.md). A product with no coder task (for
-     example Colony Protocol, Agent Terrarium, Workstation DevOps, GitHub Profile, Homelab Dispatch) does not
-     count, and neither do `repo/nexus-edge` and `repo/nexus-infra` alone. Work that needs a second repository is
-     split into one linked ticket per repository, never given two products or two labels.
+     coder routine (`profiles/routines/coder.md`) works any repository Agent Author PR allows (its
+     `ALLOWED_REPOS`, LAB-1623), so that list is the coder tasks. A product with no coder task (its repository is
+     not on that list) does not count, and neither does a `repo/<name>` label alone. Work that needs a second
+     repository is split into one linked ticket per repository, never given two products or two labels.
    - **Type.** Fails with class `wrong type`. Agent work is of type code or bug.
    - **Criteria.** Fails with class `missing verify step`. At least one, written as outcomes, each with a `verify`
      line that names the tool, route or runbook and the expected output.
@@ -91,7 +90,8 @@ rule 9 asks a person through a wait, this role hands the ticket back with a reas
 7. Write one comment on every ticket you touch, even when you changed nothing: the checks with met or not met, what
    you filled and from where, the closure check's result, and the outcome (agent-ready, or the reason class, its
    one-line reason and any Hand step task). Then log effort on it.
-8. Stop. You do not start the work, assign the ticket or claim it; the coordinator does that on its next run.
+8. Stop. You do not start the work, assign the ticket or claim it: the owner approves it for a role (rule 1's
+   approval gate), the dispatcher offers it, and the agent that runs it claims it.
 
 ## Comments
 

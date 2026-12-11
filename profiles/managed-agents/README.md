@@ -5,7 +5,7 @@ monthly API credits cover the usage when the Console organization is the credit-
 
 | File | What it is |
 | --- | --- |
-| `agents/pr-reviewer.md` | The PR reviewer: Opus 5.5, built-in tools without web search or fetch, posts only through PR Review Post |
+| `agents/pr-reviewer.md` | The PR reviewer: Sonnet 5.5, built-in tools without web search or fetch, posts only through PR Review Post |
 | `environments/agents-cloud.yaml` | Cloud sandbox, GitHub hosts only, `gh` and `jq` installed |
 | `vaults/agents.yaml` | The vault; its one credential (`GH_TOKEN`) is added in the Console, never in this repo |
 | `deployments/pr-reviewer-hourly.md` | Hourly at minute 17, Mountain time, 3 USD cap per run |
