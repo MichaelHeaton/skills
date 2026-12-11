@@ -8,7 +8,7 @@ Reference: OpenAI's Performance Factory write-up, as read by Michael on 22 Nov 2
 
 ## Purpose
 
-One design for how agent roles (coder, PR reviewer, PR fixer, groomer) are started, where they run, and what identity they act with, so
+One design for how agent roles (coder, PR reviewer, groomer; the PR fixer was retired into the coder) are started, where they run, and what identity they act with, so
 that the pieces built next do not have to be ripped out. It supersedes, if approved, the interim scheduled coordinator
 ([scheduled-coordinator.md](scheduled-coordinator.md)) and the homelab headless runner ([headless-runner.md](headless-runner.md)).
 

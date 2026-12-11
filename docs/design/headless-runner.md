@@ -84,7 +84,7 @@ The Agent Terrarium OTel settings are sourced from a file on the host (`TERRARIU
 
 ### 8. Kill switch
 
-`PAUSE_CHECK_CMD` is required and runs first, before any clone or secret read. It exits non-zero when the `coordinator-paused` label is set on the kill-switch ticket (see [the decision](../decisions/kill-switch.md)) (or when it cannot tell), and the wrapper then stops with exit 3 and starts nothing. The role also reads the label itself (rule 2) before opening anything. The host timer can also be disabled. Both stop new runs within one run.
+`PAUSE_CHECK_CMD` is required and runs first, before any clone or secret read. It exits non-zero when the `coordinator-paused` label is set on the kill-switch ticket (see [the decision](../decisions/kill-switch.md)) (or when it cannot tell), and the wrapper then stops with exit 3 and starts nothing. The runner has not moved to the current switch yet: its configured check still reads the previous switch ticket, so until it moves, pausing runs started here needs the old label as well. The role also reads the label itself (rule 2) before opening anything. The host timer can also be disabled. Both stop new runs within one run.
 
 ## Role pr-reviewer
 

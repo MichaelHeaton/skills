@@ -1,7 +1,7 @@
 # Design: the interim scheduled coordinator
 
 Status: Michael approved all eight open choices on 16 Nov 2026 (2:56 PM Mountain, comment on the kill-switch ticket), recorded under "Decided". Still to come: his approval to create the scheduled task, and the dry run on the first DEMO fixture. No scheduled task exists.
-Location: moved here from the nexus repository (Michael, 16 Nov 2026, 7:47 PM Mountain). The coordinator, the coder and PR-fixer roles, the dispatch design and the per-repository coder tasks are tooling for all of Michael's repositories, not Nexus, so they live with the roles and rules. The ticket stays in the NEXUS space (8:09 PM). Earlier wording that says "the skills repo" means this repository.
+Location: moved here from the nexus repository (Michael, 16 Nov 2026, 7:47 PM Mountain). The coordinator, the coder and PR-fixer roles, the dispatch design and the per-repository coder tasks are tooling for all of Michael's repositories, not Nexus, so they live with the roles and rules. Earlier wording that says "the skills repo" means this repository.
 Source: decision A (Michael, 16 Nov 2026, 11:22 AM Mountain), the kill-switch ticket, and the earlier sweep design.
 
 ## Purpose
