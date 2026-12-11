@@ -6,7 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RULES = ROOT / "rules" / "standing-rules.md"
-TICKET = re.compile(r"\b(LAB|NEXUS|PRJ|OPS|IRIS)-\d+\b")
+TICKET = re.compile(r"\b[A-Z][A-Z0-9]+-\d+\b")
+NOT_TICKETS = re.compile(r"\b(UTF|SHA|CVE|ISO)-\d+\b")
 LOCAL = ("skills/", "scripts/", "roles/", "rules/", "docs/", "profiles/")
 # A cell that names one of these repos points at files there, not here, so its paths are not looked up locally.
 OTHER_REPOS = re.compile(
@@ -54,8 +55,22 @@ class StandingRules(unittest.TestCase):
     def test_enforcer_cell_naming_another_repo_is_skipped(self):
         self.assertEqual(local_enforcer_paths("homelab-infra `scripts/make_agent_patch.py` refuses it"), [])
 
-    def test_no_ticket_references(self):
-        self.assertIsNone(TICKET.search(RULES.read_text()))
+    def test_no_ticket_references_anywhere_in_rules(self):
+        for path in sorted((ROOT / "rules").glob("*.md")):
+            text = NOT_TICKETS.sub("", path.read_text())
+            with self.subTest(file=path.name):
+                self.assertEqual(TICKET.findall(text), [])
+
+    def test_ticket_reference_pattern_catches_any_space(self):
+        self.assertTrue(TICKET.search("see ABC-123"))
+        self.assertIsNone(TICKET.search("plain text"))
+
+    def test_decision_files_the_rules_point_to_exist(self):
+        for name in ("kill-switch", "patch-mode-pull-requests", "review-findings-need-checks", "no-ticket-references"):
+            self.assertTrue((ROOT / "docs" / "decisions" / f"{name}.md").exists(), name)
+
+    def test_no_ticket_rule_points_to_its_decision(self):
+        self.assertIn("docs/decisions/no-ticket-references.md", RULES.read_text().replace("../", ""))
 
     def test_coordinator_rules_point_here(self):
         self.assertIn("standing-rules.md", (ROOT / "rules" / "coordinator-agent-rules.md").read_text())
