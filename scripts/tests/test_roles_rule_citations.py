@@ -1,4 +1,4 @@
-"""SKILLS-260: roles and reason-classes cite coordinator-agent-rules.md by number, so a renumbering must fail a test.
+"""Roles and reason-classes cite coordinator-agent-rules.md by number, so a renumbering must fail a test.
 Each cited number must exist, and each rule's title must still carry the keyword the roles rely on.
 Run: python3 -m unittest scripts.tests.test_roles_rule_citations -v
 """
