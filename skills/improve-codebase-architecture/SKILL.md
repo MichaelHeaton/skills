@@ -19,7 +19,7 @@ Do not call another user-invoked skill from here except via the grilling loop be
 
 This skill is **human-only** (`disable-model-invocation: true`). Coordinator-started agents must not load this wrapper; they invoke `codebase-design`, `grilling`, and `domain-modeling` directly when an architecture pass is ticket-scoped without the HTML report ritual.
 
-**Human at the desk** (`/improve-codebase-architecture`): the person picks candidates from the report and answers grill rounds. Post rounds where the decision-maker can see them; wait for answers before deepening a candidate.
+**Human at the desk** (`/improve-codebase-architecture`): the person picks candidates from the report and answers grill questions. Post each question where the decision-maker can see it; wait for answers before deepening a candidate.
 
 ## Process
 
