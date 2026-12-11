@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ROLES = ["coder", "groomer", "ops-investigator", "pr-fixer", "pr-reviewer", "qa"]
+ROLES = ["coder", "groomer", "ops-investigator", "pr-reviewer", "qa"]
 
 
 def flat(rel):

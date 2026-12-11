@@ -58,7 +58,7 @@ class RulesAndRolesCurrent(unittest.TestCase):
         self.assertIn(f"The {count} rules", row)
         self.assertNotIn("pinned to DEMO space", row)
         self.assertIn("trial period per role", row)
-        for name in ("coder", "groomer", "pr-fixer", "pr-reviewer"):
+        for name in ("coder", "groomer", "pr-reviewer"):
             line = next(line for line in INVENTORY.splitlines() if line.startswith(f"| {name} | role |"))
             with self.subTest(role=name):
                 self.assertNotIn("Scheduled coordinator", line)
@@ -68,11 +68,9 @@ class RulesAndRolesCurrent(unittest.TestCase):
         self.assertIn("you write the claim comment yourself", r12)
         self.assertNotIn("The coordinator writes the claim comment", r12)
 
-    def test_pr_fixer_uses_patch_mode(self):
-        text = flat((ROOT / "roles" / "pr-fixer.md").read_text())
+    def test_coder_uses_patch_mode(self):
+        text = flat((ROOT / "roles" / "coder.md").read_text())
         self.assertIn("patch mode", text)
-        self.assertIn("replies.json", text)
-        self.assertIn("merge_main", text)
         self.assertNotIn("Push the scratch branch", text)
 
 
