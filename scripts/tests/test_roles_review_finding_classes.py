@@ -1,4 +1,4 @@
-"""LAB-1474: the PR reviewer gives every finding a class and a fix-at, and counts it on one class ticket per class and
+"""The PR reviewer gives every finding a class and a fix-at, and counts it on one class ticket per class and
 repo through the review-finding-classes report. Run: python3 -m unittest scripts.tests.test_roles_review_finding_classes -v"""
 import re
 import unittest
@@ -67,7 +67,7 @@ class ReviewerRole(unittest.TestCase):
 
     def test_new_class_ticket_has_the_agreed_labels_project_and_priority(self):
         t = reviewer()
-        for s in ["`review-finding-class`", "`friction`", "`code-review`", "PRJ-67", "priority low"]:
+        for s in ["`review-finding-class`", "`friction`", "`code-review`", "the project the routine prompt names", "priority low"]:
             self.assertIn(s, t)
 
     def test_existing_ticket_gets_a_comment_and_a_relates_link(self):
@@ -81,7 +81,7 @@ class ReviewerRole(unittest.TestCase):
         self.assertIn("Never read an error as \"not found\"", t)
 
     def test_access_section_allows_six_iris_writes_on_class_and_prevention_tickets(self):
-        # LAB-1660 widened the three class-ticket writes (LAB-1478) to prevention tickets; the paragraph states one rule.
+        # The three class-ticket writes were widened to prevention tickets; the paragraph states one rule.
         t = reviewer()
         self.assertIn("allows six more Iris writes, on class and prevention tickets only", t)
         self.assertIn("create a class ticket", t)
@@ -99,7 +99,7 @@ class ReviewerRole(unittest.TestCase):
         self.assertNotIn("They are not granted by this file", t)
 
     def test_managed_agents_prompt_allows_the_same_six_writes_and_nothing_more(self):
-        # The prompt wins over the role, so it states the same one rule: six writes on class and prevention tickets (LAB-1660).
+        # The prompt wins over the role, so it states the same one rule: six writes on class and prevention tickets.
         t = re.sub(r"\s+", " ", (ROOT / "profiles" / "managed-agents" / "agents" / "pr-reviewer.md").read_text())
         self.assertIn("In Iris you may write exactly six things, on class and prevention tickets only", t)
         self.assertIn("create a class ticket", t)

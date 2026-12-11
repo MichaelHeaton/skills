@@ -1,4 +1,4 @@
-"""NEXUS-1920: the groomer routes by product, sets exactly one outcome, and never adds agent-ready with an open
+"""The groomer routes by product, sets exactly one outcome, and never adds agent-ready with an open
 question. Run: python3 -m unittest scripts.tests.test_roles_groomer -v"""
 import re
 import unittest

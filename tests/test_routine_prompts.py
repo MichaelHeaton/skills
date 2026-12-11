@@ -108,7 +108,7 @@ class ReviewerPrompts(unittest.TestCase):
 
     def test_state_follows_verdict(self):
         for name, text in REVIEWER_FILES.items():
-            self.assertIn("LAB-1498", text, f"{name} does not say the verdict sets the review state")
+            self.assertRegex(text, r"(?is)verdict.{0,200}state|state.{0,200}verdict", f"{name} does not say the verdict sets the review state")
 
     def test_severity_tags_come_from_review_md(self):
         for name, text in REVIEWER_FILES.items():
@@ -121,7 +121,7 @@ class ReviewerPrompts(unittest.TestCase):
             text = re.sub(r"\s+", " ", text).replace("`", "")  # the role wraps lines and backticks names
             for item in ("**Door:** one-way|two-way (<how to undo>) · **Blast radius:**", "risk_recovery",
                          "auto_revert", "manual_fix", "backup_restore", "unrecoverable", "one-way door",
-                         "Important finding", "REVIEW.md still wins where it says more", "LAB-1616"):
+                         "Important finding", "REVIEW.md still wins where it says more"):
                 self.assertIn(item, text, f"{name} lacks {item!r}")
 
     def test_only_skip_is_same_head_and_description(self):
@@ -226,7 +226,7 @@ class WoodpeckerStepLog(unittest.TestCase):
         for name, text in (("coder routine", CODER_ROUTINE), ("coder role", CODER_ROLE)):
             text = self.flat(text)
             for item in ("woodpecker_step_log", "woodpecker.specterrealm.com", "the number at the end of the status link",
-                         "failing step", "--log-failed", "LAB-1748"):
+                         "failing step", "--log-failed"):
                 self.assertIn(item, text, f"{name} lacks {item!r}")
 
     def test_coder_routine_names_the_tool_with_the_connector(self):
@@ -237,7 +237,7 @@ class WoodpeckerStepLog(unittest.TestCase):
         for name, text in (("reviewer routine", REVIEWER_ROUTINE), ("reviewer role", REVIEWER_ROLE)):
             text = self.flat(text)
             for item in ("woodpecker_step_log", "Homelab_daily", "woodpecker.specterrealm.com",
-                         "the number at the end of the status link", "--log-failed", "log not read", "LAB-1748"):
+                         "the number at the end of the status link", "--log-failed", "log not read"):
                 self.assertIn(item, text, f"{name} lacks {item!r}")
 
 

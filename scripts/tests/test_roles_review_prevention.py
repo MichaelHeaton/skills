@@ -1,6 +1,6 @@
-"""LAB-1660: every reviewer finding of a new kind gets one prevention ticket that names the check that would have caught
+"""Every reviewer finding of a new kind gets one prevention ticket that names the check that would have caught
 it; a repeat of a known kind gets a comment and a link on the existing ticket. Each test fails on the prompts as they
-were before LAB-1660, which counted findings by class only and named no check.
+were before prevention tickets, which counted findings by class only and named no check.
 Run: python3 -m unittest scripts.tests.test_roles_review_prevention -v"""
 import re
 import unittest
@@ -71,7 +71,7 @@ class PreventionTicket(unittest.TestCase):
         self.assertIn("its row keeps the class, fix-at and `prevent: <REF>` it had", ROUTINE)
 
     def test_class_tickets_stay(self):
-        # Chesterton's fence: the class count (LAB-1474) stays; prevention tickets sit under it.
+        # Chesterton's fence: the class count stays; prevention tickets sit under it.
         self.assertIn("Review finding class: <class> (<repo>)", ROLE)
         self.assertIn("relates link to its class ticket", ROLE)
 

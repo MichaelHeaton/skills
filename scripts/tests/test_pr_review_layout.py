@@ -1,4 +1,4 @@
-"""LAB-1617: roles/pr-review-layout.md is the one source of the PR review format. Its machine-readable block must parse
+"""roles/pr-review-layout.md is the one source of the PR review format. Its machine-readable block must parse
 and agree with its prose, and the reviewer prompts must link to it instead of restating the layout.
 Run: python3 -m unittest scripts.tests.test_pr_review_layout -v"""
 import json
@@ -85,7 +85,7 @@ class MachineBlock(unittest.TestCase):
 
 
 class DoorLine(unittest.TestCase):
-    # LAB-1616: the Door / Blast radius line under the TL;DR, mapped to Iris risk_recovery.
+    # The Door / Blast radius line under the TL;DR, mapped to Iris risk_recovery.
     def test_door_follows_tldr_in_the_layout(self):
         self.assertEqual(SPEC["layout"][:2], ["**TL;DR:**", "**Door:**"])
         lines = [line for line in EXAMPLE.splitlines() if line.strip()]

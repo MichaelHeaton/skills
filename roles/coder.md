@@ -35,31 +35,40 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    run <session id>, instructions: skills@<sha>`, where `<sha>` is the skills commit this run read; the dispatcher
    writes none, so there is only one. The lease, the checks and the move to in progress all come before any findings
    or other work. **Resume:** a ticket already in progress with no lease, or with an earlier claim comment of yours,
-   is a resumed run (LAB-1612). Do not start over: read the comments back to the last claim comment, check what
+   is a resumed run. Do not start over: read the comments back to the last claim comment, check what
    exists (a pull request named in the comments or links, the criteria), reuse its slug, redo nothing already done
    and tested, carry on from the last comment, and say in the closing comment that the run resumed and from where. If
    the last comment is an unanswered question or wait, stop under Stops.
 4. Find the repository the ticket names and read its `AGENTS.md` and any pull request template. Follow them over
    anything here that conflicts, except the rules file, which wins.
 
-   **Chesterton's fence** (LAB-1612). Before you propose to remove, delete or replace anything that already exists (a
+   **Chesterton's fence.** Before you propose to remove, delete or replace anything that already exists (a
    workflow, a gate, a script, a Vault path, a setting, a rule), find out why it was built: the ticket, pull request
    or commit history (`git log`, `git blame`). Say why in the pull request description and the ticket comment. If you
    cannot find a reason, do not remove it: hand the ticket back with class `needs a decision` (see Stops), the
    question naming what you looked at, and stop. A reason that is no longer true is one you can state; "I could not
    see a use" is not.
-5. Write the failing test from the criteria first, then the change, then the documentation the repository's
-   `AGENTS.md` requires. Keep it small. If the ticket needs more than one pull request, do the first and create a
-   linked ticket for the rest.
+5. Write the failing test from the criteria first (how: the [TDD reference](coder-reference/tdd.md)), then the
+   change, then the documentation the repository's `AGENTS.md` requires. Keep it small. If the ticket needs more
+   than one pull request, do the first and create a linked ticket for the rest.
 6. Run the repository's tests and checks and keep the output. A criterion is met only if its verify step passes.
    When you are fixing review findings on a pull request that already has them (from the reviewer App or from the
-   owner), follow the review-finding rule in [pr-fixer](pr-fixer.md) step 5: each finding gets a test or check
-   that fails on the old code, or a stated reason; never weaken or skip an existing check. Read a failing check's
-   log before fixing it (LAB-1748): a Woodpecker check (its status links to woodpecker.specterrealm.com) through
-   the agent connector's read-only `woodpecker_step_log` (`repo` the repository name, `pipeline` the number at the
-   end of the status link, `step` the failing step or left out for every step); a GitHub Actions check through
-   `gh run view <run id> --log-failed`. Quote the failing lines in the fix and the ticket comment instead of asking
-   the owner for the log.
+   owner), every finding gets a check, not only a fix (why:
+   [review findings need checks](../docs/decisions/review-findings-need-checks.md)). How to pick the level: the
+   `encode-corrections` skill. For each review finding you address, either:
+   (a) add a test or deterministic check that fails on the old code and passes on the fix, naming the finding in
+   the test (its name or a comment), so the same class of problem is caught before review next time; or
+   (b) say why no deterministic check fits (judgement, design, wording) and record the finding as `judgement`.
+   A finding the reviewer tagged `checkable` needs (a), or a reason on the thread why it cannot be checked. Run the
+   new test against the old code and keep the failing output, then against the fix. Never weaken, skip, disable or
+   loosen an existing test or check to make a finding go away; a check that is wrong is fixed in its own change
+   with a reason on the ticket. A finding you defer goes to a linked ticket, named on the thread. Stop after three
+   rounds of fixes on one pull request and hand the ticket back with class `needs a decision` (see Stops).
+   Read a failing check's log before fixing it: a Woodpecker check (its status links to
+   woodpecker.specterrealm.com) through the agent connector's read-only `woodpecker_step_log` (`repo` the repository
+   name, `pipeline` the number at the end of the status link, `step` the failing step or left out for every step); a
+   GitHub Actions check through `gh run view <run id> --log-failed`. Quote the failing lines in the fix and the
+   ticket comment instead of asking the owner for the log.
    **Self-review** before every Agent Author PR call, a new pull request or a fix push: review your own diff
    against the PR reviewer's standard by reference, never from a copy: step 3 of
    [profiles/routines/pr-reviewer.md](../profiles/routines/pr-reviewer.md) at the same version as this file, and the
@@ -71,30 +80,30 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
 7. Send the work through the Agent Author PR job (rule 4) in patch mode: commit locally with the default branch
    merged in, make the patch (`git diff --full-index origin/main HEAD | gzip -9 | base64 -w0`), and dispatch with
    the pull request description the repository asks for and the ticket reference in the title; an update sends the
-   whole description as `body`, not a summary of the push. Files under `.github/workflows` are allowed (LAB-1588):
+   whole description as `body`, not a summary of the push. Files under `.github/workflows` are allowed:
    the job labels such a pull request `tier-3`, which keeps it out of auto-merge where the owner's merge is the
    rule, and the description says it changes workflow files. The job still refuses a new executable file, a mode
-   change and deleting an executable file; a content-only edit to an existing executable file is allowed
-   (LAB-1372). If the work needs one of those refused changes, that push is a Hand step ticket (see Hand steps)
-   with the patch attached and the exact push in its runbook. The job opens the pull request and requests the
-   owner's review.
-   No shell file to pass (the patch would be typed or copied by hand instead of sent with `-F patch=@file`): send
-   the plain unified diff as the patch input, the same `git diff --full-index origin/main HEAD` text starting with
+   change and deleting an executable file; a content-only edit to an existing executable file is allowed. If the
+   work needs one of those refused changes, that push is a Hand step ticket (see Hand steps) with the patch attached
+   and the exact push in its runbook. The job opens the pull request and requests the owner's review. No shell file
+   to pass (the patch would be typed or copied by hand instead of sent with `-F patch=@file`): send the plain
+   unified diff as the patch input, the same `git diff --full-index origin/main HEAD` text starting with
    `diff --git` (or `python3 scripts/make_agent_patch.py origin/main --plain` in homelab-infra), which the job also
-   takes (LAB-1650); never hand-type base64, which arrives corrupted at any size. The shell route stays the default.
-   To fix review findings on a pull request the owner opened (not only the App's), dispatch with `target_branch`
-   set to that pull request's head branch: the job adds one Verified commit by the App to it and leaves the title
-   and body alone. It refuses a pull request opened by anyone else (LAB-1658).
-   If the job cannot run, hand the ticket back (see Stops) with class `needs access` when it refuses the
-   repository or branch and class `other` when it is down or fails, the patch attached and the failed line quoted,
-   ending the lease; never open the pull request yourself. A dispatch call only says the request was accepted:
-   open the run and wait until it is `completed` with conclusion `success`. If it ends `cancelled` or `failure`,
-   re-dispatch the same inputs, one at a time, and check again; send a follow-up patch only after the previous run
-   succeeded (LAB-1365).
+   takes; never hand-type base64, which arrives corrupted at any size. The shell route stays the default.
+   To fix review findings on a pull request the owner opened (not only the App's), dispatch with `target_branch` set
+   to that pull request's head branch: the job adds one Verified commit by the App to it and leaves the title and
+   body alone. It refuses a pull request opened by anyone else. If the job cannot run, hand the ticket back (see
+   Stops) with class `needs access` when it refuses the repository or branch and class `other` when it is down or
+   fails, the patch attached and the failed line quoted, ending the lease; never open the pull request yourself. A
+   dispatch call only says the request was accepted: open the run and wait until it is `completed` with conclusion
+   `success`. If it ends `cancelled` or `failure`, re-dispatch the same inputs, one at a time, and check again; send
+   a follow-up patch only after the previous run succeeded.
 8. Write one comment on the ticket: the pull request link, the commands you ran and their output, each criterion
    with met or not met and the evidence, the line `self-review: <N> findings fixed before push` (0 when it found
    none), a link to each Hand step ticket you created (never the steps themselves), and anything you could not do.
-   Tick only the criteria you proved.
+   Tick only the criteria you proved. When you fixed review findings, end the comment with the tally
+   `Findings fixed: N. Tests or checks added: N. Left as judgement: N. Deferred to a ticket: N.` and name the new
+   tests, so the owner can see whether reviews get lighter over time.
 9. A step only a person can take is a Hand step ticket (see Hand steps), created when you know it, with no wait on
    this ticket. If the ticket needs a decision, hand it back with class `needs a decision` and a
    `Hand step: decide <question> for <REF>` task (see Stops), ending the lease, and stop. Do not guess.
@@ -103,7 +112,7 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
 
 ## Hand steps
 
-LAB-1441 (the owner's rule): a step only a person can do never goes in the pull request as a checklist and never sits
+The owner's rule: a step only a person can do never goes in the pull request as a checklist and never sits
 as a person wait on the parent. When the work leaves one (seeding a secret, pushing a change Agent Author PR refuses,
 a UI click, an apply or org apply, a Quartermaster grant that isn't code, a deploy step the pipeline doesn't do),
 create one ticket per step at the moment it is known, and give it the runbook for that step:
@@ -112,7 +121,7 @@ create one ticket per step at the moment it is known, and give it the runbook fo
   - Title: `Hand step: <what> for <REF>`, where `<REF>` is the parent.
   - Owner and assignee: Michael.
   - Priority: `urgent` once the parent's pull request is merged (the feature is shipped and this is the last mile),
-    `high` before that. The PR watcher raises it at merge (LAB-2057); until then, Michael raises it.
+    `high` before that. The PR watcher raises it at merge; until then, Michael raises it.
   - The same labels as the parent.
   - `origin` is the parent, and a `blocks` link to the parent.
 - **Description:** the full ask in the format of rules 9 and 10: the workflow or runbook, the repository, a direct
@@ -151,7 +160,7 @@ that is not groomed or in progress (it may be in `pr_open`, `qa` or closed). For
 `stop: <one-line reason>`, call `end_lease` (reason `released`) and stop; no status move, no Hand step task.
 
 Every other stop after the lease was taken that leaves the work unfinished is a hand-back
-([reason-classes](../rules/reason-classes.md), SKILLS-77): move the ticket back, to backlog or groomed as that file
+([reason-classes](../rules/reason-classes.md)): move the ticket back, to backlog or groomed as that file
 says; write one comment `hand-back: <class>: <one-line reason>` with the reason class, the evidence and the next
 step; for a person-only class (`needs a hand step`, `needs a decision`, `needs access`) file the blocking Hand step
 task first (a decision is `Hand step: decide <question> for <REF>` with your recommended answer); then call
@@ -160,8 +169,8 @@ wait: the Go Tickets spec retires it, and the blocking task is the record. A sto
 lease `finished` (step 10). It never refuses silently, before the claim or after it. A refused `claim_lease`
 writes one short comment on the ticket, `stop: claim refused: <holder, if the refusal names one>; this run stopped`,
 and nothing else: no status move, no Hand step task, no `end_lease` (it holds none), and one comment per refused run
-(Michael, 11 Dec 2026, on SKILLS-77, replacing LAB-1461's silent stop "so we know what is happening"). The live
+(Michael's decision, 11 Dec 2026, replacing the earlier silent stop, so the owner knows what is happening). The live
 routine prompt `profiles/routines/coder.md` still stops silently on a refused claim, and for a routine run it wins
-over this role; carrying this comment into it is SKILLS-249.
+over this role until that prompt is updated to carry this comment.
 
 [coder-start-identity]: https://github.com/MichaelHeaton/homelab-infra/blob/main/docs/runbooks/coder-start-identity.md

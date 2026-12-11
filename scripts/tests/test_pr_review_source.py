@@ -1,4 +1,4 @@
-"""LAB-1619: every review finding names its Source: a documented rule, a ticket criterion, or judgement. The layout
+"""Every review finding names its Source: a documented rule, a ticket criterion, or judgement. The layout
 file defines the column and its three forms, and every reviewer prompt asks for it on the row and the line comment.
 Run: python3 -m unittest scripts.tests.test_pr_review_source -v"""
 import json
@@ -53,7 +53,6 @@ class PromptsAskForSource(unittest.TestCase):
     def test_every_prompt_requires_a_source_on_row_and_line_comment(self):
         for name, text in PROMPTS.items():
             with self.subTest(name):
-                self.assertIn("LAB-1619", text)
                 self.assertRegex(text, r"Source")
                 self.assertRegex(text, r"line comment")
                 for form in FORMS:

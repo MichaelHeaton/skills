@@ -1,4 +1,4 @@
-"""LAB-1461: the coder role's first Iris call is claim_lease. SKILLS-77 (Michael's decision, 11 Dec 2026): a refused
+"""The coder role's first Iris call is claim_lease. Michael's decision of 11 Dec 2026: a refused
 claim writes one short comment saying so, then stops with no other Iris writes.
 The lease and the move to in progress come before any findings, after the kill switch, scope and groomed checks,
 and the role links the runbook.
@@ -30,13 +30,13 @@ class CoderLease(unittest.TestCase):
 
     def test_refused_claim_names_the_routine_that_still_stops_silently(self):
         stops = self.text.split("## Stops", 1)[1]
-        self.assertRegex(stops, r"(?is)profiles/routines/coder\.md.{0,200}still.{0,200}SKILLS-249")
+        self.assertRegex(stops, r"(?is)profiles/routines/coder\.md.{0,200}still.{0,200}until that prompt is updated")
 
     def test_in_progress_move_before_any_findings(self):
         self.assertRegex(self.steps[3], r"(?is)move the ticket to in progress.{0,300}before any findings")
 
     def test_coder_writes_its_own_claim_comment(self):
-        # SKILLS-72: the dispatcher writes no claim comment, so the coder writes it once it holds the lease.
+        # The dispatcher writes no claim comment, so the coder writes it once it holds the lease.
         self.assertRegex(self.steps[3], r"(?is)write the claim comment \(rule 12\)")
         self.assertIn("instructions: skills@<sha>", self.steps[3])
         self.assertNotRegex(self.text, r"(?is)coordinator writes the claim comment")

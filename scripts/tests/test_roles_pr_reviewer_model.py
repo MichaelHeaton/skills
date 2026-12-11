@@ -1,4 +1,4 @@
-"""LAB-2466: the API PR reviewer runs on Sonnet 5.5; the role file, the managed-agent profile and its README name the
+"""The API PR reviewer runs on Sonnet 5.5; the role file, the managed-agent profile and its README name the
 same model, and the scheduled routine stays on Opus 5.5.
 Run: python3 -m unittest scripts.tests.test_roles_pr_reviewer_model -v"""
 import unittest

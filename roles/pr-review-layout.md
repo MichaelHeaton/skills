@@ -2,12 +2,12 @@
 
 How a pull request review body is written: the layout, the icon key and the severity rows. This file is the source
 of truth for the [pr-reviewer](pr-reviewer.md) role, the managed-agents reviewer prompt
-(`profiles/managed-agents/agents/pr-reviewer.md`) and PR Review Post in homelab-infra (LAB-1617). Change the format
+(`profiles/managed-agents/agents/pr-reviewer.md`) and PR Review Post in homelab-infra. Change the format
 here, never only in a deploy repo.
 
 **Status:** PR Review Post reads this file's [machine-readable block](#machine-readable) at the commit pinned by
 `reviewer.skills_sha` in homelab-infra's `gitops/platform/headless-runner/reviewer-runner.yaml`, not at `main`, and
-fails closed when it cannot (homelab-infra#3523, LAB-1618; see the
+fails closed when it cannot (homelab-infra#3523; see the
 [post-pr-review runbook](https://github.com/MichaelHeaton/homelab-infra/blob/main/docs/runbooks/post-pr-review.md#body-layout-lab-1411-lab-1618)).
 A change here reaches PR Review Post only when that pin moves. Changing the block's shape needs a `version` PR Review
 Post knows (`LAYOUT_VERSIONS` in its `scripts/post_pr_review.py`: 1 and 2 today) and a pin move in homelab-infra
@@ -58,15 +58,15 @@ Verdict: ready to merge
 - `**TL;DR:**` is the first line.
 - `**Door:**` comes right under it, after one blank line so it renders as its own line:
   `**Door:** one-way|two-way (<how to undo>) · **Blast radius:** <one word>`. See
-  [Door and blast radius](#door-and-blast-radius) (LAB-1616).
+  [Door and blast radius](#door-and-blast-radius).
 - `### Findings` is a table `| | Finding | Where | Source |`. Each row starts with a severity row prefix (below),
   gives `path:line` and names its Source (below). With no findings, the table has no rows, or the section says `None`.
 - `### Checks`: one bullet per check, including the mergeability line (what GitHub says about conflicts and required
   checks). A gate reported as a commit status rather than a check run gets its own bullet by its context name:
   my-workbench's one gate is `scripts/lint.sh`, reported as `ci/woodpecker/pr/checks` (`- ✅ ci/woodpecker/pr/checks
-  (scripts/lint.sh)`), plus a bullet for its signed commits (LAB-2064).
+  (scripts/lint.sh)`), plus a bullet for its signed commits.
   skills reports its checks as the check run `checks` and as the commit status `ci/woodpecker/pr/checks`; each
-  gets its own bullet (`- ✅ ci/woodpecker/pr/checks (Woodpecker copy of checks)`, SKILLS-110). skills asks for
+  gets its own bullet (`- ✅ ci/woodpecker/pr/checks (Woodpecker copy of checks)`). skills asks for
   approval on every pull request, so a status still `Pipeline is pending approval` is not a finding:
   `- ⚠️ ci/woodpecker/pr/checks: waiting for approval (<status link>)`.
 - `### Ticket`: one bullet per criterion.
@@ -78,7 +78,7 @@ Verdict: ready to merge
 
 ## Source column
 
-Every finding says why it is a finding, so the fixer and the owner do not have to work the rule out again (LAB-1619).
+Every finding says why it is a finding, so the coder and the owner do not have to work the rule out again.
 The Source cell is exactly one of these forms, and the finding's line comment names the same Source:
 
 - `<file>: <rule>`: a documented rule, such as `REVIEW.md`, `AGENTS.md` or a role or rules file, and the rule
@@ -92,7 +92,7 @@ not read `findings_table_header` or `source_forms`, so the fourth column needs n
 
 ## Door and blast radius
 
-Every review says how reversible the change is, on the `**Door:**` line under the TL;DR (LAB-1616). The two kinds map
+Every review says how reversible the change is, on the `**Door:**` line under the TL;DR. The two kinds map
 to Iris `risk_recovery`:
 
 | Door | Means | Iris `risk_recovery` |
@@ -109,8 +109,8 @@ to Iris `risk_recovery`:
 - A repository's `REVIEW.md` still wins where it says more (homelab-infra: destructive UniFi or Portainer changes
   without an approval note).
 - PR Review Post reads this line with `door_regex` from the [machine-readable block](#machine-readable): when the
-  body's Door line says `one-way`, both banner alerts end with "🚪 One-way door" (homelab-infra#3523, LAB-1618). It
-  does so only once the `reviewer.skills_sha` pin is at or after skills#64 (LAB-1616), the change that added this line;
+  body's Door line says `one-way`, both banner alerts end with "🚪 One-way door" (homelab-infra#3523). It
+  does so only once the `reviewer.skills_sha` pin is at or after skills#64, the change that added this line;
   an older pin shows no door.
 
 ## Severity rows
@@ -167,4 +167,4 @@ differ.
 ```
 
 Row regexes and the verdict regex are Python `re` patterns used with `re.MULTILINE`. PR Review Post still accepts the
-old `Verdict: ready for Michael` during its change-over (LAB-1411); that leniency lives in its script, not here.
+old `Verdict: ready for Michael` during its change-over; that leniency lives in its script, not here.

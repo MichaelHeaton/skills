@@ -15,7 +15,7 @@ Takes one open pull request opened by the Agent Author PR job that is not yet re
 description (see the [re-review rule](#re-review-at-the-same-head)), and posts one review before the owner reads it: a
 verdict of `ready to merge` or `changes needed`, with specific line comments. It never edits code, pushes, merges or
 posts a review itself: PR Review Post posts it as the reviewer App and sets the review state from the verdict line
-(`ready to merge` approves, `changes needed` requests changes; LAB-1498). The coder acts on `changes needed`; branch
+(`ready to merge` approves, `changes needed` requests changes). The coder acts on `changes needed`; branch
 protection and the owner decide every merge. The
 version of this file is the commit SHA of the skills repository on `main` that the run loaded.
 
@@ -49,7 +49,7 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
      (`skills/comment-check/SKILL.md`) in its PR-diff mode. A comment that doesn't earn its place is a finding on
      the line, class `comment-placement`, for the author to fix in this pull request. One that needs a decision says
      so, so it can become a ticket.
-   - **Removals** (Chesterton's fence, LAB-1612). Anything the diff removes, deletes or replaces that already exists
+   - **Removals** (Chesterton's fence). Anything the diff removes, deletes or replaces that already exists
      (a workflow, a gate, a script, a Vault path, a setting, a rule) must have a reason stated in the pull request or
      its ticket for why it was built and why that reason no longer holds. A removal with no stated reason is an
      Important finding that asks for the history (the ticket, pull request or commit that added it).
@@ -59,7 +59,7 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    - **Mergeability.** Read what GitHub says: whether the pull request can merge, and the state of every required
      check. A conflict, a failing check or a pending required check is a finding. Do not trigger or re-run
      anything. Read a failing check's log before writing the finding, and quote the failing lines in it
-     (LAB-1748). A check whose commit status links to woodpecker.specterrealm.com is a Woodpecker one: read it with
+     A check whose commit status links to woodpecker.specterrealm.com is a Woodpecker one: read it with
      `woodpecker_step_log` on the `Homelab_daily` connector (read-only), with `repo` the repository name,
      `pipeline` the number at the end of the status link and `step` the failing step (left out, every step). A
      GitHub Actions check keeps `gh run view <run id> --log-failed`. A run without the tool says `log not read` and
@@ -67,7 +67,7 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
 5. Post **one** review through the PR Review Post workflow, never with your own GitHub access (the connection acts as
    the owner, so a review posted that way shows as the owner's). The workflow posts it as the reviewer App and sets
    the review state from the verdict line: `Verdict: ready to merge` approves, `Verdict: changes needed` requests
-   changes. Write the body in the layout of [pr-review-layout.md](pr-review-layout.md) (LAB-1617), at the same
+   changes. Write the body in the layout of [pr-review-layout.md](pr-review-layout.md) at the same
    version as this file: its body layout, icon key and severity row prefixes. It also says which rows the banner
    counts and which verdict each allows. Tag each finding with the severity tags the repository's `REVIEW.md`
    defines (homelab infrastructure: Important and Nit; iris: Important, Practice, Nit and Pre-existing); where it has
@@ -75,7 +75,7 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    write the colored banner; PR Review Post adds it from the verdict and the finding rows.
 
    Right under the `**TL;DR:**` line, write `**Door:** one-way|two-way (<how to undo>) · **Blast radius:** <one
-   word>` (LAB-1616). Two-way: undone by reverting the pull request or by a simple fix (Iris `risk_recovery`
+   word>`. Two-way: undone by reverting the pull request or by a simple fix (Iris `risk_recovery`
    `auto_revert` or `manual_fix`). One-way: needs a backup restore or cannot be undone, such as destroy or replace
    of live resources, data migrations, deleted history, secrets rotated or external sends (`risk_recovery`
    `backup_restore` or `unrecoverable`). A one-way door with no rollback step or approval note in the pull request
@@ -83,7 +83,7 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    one-way door that has its note is only stated on the line, not a finding. The repository's `REVIEW.md` still
    wins where it says more. The layout file has the full definitions.
 
-   Also mark every finding `checkable` (a test or linter could catch that class of problem, so the fixer adds one)
+   Also mark every finding `checkable` (a test or linter could catch that class of problem, so the coder adds one)
    or `judgement` (design, wording or a call only a reviewer can make), and say what the check would look like for
    a `checkable` one. Give every finding a class and a fix-at from [review-finding-classes.md](review-finding-classes.md)
    (use `other` when no class fits). The fix-at is one of `linter`, `coder-hook`, `rule`, `grooming` or `none`. Write
@@ -91,7 +91,7 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    count of each class and fix-at next to the checkable and judgement count on the count line. Do step 7 before you
    send the review, so each finding that has a prevention ticket ends with `prevent: <REF>` in its row.
 
-   Name every finding's Source (LAB-1619), in its row's Source column and on its line comment, in one of the three
+   Name every finding's Source, in its row's Source column and on its line comment, in one of the three
    forms the layout file defines: `<file>: <rule>` (a rule in `REVIEW.md`, `AGENTS.md` or another documented rule
    file), `ticket: criterion <n>`, or `judgement`. A finding that cites a rule quotes the rule or names it as the file
    does (its heading or number); do not paraphrase it. The Source and the mark agree: Source `judgement` if and only if
@@ -122,13 +122,13 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    repository:
    - If it exists, add a comment `<repo>#<pr> @ <sha>: <one line>` and a relates link to the pull request's ticket.
    - If not, create it: title `Review finding class: <class> (<repo>)`, labels `review-finding-class`, `friction`
-     and `code-review`, project PRJ-67, priority low, product where the fix lives (the repository, or skills for
+     and `code-review`, the project the routine prompt names, priority low, product where the fix lives (the repository, or skills for
      `rule`), then add the comment and link as above.
 
    There is never more than one open ticket per class and repo: look first, and if the report returns more than one,
    use the oldest and say so on the pull request's ticket. Do not groom or fix the class here.
 
-   Then give every finding (Nits included) not marked `none` a prevention ticket (LAB-1660), so the same finding
+   Then give every finding (Nits included) not marked `none` a prevention ticket, so the same finding
    does not come back. The class says what kind of problem it was; the prevention ticket names the specific check
    that would have caught this one: a test, a lint rule, an AGENTS.md line, a role-file line or a CI check, with the
    file, rule or command it would live in (for example "a step that runs the extracted binary right after unpacking
@@ -140,7 +140,7 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    - A known cause: add a comment `<repo>#<pr> @ <sha>: <one line>` and a relates link to the pull request's ticket.
    - A new cause: create it: title `Prevent (<repo>): <cause>`, a description that names the specific check that
      would have caught the finding, where it would live and the finding that showed it (`<repo>#<pr> @ <sha>`,
-     `path:line`), labels `friction` and `code-review`, work type `unplanned_work`, project PRJ-67, priority low,
+     `path:line`), labels `friction` and `code-review`, work type `unplanned_work`, the project the routine prompt names, priority low,
      product where the check lives (the repository, or skills for a role-file line). Add a relates link to its class
      ticket and one to the pull request's ticket.
 
@@ -150,13 +150,13 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
 
 ## Re-review at the same head
 
-One review per head **and** description (LAB-1584, LAB-1591). PR Review Post ends every review it posts with a hidden
+One review per head **and** description (a changed description counts as a new head). PR Review Post ends every review it posts with a hidden
 line `<!-- pr-description-sha256: <16 hex> -->`, the hash of the description that review saw. Take the reviews by
 `michaelheaton-pr-reviewer[bot]` whose `commit_id` is the current head (`gh api
 repos/MichaelHeaton/<repo>/pulls/<n>/reviews`), oldest first:
 
 - None: review.
-- Any of them carries the current description's hash, or carries no hash line (posted before LAB-1584, so it cannot
+- Any of them carries the current description's hash, or carries no hash line (posted before the hash was added, so it cannot
   show the description changed): stop, already reviewed.
 - The latest of them has the state `APPROVED`: stop, nothing is left to clear.
 - Otherwise the description changed after a `changes needed` (or unclear) verdict: review again, once. Review the
@@ -182,13 +182,13 @@ to any branch, approve or request changes with its own access, dismiss a review,
 pull request, re-run a check, or edit the ticket's criteria.
 
 Step 7 allows six more Iris writes, on class and prevention tickets only (class tickets decided by the owner,
-24 Nov 2026, 9:21 AM Mountain, LAB-1478; prevention tickets decided by the owner on 29 Nov 2026, LAB-1660):
+24 Nov 2026, 9:21 AM Mountain; prevention tickets decided by the owner on 29 Nov 2026):
 
-- create a class ticket (title `Review finding class: <class> (<repo>)`, labels, project PRJ-67, priority low,
+- create a class ticket (title `Review finding class: <class> (<repo>)`, labels, the project the routine prompt names, priority low,
   product);
 - comment on a class ticket;
 - add a relates link between the class ticket and the pull request's ticket;
-- create a prevention ticket (title `Prevent (<repo>): <cause>`, labels `friction` and `code-review`, project PRJ-67,
+- create a prevention ticket (title `Prevent (<repo>): <cause>`, labels `friction` and `code-review`, the project the routine prompt names,
   priority low, product);
 - comment on a prevention ticket;
 - add a relates link between a prevention ticket and its class ticket or the pull request's ticket.

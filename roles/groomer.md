@@ -40,7 +40,7 @@ rule 9 asks a person through a wait, this role hands the ticket back with a reas
      `repo/<name>` labels are redundant and are retired later). A `repo/<name>` label that is already there must
      agree with the product; a disagreement is the one question. A coder task must exist for that repository: the
      coder routine (`profiles/routines/coder.md`) works any repository Agent Author PR allows (its
-     `ALLOWED_REPOS`, LAB-1623), so that list is the coder tasks. A product with no coder task (its repository is
+     `ALLOWED_REPOS`), so that list is the coder tasks. A product with no coder task (its repository is
      not on that list) does not count, and neither does a `repo/<name>` label alone. Work that needs a second
      repository is split into one linked ticket per repository, never given two products or two labels.
    - **Type.** Fails with class `wrong type`. Agent work is of type code or bug.
@@ -54,8 +54,8 @@ rule 9 asks a person through a wait, this role hands the ticket back with a reas
      `Hand step: <what> for <REF>`, assigned to that person and linked as blocking this ticket.
    - **Estimate.** Fails with class `too big`. Units set, and not over the split setting.
    - **Test blockers.** A ticket whose verify step or test can only pass once another ticket is done has that
-     ticket linked as blocking it (Michael, 9 Dec 2026, 7:55 AM Mountain, on SKILLS-77: PRs that cannot pass their
-     jobs stack up otherwise; for example NEXUS-2304 blocks NEXUS-2305 and LAB-2334). Add the missing `blocks`
+     ticket linked as blocking it (Michael, 9 Dec 2026, 7:55 AM Mountain: PRs that cannot pass their
+     jobs stack up otherwise; for example a ticket that adds a check blocks the tickets whose pull requests must pass it). Add the missing `blocks`
      link; it is a fill, not a failure.
    - **Closure check.** Fails with class `blocked outside project`. Every blocker outside the ticket's project is
      listed on the ticket. Projects are grouping only (Go Tickets spec section 4, no Scoping lane): run the check
