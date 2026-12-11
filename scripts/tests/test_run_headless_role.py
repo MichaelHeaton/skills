@@ -266,7 +266,7 @@ class HeadlessWrapper(unittest.TestCase):
     def test_reviewer_scope_covers_the_reviewer_repos(self):
         for name in ("homelab-infra", "iris", "nexus", "skills", "platform-bootstrap", "agent-terrarium",
                      "nexus-sandbox", "agentic-workspace", "homelab-dispatch", "nexus-infra", "nexus-edge",
-                     "harness-mods", "my-workbench"):
+                     "harness-mods", "my-workbench", "minecraft-modpack-cp-verdant"):
             with self.subTest(repo=name):
                 r = self.run_wrapper("--role", "pr-reviewer", "--repo", f"MichaelHeaton/{name}", "--pr", "7",
                                      "--tool-set", str(self.tool_set), "--dry-run")
@@ -303,7 +303,7 @@ class HeadlessWrapper(unittest.TestCase):
         from_script = {n.removeprefix("MichaelHeaton/") for n in s.group(1).split()}
         self.assertEqual(from_routine, from_managed)
         self.assertEqual(from_routine, from_script)
-        self.assertTrue({"harness-mods", "nexus-infra", "nexus-edge"} <= from_routine)
+        self.assertTrue({"harness-mods", "nexus-infra", "nexus-edge", "minecraft-modpack-cp-verdant"} <= from_routine)
 
     def test_other_roles_keep_the_demo_sandbox_fence(self):
         r = self.run_wrapper("--role", "coder", "--ticket", "EX-1632", "--repo", "MichaelHeaton/nexus-sandbox",

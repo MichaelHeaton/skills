@@ -135,6 +135,11 @@ class ReviewerPrompts(unittest.TestCase):
         for name, text in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
             self.assertIn("homelab-dispatch, nexus-infra, nexus-edge", text, f"{name} repo list lacks the nexus repos")
 
+    def test_cp_verdant_is_reviewed(self):
+        # cp-verdant PRs are reviewed like any other; its Woodpecker checks are read as required checks.
+        for name, text in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
+            self.assertIn("my-workbench, minecraft-modpack-cp-verdant", text, f"{name} repo list lacks cp-verdant")
+
     def test_my_workbench_is_reviewed_with_its_own_gate(self):
         # my-workbench PRs are reviewed; its one gate is a Woodpecker status, not a check run.
         for name, text in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
