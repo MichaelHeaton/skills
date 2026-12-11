@@ -284,6 +284,12 @@ class Render(Base):
         out = cp.render_text(cp.template_text(REAL, meta["template"]), meta, cp.sections(body), "https://t.example/tickets")
         self.assertIn("office tools are m365", out)
 
+    def test_club_template_says_suite_comes_from_the_project_file(self):
+        # The prose must agree with PROJECT_KEYS: workspace.suite is a project-file key, never an answer-file key.
+        text = (REAL / "_template-club.md").read_text(encoding="utf-8")
+        self.assertIn("workspace.suite", cp.PROJECT_KEYS)
+        self.assertNotRegex(text, r"answer-file key `workspace\.suite`")
+
 
 if __name__ == "__main__":
     unittest.main()

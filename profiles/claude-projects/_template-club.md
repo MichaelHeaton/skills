@@ -9,7 +9,7 @@ It keeps the general rules of `_template.md` and drops the homelab-only ones (Ag
 Generic only: no hostnames, no member or club details.
 
 Expect a split into one template per club soon (one club runs on Google Workspace, the other on Microsoft 365). Until then the
-difference is the answer-file key `workspace.suite` (`google` or `m365`), with system-specific procedures as per-system partials (LAB-1341 Q5).
+difference is the project file's `workspace_suite` (`google` or `m365`), with system-specific procedures as per-system partials (LAB-1341 Q5).
 Split into two templates when this one would need more than the template budget allows (LAB-1341).
 
 ---
