@@ -10,4 +10,4 @@ A fix without a check lets the same finding come back, and a reviewer cannot tel
 
 ## What enforces it
 
-`roles/coder.md` holds the steps. The PR reviewer flags a fix with neither a check nor a recorded judgement.
+`roles/coder.md` holds the steps.
