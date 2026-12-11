@@ -160,6 +160,8 @@ wait: the Go Tickets spec retires it, and the blocking task is the record. A sto
 lease `finished` (step 10). It never refuses silently, before the claim or after it. A refused `claim_lease`
 writes one short comment on the ticket, `stop: claim refused: <holder, if the refusal names one>; this run stopped`,
 and nothing else: no status move, no Hand step task, no `end_lease` (it holds none), and one comment per refused run
-(Michael, 11 Dec 2026, on SKILLS-77, replacing LAB-1461's silent stop "so we know what is happening").
+(Michael, 11 Dec 2026, on SKILLS-77, replacing LAB-1461's silent stop "so we know what is happening"). The live
+routine prompt `profiles/routines/coder.md` still stops silently on a refused claim, and for a routine run it wins
+over this role; carrying this comment into it is SKILLS-249.
 
 [coder-start-identity]: https://github.com/MichaelHeaton/homelab-infra/blob/main/docs/runbooks/coder-start-identity.md

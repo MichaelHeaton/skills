@@ -23,11 +23,14 @@ class CoderLease(unittest.TestCase):
         self.assertRegex(self.text, r"(?is)no\s+fallback\s+connector")
 
     def test_refused_claim_writes_one_comment(self):
-        # SKILLS-77: a refused claim is no longer silent; it leaves one comment per refused run, then stops.
         stops = self.text.split("## Stops", 1)[1]
         self.assertRegex(stops, r"(?is)refused\s+.claim_lease.{0,40}writes one short comment")
         self.assertRegex(stops, r"(?is)one comment per refused run")
         self.assertNotIn("writes nothing to Iris", self.text)
+
+    def test_refused_claim_names_the_routine_that_still_stops_silently(self):
+        stops = self.text.split("## Stops", 1)[1]
+        self.assertRegex(stops, r"(?is)profiles/routines/coder\.md.{0,200}still.{0,200}SKILLS-249")
 
     def test_in_progress_move_before_any_findings(self):
         self.assertRegex(self.steps[3], r"(?is)move the ticket to in progress.{0,300}before any findings")
