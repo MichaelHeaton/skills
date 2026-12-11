@@ -65,6 +65,8 @@ Verdict: ready to merge
   checks). A gate reported as a commit status rather than a check run gets its own bullet by its context name:
   my-workbench's one gate is `scripts/lint.sh`, reported as `ci/woodpecker/pr/checks` (`- ✅ ci/woodpecker/pr/checks
   (scripts/lint.sh)`), plus a bullet for its signed commits (LAB-2064).
+  skills reports its checks as the check run `checks` and as the commit status `ci/woodpecker/pr/checks`; each
+  gets its own bullet (`- ✅ ci/woodpecker/pr/checks (Woodpecker copy of checks)`, SKILLS-110).
 - `### Ticket`: one bullet per criterion.
 - `<details><summary>Details</summary>` ... `</details>`: the longer reasoning, one point per bullet.
 - Last, on its own line, exactly one of `Verdict: ready to merge` or `Verdict: changes needed`.

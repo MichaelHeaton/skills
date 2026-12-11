@@ -147,6 +147,19 @@ class ReviewerPrompts(unittest.TestCase):
         layout = re.sub(r"\s+", " ", read("roles/pr-review-layout.md")).replace("`", "")
         self.assertIn("ci/woodpecker/pr/checks", layout)
 
+    def test_skills_woodpecker_status_is_read(self):
+        # SKILLS-110: skills' checks also report the Woodpecker commit status ci/woodpecker/pr/checks. Fails on the
+        # prompts as they were, which read only check runs for skills.
+        for name, prompt in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
+            text = re.sub(r"\s+", " ", prompt).replace("`", "")
+            self.assertIn("skills (SKILLS-110)", text, f"{name} has no skills note")
+            note = text[text.index("skills (SKILLS-110)"):]
+            for item in ("ci/woodpecker/pr/checks", "commits/<sha>/status", "its own Checks bullet"):
+                self.assertIn(item, note, f"{name}'s skills note lacks {item!r}")
+        layout = re.sub(r"\s+", " ", read("roles/pr-review-layout.md")).replace("`", "")
+        self.assertIn("skills reports its checks as the check run checks and as the commit status "
+                      "ci/woodpecker/pr/checks", layout)
+
     def test_coder_start_is_on_changes_needed(self):
         self.assertNotIn("after an Important finding", REVIEWER_ROUTINE)
 
