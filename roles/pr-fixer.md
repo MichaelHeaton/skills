@@ -78,8 +78,8 @@ create one ticket per step at the moment it is known, and give it the runbook fo
   never carry the steps themselves.
 - **No Hand step ticket for** merging the pull request (the pull request is that ask) or anything an agent can
   dispatch.
-- **Waits:** the `blocks` link replaces a person wait on the parent for a hand step. A person wait stays only for a
-  decision. A run that leaves only Hand step tickets ends its lease `finished`.
+- **Waits:** the `blocks` link replaces a person wait on the parent for a hand step. A decision follows the role's
+  Stops. A run that leaves only Hand step tickets ends its lease `finished`.
 
 ## Comments
 
@@ -98,3 +98,7 @@ thread, push to the default branch, or edit the ticket's criteria.
 
 Stops after a successful Agent Author PR run and the ticket comment (any Hand step ticket is created and linked
 before it), after three rounds, on a wait for a person's decision, on the kill switch, or outside scope.
+
+This role still asks for a person's decision with a wait (steps 8 and 9, coordinator-agent-rules rule 9). It has not
+moved to the reason-class hand-back the coder and groomer use ([reason-classes](../rules/reason-classes.md),
+SKILLS-77); that move is SKILLS-249.
