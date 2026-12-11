@@ -1,6 +1,6 @@
 # Issue tracker: Iris
 
-Planned program work lives in **Iris** (ticket keys such as `ABC-123`, `ABC-1891`, `ABC-74`). Groomed agent work is tracked there, not in per-repo GitHub Issues.
+Planned program work lives in **Iris** (ticket keys such as `ABC-123`, `XYZ-45`, and a project key such as `PRJ-7`). Groomed agent work is tracked there, not in per-repo GitHub Issues.
 
 Use native skill **`iris-tickets`** whenever you file or edit a ticket so `work_type` is set correctly (`internal_projects` for skills-program work, `unplanned_work` for friction and interrupts).
 

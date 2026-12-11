@@ -40,6 +40,20 @@ class IrisTicketsSkill(unittest.TestCase):
         self.assertIn("depend on fields that Iris has not defined yet", TEXT)
         self.assertIn("says nothing about them until those fields exist", TEXT)
 
+    def test_no_ticket_references_under_skills_or_evals(self):
+        # Sample data may use the neutral prefixes below; a real ticket key (LAB-, NEXUS-, ...) must not creep back in.
+        pattern = re.compile(r"\b[A-Z][A-Z0-9]+-[0-9]+\b")
+        allowed = ("EX-", "ABC-", "XYZ-", "ADR-", "PRJ-7")
+        root = Path(__file__).resolve().parents[2]
+        suffixes = {".md", ".json", ".yaml", ".yml", ".py", ".sh", ".txt"}
+        for folder in ("skills", "evals"):
+            for path in sorted((root / folder).rglob("*")):
+                if path.suffix not in suffixes or "__pycache__" in path.parts:
+                    continue
+                for ref in pattern.findall(path.read_text(encoding="utf-8", errors="ignore")):
+                    with self.subTest(file=str(path.relative_to(root)), ref=ref):
+                        self.assertTrue(ref.startswith(allowed), f"ticket-style reference {ref}")
+
     def test_scenarios_cover_unplanned_and_planned(self):
         expected = {s["expect_work_type"] for s in SCENARIOS}
         self.assertEqual(expected, {"unplanned_work", "internal_projects"})
