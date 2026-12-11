@@ -1,6 +1,6 @@
 ---
 name: coder
-description: Builds one groomed, agent-ready code ticket into one pull request. Started by the scheduled coordinator with a ticket reference only.
+description: Builds one groomed, approved code ticket into one pull request. Started by the dispatcher with a ticket reference only.
 access_group: agent-coder
 pins: []
 source: new
@@ -10,7 +10,7 @@ source: new
 
 ## Purpose
 
-Takes one ticket of type code or task that the coordinator has claimed, writes the change and its tests, and opens
+Takes one ticket of type code or task approved for it, claims it, writes the change and its tests, and opens
 one pull request for review. The reviewer App's verdict is the gate; a person merges where the repository requires
 it. It never merges. The version of this file is the commit SHA of the skills repository on `main` that the run
 loaded; every claim comment records it.
@@ -23,19 +23,20 @@ in full. Then:
 1. You are given a ticket reference and nothing else. The first Iris call is `claim_lease` on that ticket; make no
    other Iris call or write before it. Iris refuses it with 403 for a person, so if the claim is refused, stop: no
    other Iris writes, no fallback connector, and never print a token. From
-   [coder-start-identity] take rule 1, and rule 2's lease and status move; the claim comment stays with the
-   coordinator (rule 12). Every Iris write goes through the agent connector.
+   [coder-start-identity] take rule 1, and rule 2's lease and status move; the claim comment is yours too, written
+   once the lease is held (rule 12). Every Iris write goes through the agent connector.
 2. With the lease held, read the kill switch (rule 2) and the scope (rule 1); stop if either says stop. Then read the
    ticket one call at a time: description, acceptance criteria and their verify steps, links, comments. If another
-   agent holds the claim, the coordinator's claim comment does not name this role and version, or the ticket is not
-   groomed or in progress, stop and say so. Every stop from here on follows Stops.
-3. Only after those checks pass, move the ticket to in progress. The coordinator writes the claim comment (rule 12);
-   do not write a second one. The lease, the checks and the move to in progress all come before any findings or
-   other work. **Resume:** a ticket already in progress with no lease, or with an earlier claim comment of yours, is a
-   resumed run (LAB-1612). Do not start over: read the comments back to the last claim comment, check what exists (a
-   pull request named in the comments or links, the criteria), reuse its slug, redo nothing already done and tested,
-   carry on from the last comment, and say in the closing comment that the run resumed and from where. If the last
-   comment is an unanswered question or wait, stop under Stops.
+   agent holds the claim or the ticket is not groomed or in progress, stop and say so.
+   Every stop from here on follows Stops.
+3. Only after those checks pass, move the ticket to in progress and write the claim comment (rule 12): `claim: coder,
+   run <session id>, instructions: skills@<sha>`, where `<sha>` is the skills commit this run read; the dispatcher
+   writes none, so there is only one. The lease, the checks and the move to in progress all come before any findings
+   or other work. **Resume:** a ticket already in progress with no lease, or with an earlier claim comment of yours,
+   is a resumed run (LAB-1612). Do not start over: read the comments back to the last claim comment, check what
+   exists (a pull request named in the comments or links, the criteria), reuse its slug, redo nothing already done
+   and tested, carry on from the last comment, and say in the closing comment that the run resumed and from where. If
+   the last comment is an unanswered question or wait, stop under Stops.
 4. Find the repository the ticket names and read its `AGENTS.md` and any pull request template. Follow them over
    anything here that conflicts, except the rules file, which wins.
 

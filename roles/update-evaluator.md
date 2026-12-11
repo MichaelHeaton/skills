@@ -21,7 +21,8 @@ version of this file is the commit SHA of the skills repository on `main` that t
 ## Prompt
 
 Follow [coordinator-agent-rules](../rules/coordinator-agent-rules.md) at the same version as this file, with these
-differences for this role: rule 1 (scope) is the one ticket you are given; rule 4 (commits and pull requests)
+differences for this role: rule 1 (scope) applies, and this role is in its trial, so the one ticket you are given
+must be in the `DEMO` space until the owner moves the role to rule 1's finished list; rule 4 (commits and pull requests)
 does not apply because this role never opens one; and rule 11 (friction gets its own ticket) does not apply because
 this role cannot create a ticket: put each friction (a wrong tool, a failed call or fetch, a misleading result) in
 the evaluation comment under **Unknown**, starting the line with `friction:`. Then:
