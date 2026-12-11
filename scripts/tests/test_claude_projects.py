@@ -1,4 +1,4 @@
-"""Tests for scripts/claude_projects.py . Each known-bad case starts from the real profiles, breaks one
+"""Tests for scripts/claude_projects.py. Each known-bad case starts from the real profiles, breaks one
 thing, and must fail the lint with the matching message (a check that cannot fail proves nothing).
 Run: python3 -m unittest scripts.tests.test_claude_projects -v
 """
