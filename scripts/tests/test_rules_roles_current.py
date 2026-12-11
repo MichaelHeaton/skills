@@ -1,5 +1,6 @@
 """SKILLS-72: rules and roles name the current kill switch (LAB-1468), use patch mode (no scratch-branch dispatch),
 leave the claim comment to the agent, and carry rule 1 as a per-role trial period with a record of who finished it.
+No role in the trial overrides rule 1, and the LAB-1324 inventory row describes the current rule 1.
 Run: python3 -m unittest scripts.tests.test_rules_roles_current -v
 """
 import re
@@ -9,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FILES = sorted((ROOT / "rules").glob("*.md")) + sorted((ROOT / "roles").glob("*.md"))
 RULES = (ROOT / "rules" / "coordinator-agent-rules.md").read_text()
+INVENTORY = (ROOT / "docs" / "inventory" / "skills-inventory.md").read_text()
 
 
 def flat(text):
@@ -40,6 +42,26 @@ class RulesAndRolesCurrent(unittest.TestCase):
         self.assertIn("A new role starts in its trial", r1)
         # The gate is named once so the Go Tickets cutover changes one line.
         self.assertEqual(flat(RULES).count("**Approval gate:**"), 1)
+
+    def test_roles_in_the_trial_do_not_override_rule_1(self):
+        trial = re.search(r"\*\*In the trial:\*\*(.*?)(?=\n\d+\. )", RULES, re.S).group(1)
+        for name in re.findall(r"`([a-z-]+)`", trial):
+            path = ROOT / "roles" / f"{name}.md"
+            if not path.exists():
+                continue
+            with self.subTest(role=name):
+                self.assertNotIn("rule 1 (scope) is the one ticket you are given", flat(path.read_text()))
+
+    def test_inventory_row_matches_rule_1(self):
+        row = next(line for line in INVENTORY.splitlines() if line.startswith("| coordinator-agent-rules |"))
+        count = len(re.findall(r"^\d+\. ", RULES, re.M))
+        self.assertIn(f"The {count} rules", row)
+        self.assertNotIn("pinned to DEMO space", row)
+        self.assertIn("trial period per role", row)
+        for name in ("coder", "groomer", "pr-fixer", "pr-reviewer"):
+            line = next(line for line in INVENTORY.splitlines() if line.startswith(f"| {name} | role |"))
+            with self.subTest(role=name):
+                self.assertNotIn("Scheduled coordinator", line)
 
     def test_agent_writes_its_own_claim_comment(self):
         r12 = flat(rule(12))
