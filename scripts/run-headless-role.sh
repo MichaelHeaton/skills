@@ -51,9 +51,9 @@
 set -euo pipefail
 set +x   # never trace: the key and tokens pass through this script
 
-# Coordinator and test roles (coder and the rest): the DEMO/sandbox fence of rules/coordinator-agent-rules.md rule 1,
-# kept until the owner approves real tickets (LAB-1288, docs/design/skills-repo-structure.md). Raising it is a
-# pinned-version change the owner approves.
+# Coordinator and test roles (coder and the rest): the DEMO/sandbox trial fence of rules/coordinator-agent-rules.md
+# rule 1. This runner keeps it for every role it starts until the owner approves real tickets for runs from it
+# (LAB-1288, docs/design/skills-repo-structure.md); the coder's finished trial applies to the coder routine, not here.
 ALLOWED_TICKET_PREFIX="DEMO-"
 ALLOWED_REPO="MichaelHeaton/nexus-sandbox"
 # Role pr-reviewer only (LAB-1632): the reviewer repos. The reviewer writes nothing but its PR Review Post dispatch.

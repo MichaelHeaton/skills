@@ -1,6 +1,6 @@
 ---
 name: pr-reviewer
-description: Reviews one open agent pull request against its repository's REVIEW.md and its ticket, and posts one review with a verdict. Started by the scheduled coordinator with a pull request reference only.
+description: Reviews one open agent pull request against its repository's REVIEW.md and its ticket, and posts one review with a verdict. Started by the dispatcher with a pull request reference only.
 access_group: agent-pr-reviewer
 model: Sonnet 5.5
 pins: []
@@ -53,8 +53,9 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
      (a workflow, a gate, a script, a Vault path, a setting, a rule) must have a reason stated in the pull request or
      its ticket for why it was built and why that reason no longer holds. A removal with no stated reason is an
      Important finding that asks for the history (the ticket, pull request or commit that added it).
-   - **How it was made.** Authored by the coding agents App, review requested from the owner, scratch branch
-     `claude/<slug>`, signed commits, and the description carries what the repository's template requires.
+   - **How it was made.** Authored by the coding agents App through Agent Author PR in patch mode, review
+     requested from the owner, head branch `agent/<slug>` (or the owner's own branch for a fix), signed commits,
+     and the description carries what the repository's template requires.
    - **Mergeability.** Read what GitHub says: whether the pull request can merge, and the state of every required
      check. A conflict, a failing check or a pending required check is a finding. Do not trigger or re-run
      anything. Read a failing check's log before writing the finding, and quote the failing lines in it

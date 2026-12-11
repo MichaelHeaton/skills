@@ -28,11 +28,15 @@ class CoderLease(unittest.TestCase):
     def test_in_progress_move_before_any_findings(self):
         self.assertRegex(self.steps[3], r"(?is)move the ticket to in progress.{0,300}before any findings")
 
-    def test_coordinator_writes_claim_comment(self):
-        self.assertRegex(self.steps[3], r"(?is)coordinator writes the claim comment")
+    def test_coder_writes_its_own_claim_comment(self):
+        # SKILLS-72: the dispatcher writes no claim comment, so the coder writes it once it holds the lease.
+        self.assertRegex(self.steps[3], r"(?is)write the claim comment \(rule 12\)")
+        self.assertIn("instructions: skills@<sha>", self.steps[3])
+        self.assertNotRegex(self.text, r"(?is)coordinator writes the claim comment")
 
-    def test_runbook_rule_2_taken_without_claim_comment(self):
-        self.assertRegex(self.steps[1], r"(?is)rule 1.{0,200}lease and status move.{0,200}claim comment stays with\s+the\s+coordinator")
+    def test_runbook_rule_2_taken_with_claim_comment(self):
+        self.assertRegex(self.steps[1], r"(?is)rule 1.{0,200}lease and status move.{0,200}claim comment is yours")
+        self.assertNotRegex(self.steps[1], r"(?is)claim comment stays with\s+the\s+coordinator")
 
     def test_step_2_points_to_stops_without_restating_them(self):
         self.assertRegex(self.steps[2], r"(?is)every stop from here on follows Stops")

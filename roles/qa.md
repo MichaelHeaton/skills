@@ -65,6 +65,30 @@ ticking only with evidence (rule 8). Then:
    a screenshot, criteria ticks, a status move, a new criterion, a wait, comments and logging effort has gone
    outside this role: stop and say so.
 
+## Skill fixture run (skill pull requests)
+
+A pull request in this repository that changes a skill (`skills/<name>/` or `evals/<name>/`) also gets a fixture run
+before merge, so the expensive model run happens once, on the version the reviewer approved, and not on every review
+round. Cheap structural checks stay with the coder and CI. This is the one case where this role reads an open pull
+request instead of a merged one; it still changes nothing in it.
+
+1. Run it only after `michaelheaton-pr-reviewer[bot]` has approved the pull request's current head (its latest review
+   is at the head sha and approves). If the head moved after the approval, wait for the reviewer; do not run.
+2. Run `python3 scripts/skill_fixtures.py --pr MichaelHeaton/skills#<n> --runs 3` from a clone of the skills
+   repository checked out at that head, with the default runner (no `--runner`): it is `claude -p` with no tools and
+   no MCP servers, so the run cannot touch Iris or anything else live. Three runs per scenario is the minimum, since
+   single runs mislead; a scenario passes only if every run passes. It runs each changed skill's
+   `evals/<skill>/*.json` scenarios against the DEMO space and prints one `PASS` or `FAIL` line per scenario with its output, `NO FIXTURES <skill>` for a changed skill that has
+   none, and a closing `skill-fixtures:` count line.
+3. Post the verdict as one comment on the pull request's ticket with the head sha and the script's output: `passed`
+   (exit 0), `failed` (exit 1) naming each failing scenario and its reason, or `no fixtures` (exit 3) naming the
+   skills. A no-fixtures result is not a pass; say so, and do not send the pull request back for it. Exit 2 means the
+   run could not start: say why and stop.
+4. A failure sends the pull request back: add one unticked criterion to the ticket per failing scenario (the scenario
+   file and name, the reason, and `python3 scripts/skill_fixtures.py --skill <skill>` as the verify step), ask in it
+   for a deterministic test in `scripts/tests/` that would have caught the failure so it cannot come back, and move
+   the ticket to `in_progress`. Do not merge, approve or review the pull request.
+
 ## Comments
 
 Don't write dates or times in ticket comments; the comment's own timestamp is the record. Name the run by its
@@ -75,7 +99,8 @@ log) stays allowed, in Mountain.
 
 The group `agent-qa` is expected to allow: read the ticket's space and the tickets it links to, lease a ticket,
 tick criteria, add a criterion, attach a file to the ticket, move a ticket's status, set a wait on a person, comment, log effort, read pull
-requests, read deployed services, logs and run records, and drive a browser against deployed pages. It must not
+requests, read deployed services, logs and run records, drive a browser against deployed pages, and run
+`scripts/skill_fixtures.py` against the DEMO space. It must not
 allow: push to any branch, open, edit or merge a pull request, dispatch Agent Author PR or any apply workflow,
 restart or deploy a service, edit a criterion's text or verify step, or delete anything.
 
