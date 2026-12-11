@@ -1,4 +1,4 @@
-# Cloud environment setup: UI checklist (LAB-1364)
+# Cloud environment setup: UI checklist
 
 claude.ai cloud environments are not API-managed, so each one is created or updated by hand from its file in this folder. One environment per trust boundary: `Home`, `Flyers`, `Ride Cedar Valley`. Nothing in the files is a secret; secrets are listed by reference only, and their values never enter the repo, the ticket or chat.
 
@@ -18,7 +18,7 @@ claude.ai cloud environments are not API-managed, so each one is created or upda
 | 4 | Setup script | paste the output of `make -s cloud-setup` run in agent-terrarium (about 472 lines; it holds no secrets) | `setup_script` |
 | 5 | Network secrets (injected by the proxy, never in the container) | two entries of type Basic, one per host. Loki host: username `[[ grafana.loki_user ]]`, password the logs:write token. OTLP gateway host: username `[[ grafana.otlp_instance_id ]]`, password the metrics:write token. Passwords come from the store named in each `source:` | `secrets` |
 
-## Mint or re-issue a token (LAB-1256)
+## Mint or re-issue a token
 
 For each secret reference in the file, in this order and stopping at each check:
 
@@ -32,12 +32,12 @@ For each secret reference in the file, in this order and stopping at each check:
 
 1. Reopen the environment: rows 1 to 5 match the file, and no `to-confirm` or `[[ ... ]]` text is left in the claude.ai fields.
 2. Each project listed in the file shows this environment in its project settings.
-3. Reply on LAB-1364 with the environment name and "applied".
+3. Reply on the ticket that asked for the change with the environment name and "applied".
 
 ## Telemetry label
 
-Telemetry is told apart per environment, not per project: `LOKI_HOST` is the Loki host label and `terrarium.host` on metrics. Home keeps `claude-cloud`; the proposed values for the clubs are in their files and must differ from each other. All five homelab projects therefore show as one host. How a per-project label would reach a session is an open question on LAB-1364; until it is decided, nothing sets one.
+Telemetry is told apart per environment, not per project: `LOKI_HOST` is the Loki host label and `terrarium.host` on metrics. Home keeps `claude-cloud`; the proposed values for the clubs are in their files and must differ from each other. All five homelab projects therefore show as one host. How a per-project label would reach a session is an open question; until it is decided, nothing sets one.
 
 ## Role environments (not in this set)
 
-The `coder` and `coordinator` cloud environments stay as dormant role environments for agents that run inside Claude. They are not part of the per-trust-boundary set above, are not to be archived, and are tracked on LAB-1256. There is no file for them until they are used again.
+The `coder` and `coordinator` cloud environments stay as dormant role environments for agents that run inside Claude. They are not part of the per-trust-boundary set above, are not to be archived, and are tracked in Iris. There is no file for them until they are used again.

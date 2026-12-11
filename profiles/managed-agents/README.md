@@ -1,4 +1,4 @@
-# Managed Agents (LAB-1370)
+# Managed Agents
 
 Agent roles run as Claude Managed Agents: Anthropic hosts the sandbox, the schedule and the session history, and the
 monthly API credits cover the usage when the Console organization is the credit-linked one. Nothing runs in the homelab.

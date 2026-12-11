@@ -1,8 +1,8 @@
-# Claude project setup: UI checklist (LAB-1364)
+# Claude project setup: UI checklist
 
 Project settings are not API-managed, so each project is set up by hand in claude.ai from its file in this folder. Do one project at a time and confirm each on the ticket. Nothing here needs a secret.
 
-## Existing claude.ai projects: what happens to each (Michael, LAB-1364)
+## Existing claude.ai projects: what happens to each
 
 | Existing project | Becomes | Profile |
 | --- | --- | --- |
@@ -39,8 +39,8 @@ Project settings are not API-managed, so each project is set up by hand in claud
 ## Check it worked
 
 1. Reopen the project settings: each of rows 1 to 8 shows what the file says, and the instructions end with `Dates and times in Mountain.`
-2. In the project's instructions, search for `LAB-1352` and `The ticket is the one source of truth` (every project), plus `Agent Author PR` and `PR Review Post` (homelab projects) or `No pull requests yet` (clubs). Each is found once.
-3. Reply on LAB-1364 with the project name and "applied". If something differs from the file, say which row.
+2. In the project's instructions, search for `fails on the old code` and `The ticket is the one source of truth` (every project), plus `Agent Author PR` and `PR Review Post` (homelab projects) or `No pull requests yet` (clubs). Each is found once.
+3. Reply on the ticket that asked for the change with the project name and "applied". If something differs from the file, say which row.
 
 ## When a template changes
 

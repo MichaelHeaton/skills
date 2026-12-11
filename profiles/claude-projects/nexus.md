@@ -6,7 +6,7 @@ colour: teal
 icon_status: approved
 status: draft
 template: _template.md
-example_ticket: NEXUS-1684
+example_ticket: NEXUS-1
 iris_projects:
   - PRJ-6
   - PRJ-7
@@ -60,7 +60,7 @@ connectors:
   - iris-daily
 ---
 
-New project for Nexus-only work, split from Homelab Agent Ops (Michael, LAB-1364). platform-bootstrap is listed because AWS organisation and policy changes start there. homelab-infra is listed because Agent Author PR lives there. The Iris projects (every "Nexus Feature" and "Nexus on AWS" project) and spaces are proposed on LAB-1364 for one-line approval.
+New project for Nexus-only work, split from Homelab Agent Ops. platform-bootstrap is listed because AWS organisation and policy changes start there. homelab-infra is listed because Agent Author PR lives there. The Iris projects (every "Nexus Feature" and "Nexus on AWS" project) and spaces are proposed for one-line approval.
 
 ## What do you want to work on
 

@@ -1,6 +1,6 @@
-"""Guards for the coder and pr-reviewer prompts (LAB-1612). Run: python3 -m unittest discover -s tests -v
+"""Guards for the coder and pr-reviewer prompts. Run: python3 -m unittest discover -s tests -v
 
-Each test names the stale or missing text it guards against; all fail on the files as they were before LAB-1612.
+Each test names the stale or missing text it guards against; all fail on the files as they were before the prompts moved into profiles/routines/.
 """
 import base64
 import gzip
@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-# LAB-1612: any form of "paste" (any case) is a paste instruction, except the secrecy rule that forbids pasting a key.
+# Any form of "paste" (any case) is a paste instruction, except the secrecy rule that forbids pasting a key.
 PASTE_WORD = re.compile(r"(?i)\bpast(?:e|es|ed|ing)\b")
 ALLOWED_PASTE = re.compile(r"(?i)never print, paste or commit a key")
 
@@ -46,7 +46,7 @@ REVIEWER_FILES = {"routine": REVIEWER_ROUTINE, "role": REVIEWER_ROLE, "managed":
 
 class CoderPrompts(unittest.TestCase):
     def test_workflow_files_are_not_a_reason_to_stop(self):
-        # LAB-1588: Agent Author PR accepts .github/workflows.
+        # Agent Author PR accepts .github/workflows.
         self.assertNotIn("It refuses .github/workflows", CODER_ROUTINE)
         self.assertNotIn("secrets, applies, workflow files", CODER_ROUTINE)
         self.assertIn("secrets, applies, UI clicks", CODER_ROUTINE)
@@ -54,7 +54,7 @@ class CoderPrompts(unittest.TestCase):
         self.assertIn("tier-3", CODER_ROUTINE)
 
     def test_fixes_prs_opened_by_michael_through_target_branch(self):
-        # LAB-1658: fails on the prompts as they were, which fixed only PRs by the coding-agents App.
+        # Fails on the prompts as they were, which fixed only PRs by the coding-agents App.
         self.assertIn("opened by `MichaelHeaton` or `michaelheaton-coding-agents[bot]`", CODER_ROUTINE)
         self.assertNotIn("open, by `michaelheaton-coding-agents[bot]`", CODER_ROUTINE)
         self.assertIn("target_branch=<the PR's head branch>", CODER_ROUTINE)
@@ -62,17 +62,16 @@ class CoderPrompts(unittest.TestCase):
         self.assertIn("target_branch", CODER_ROLE)
 
     def test_repo_scope_is_agent_author_prs_allowed_list(self):
-        # Michael on LAB-1473 (28 Nov 2026, 12:52 PM): no hard-coded repo list in step 2, so the prompt and Agent Author
+        # No hard-coded repo list in step 2, so the prompt and Agent Author
         # PR's ALLOWED_REPOS cannot drift. Fails on the prompt as it was, which listed the repos by name.
         self.assertIn("any repository Agent Author PR allows (its ALLOWED_REPOS", CODER_ROUTINE)
-        self.assertIn("LAB-1623", CODER_ROUTINE)
         self.assertNotIn("agentic-workspace, homelab-dispatch", CODER_ROUTINE)
 
     def test_groomed_gate_states_why_it_holds(self):
         # Chesterton's fence both ways: the gate stays, with its reason next to the prompt.
         text = read("profiles/routines/coder.md")
         self.assertIn("groomed or in progress", CODER_ROUTINE)
-        self.assertIn("LAB-1610", text)
+        self.assertIn("the groomer exists to settle them first", re.sub(r"\s+", " ", text))
 
     def test_resume_carries_on(self):
         for prompt in (CODER_ROUTINE, CODER_ROLE):
@@ -80,7 +79,7 @@ class CoderPrompts(unittest.TestCase):
             self.assertIn("Do not start over", prompt.replace("do not start over", "Do not start over"))
 
     def test_claim_comment_has_no_time(self):
-        # LAB-1450: no dates or times in ticket comments.
+        # No dates or times in ticket comments.
         self.assertNotIn("run <time Mountain>", CODER_ROUTINE)
 
     def test_coder_role_is_patch_mode_not_draft(self):
@@ -96,7 +95,7 @@ class ReviewerPrompts(unittest.TestCase):
                 self.assertNotIn(stale, text, f"{name} still says {stale!r}")
 
     def test_layout_and_verdict(self):
-        # LAB-1617: the role and the managed prompt link to roles/pr-review-layout.md instead of restating the layout.
+        # The role and the managed prompt link to roles/pr-review-layout.md instead of restating the layout.
         for name, text in REVIEWER_FILES.items():
             needed = ("Verdict: ready to merge", "Verdict: changes needed")
             if name == "routine":
@@ -108,7 +107,9 @@ class ReviewerPrompts(unittest.TestCase):
 
     def test_state_follows_verdict(self):
         for name, text in REVIEWER_FILES.items():
-            self.assertIn("LAB-1498", text, f"{name} does not say the verdict sets the review state")
+            flat = re.sub(r"\s+", " ", text).replace("`", "")
+            self.assertRegex(flat, r"ready to merge.{0,40}approv", f"{name} does not say the verdict sets the review state")
+            self.assertRegex(flat, r"changes needed.{0,40}request", f"{name} does not say changes needed requests changes")
 
     def test_severity_tags_come_from_review_md(self):
         for name, text in REVIEWER_FILES.items():
@@ -116,12 +117,12 @@ class ReviewerPrompts(unittest.TestCase):
             self.assertIn("Pre-existing", text, f"{name} lacks the iris tag set")
 
     def test_door_and_blast_radius_line(self):
-        # LAB-1616: every review says how reversible the change is; an unmitigated one-way door is Important.
+        # Every review says how reversible the change is; an unmitigated one-way door is Important.
         for name, text in REVIEWER_FILES.items():
             text = re.sub(r"\s+", " ", text).replace("`", "")  # the role wraps lines and backticks names
             for item in ("**Door:** one-way|two-way (<how to undo>) · **Blast radius:**", "risk_recovery",
                          "auto_revert", "manual_fix", "backup_restore", "unrecoverable", "one-way door",
-                         "Important finding", "REVIEW.md still wins where it says more", "LAB-1616"):
+                         "Important finding", "REVIEW.md still wins where it says more"):
                 self.assertIn(item, text, f"{name} lacks {item!r}")
 
     def test_only_skip_is_same_head_and_description(self):
@@ -135,14 +136,14 @@ class ReviewerPrompts(unittest.TestCase):
             self.assertIn("homelab-dispatch, nexus-infra, nexus-edge", text, f"{name} repo list lacks the nexus repos")
 
     def test_my_workbench_is_reviewed_with_its_own_gate(self):
-        # LAB-2064: my-workbench PRs are reviewed; its one gate is a Woodpecker status, not a check run.
+        # my-workbench PRs are reviewed; its one gate is a Woodpecker status, not a check run.
         for name, text in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
-            self.assertIn("nexus-edge, my-workbench", text, f"{name} repo list lacks my-workbench")
+            self.assertIn("harness-mods, my-workbench", text, f"{name} repo list lacks my-workbench")
         self.assertIn("agentic-workspace", REVIEWER_ROUTINE)  # kept while it is folded in
         for name, prompt in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
             text = re.sub(r"\s+", " ", prompt).replace("`", "")
             for item in ("scripts/lint.sh", "ci/woodpecker/pr/checks", "commits/<sha>/status", "signed",
-                         "commit.verification.verified", "my-workbench's AGENTS.md", "LAB-2064"):
+                         "commit.verification.verified", "my-workbench's AGENTS.md"):
                 self.assertIn(item, text, f"{name}'s my-workbench note lacks {item!r}")
         layout = re.sub(r"\s+", " ", read("roles/pr-review-layout.md")).replace("`", "")
         self.assertIn("ci/woodpecker/pr/checks", layout)
@@ -152,8 +153,8 @@ class ReviewerPrompts(unittest.TestCase):
         # prompts as they were, which read only check runs for skills.
         for name, prompt in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
             text = re.sub(r"\s+", " ", prompt).replace("`", "")
-            self.assertIn("skills (SKILLS-110)", text, f"{name} has no skills note")
-            note = text[text.index("skills (SKILLS-110)"):]
+            self.assertIn("skills: its checks also run on Woodpecker", text, f"{name} has no skills note")
+            note = text[text.index("skills: its checks also run on Woodpecker"):]
             for item in ("ci/woodpecker/pr/checks", "commits/<sha>/status", "its own Checks bullet"):
                 self.assertIn(item, note, f"{name}'s skills note lacks {item!r}")
             # skills asks for approval on every pull request, so the status is usually pending approval when the
@@ -226,7 +227,7 @@ class WoodpeckerStepLog(unittest.TestCase):
         for name, text in (("coder routine", CODER_ROUTINE), ("coder role", CODER_ROLE)):
             text = self.flat(text)
             for item in ("woodpecker_step_log", "woodpecker.specterrealm.com", "the number at the end of the status link",
-                         "failing step", "--log-failed", "LAB-1748"):
+                         "failing step", "--log-failed"):
                 self.assertIn(item, text, f"{name} lacks {item!r}")
 
     def test_coder_routine_names_the_tool_with_the_connector(self):
@@ -237,7 +238,7 @@ class WoodpeckerStepLog(unittest.TestCase):
         for name, text in (("reviewer routine", REVIEWER_ROUTINE), ("reviewer role", REVIEWER_ROLE)):
             text = self.flat(text)
             for item in ("woodpecker_step_log", "Homelab_daily", "woodpecker.specterrealm.com",
-                         "the number at the end of the status link", "--log-failed", "log not read", "LAB-1748"):
+                         "the number at the end of the status link", "--log-failed", "log not read"):
                 self.assertIn(item, text, f"{name} lacks {item!r}")
 
 
@@ -258,8 +259,8 @@ class ChestertonsFence(unittest.TestCase):
 
 class RoutineSources(unittest.TestCase):
     def test_no_paste_hand_step(self):
-        # Michael on LAB-1612: no hand patches to the live routines; they get the repo version by a deploy (own ticket).
-        # The guard is on paste instructions, in any case. "Hand step ticket" (LAB-1441) is a ticket type, not a paste
+        # No hand patches to the live routines; they get the repo version by a deploy.
+        # The guard is on paste instructions, in any case. "Hand step ticket" is a ticket type, not a paste
         # instruction, so the routine may name it; the secrecy rule "never print, paste or commit a key" is allowed.
         sources = {
             "README": read("README.md"),
@@ -279,11 +280,11 @@ class RoutineSources(unittest.TestCase):
         self.assertNotEqual(paste_instructions("Paste this text into the routine."), [])
         self.assertNotEqual(paste_instructions("Michael PASTES step 6 by hand."), [])
         self.assertNotEqual(paste_instructions("Hand step: pasted into the task"), [])
-        self.assertEqual(paste_instructions("Create a Hand step ticket (LAB-1441) and link it."), [])
+        self.assertEqual(paste_instructions("Create a Hand step ticket and link it."), [])
         self.assertEqual(paste_instructions("Never print, paste or commit a key or token."), [])
 
     def test_role_files_are_not_called_the_routine_prompt(self):
-        # LAB-1473 review: the routine holds only its bootstrap, so no header may call a role file the routine's prompt.
+        # The routine holds only its bootstrap, so no header may call a role file the routine's prompt.
         sources = {
             "README": read("README.md"),
             "coder": read("profiles/routines/coder.md"),
@@ -309,7 +310,7 @@ def front_matter(text):
 
 
 class Bootstraps(unittest.TestCase):
-    """LAB-1473: each routine holds only a fixed bootstrap that reads its role file from main."""
+    """Each routine holds only a fixed bootstrap that reads its role file from main."""
 
     ROLES = {
         "coder": {"trigger": "trig_01NNSS8GV6PpXr9SLCXpmizv", "sections": (
@@ -359,20 +360,26 @@ class Bootstraps(unittest.TestCase):
 
 
 class KillSwitch(unittest.TestCase):
-    """LAB-1629: both routines read the one switch, LAB-1468, so one label pauses the coder and the reviewer."""
+    """Both routines read the one kill-switch ticket (docs/decisions/kill-switch.md), so one label pauses the coder
+    and the reviewer. Its id is a runtime identifier the prompts pass to Iris tools, so it is the one ticket id the
+    routine files may carry."""
 
-    def test_both_routines_read_lab_1468(self):
-        # Fails on the reviewer prompt as it was, which read NEXUS-1891.
+    KILL_SWITCH = "LAB-1468"
+
+    def test_both_routines_read_the_same_switch(self):
         for name in ("coder", "pr-reviewer"):
             with self.subTest(name):
                 step = next(l for l in routine_prompt(name).splitlines() if l.startswith("1. Kill switch:"))
-                self.assertIn("LAB-1468", step)
-                self.assertNotIn("NEXUS-1891", step)
+                self.assertIn(self.KILL_SWITCH, step)
+                self.assertEqual(set(re.findall(r"\b[A-Z]{2,}-\d+\b", step)), {self.KILL_SWITCH})
 
-    def test_no_routine_file_names_the_old_switch(self):
+    def test_routine_files_carry_no_other_ticket_id(self):
+        # The kill-switch id, the Iris project key the reviewer files prevention tickets under, and an example ref.
+        allowed = {self.KILL_SWITCH, "PRJ-67", "ABC-123"}
         for path in sorted((ROOT / "profiles/routines").glob("*.md")):
             with self.subTest(path.name):
-                self.assertNotIn("NEXUS-1891", path.read_text(encoding="utf-8"))
+                found = set(re.findall(r"\b[A-Z]{2,}-\d+\b", path.read_text(encoding="utf-8")))
+                self.assertLessEqual(found, allowed)
 
     def test_reviewer_stops_when_the_switch_is_unreadable(self):
         step = next(l for l in REVIEWER_ROUTINE.splitlines() if l.startswith("1. Kill switch:"))
@@ -384,7 +391,7 @@ class InventoryAndWording(unittest.TestCase):
         # Review nit on skills#44: the row said 13 rules, 2026-11-16 and flagged rule 4 as a scratch-branch push.
         row = next(l for l in read("docs/skills-inventory.md").splitlines() if l.startswith("| `rules/coordinator-agent-rules.md`"))
         self.assertIn("The 15 rules", row)
-        self.assertIn("2026-12-10", row)  # SKILLS-72 changed the rules file on this date
+        self.assertIn("2026-12-10", row)  # the date the rules file last changed
         self.assertNotIn("scratch-branch push", row)
         # Review nit on skills#44 at d7ecb1f: a file changed on 2026-11-28 is not "the oldest file in the repo".
         self.assertNotIn("oldest file", row)
@@ -402,7 +409,7 @@ class InventoryAndWording(unittest.TestCase):
 
 
 class SelfReview(unittest.TestCase):
-    """LAB-1727: the coder reviews its own diff against the reviewer's standard before every Agent Author PR call."""
+    """The coder reviews its own diff against the reviewer's standard before every Agent Author PR call."""
 
     def test_routine_self_reviews_before_dispatch(self):
         # Fails on the prompt as it was: step 5 went straight from the diff to the dispatch.
@@ -439,13 +446,13 @@ class SelfReview(unittest.TestCase):
 
 
 class MergeMain(unittest.TestCase):
-    """LAB-2045: a dirty or behind PR is brought up to date through Agent Author PR merge-main mode, and no run ends
+    """A dirty or behind PR is brought up to date through Agent Author PR merge-main mode, and no run ends
     silently. Every test fails on the prompt as it was, which knew only patch mode."""
 
     def test_hard_rules_name_merge_main_mode(self):
         rules = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("Hard rules:"))
         self.assertIn("merge-main mode", rules)
-        self.assertIn("LAB-1711", rules)
+        self.assertIn("merge_main", rules)
         self.assertNotIn("ref main, patch mode)", rules)
 
     def test_pr_gate_lets_in_a_dirty_or_behind_pr(self):
@@ -454,7 +461,7 @@ class MergeMain(unittest.TestCase):
         self.assertIn("mergeable_state", step)
 
     def test_exact_workflow_inputs(self):
-        # The inputs of agent-author-pr.yml on homelab-infra main (LAB-1711), quoted on LAB-2045.
+        # The inputs of agent-author-pr.yml on homelab-infra main.
         for needed in ("-f target_branch=<head branch>", "-f merge_main=<head sha>", "-F patch=@patch.b64",
                        "contents/.github/workflows/agent-author-pr.yml", "Merge main into an open PR"):
             self.assertIn(needed, CODER_ROUTINE)
@@ -476,7 +483,7 @@ class MergeMain(unittest.TestCase):
 
 
 class RequiredContextsAndBehindBy(unittest.TestCase):
-    """SKILLS-90: the coder said "nothing to do" on a PR 5 commits behind main whose one required status had never
+    """The coder said "nothing to do" on a PR 5 commits behind main whose one required status had never
     posted. Every test fails on the prompt as it was, which read only `mergeable_state` and never the required contexts."""
 
     def pr_gate(self):
@@ -526,11 +533,13 @@ class RequiredContextsAndBehindBy(unittest.TestCase):
 
     def test_reason_is_recorded_next_to_the_prompt(self):
         text = read("profiles/routines/coder.md")
-        self.assertIn("SKILLS-90", text.split("## Prompt")[0])
+        header = re.sub(r"\s+", " ", text.split("## Prompt")[0])
+        self.assertIn("behind_by", header)
+        self.assertIn("the required contexts", header)
 
 
 class PlainDiffFallback(unittest.TestCase):
-    """SKILLS-102 (LAB-1650): a session that cannot pass the patch as a file sends Agent Author PR's plain-diff input,
+    """A session that cannot pass the patch as a file sends Agent Author PR's plain-diff input,
     never hand-typed base64. Fails on the prompts as they were, which named only gzip and base64."""
 
     def test_both_coder_files_name_the_plain_diff(self):

@@ -23,9 +23,9 @@ secrets:
 ## Notes
 
 - Home is the old Terrarium-Agent, renamed on 21 Nov 2026 (about 20:38 Mountain). Nothing else changed: same two network secrets, same setup script, `LOKI_URL`, and `LOKI_HOST=claude-cloud`. Keep `LOKI_HOST=claude-cloud` so the existing Terrarium queries and dashboards keep working.
-- Existing tokens: the `loki-cloud` and `metrics-cloud` entries under the agent-terrarium folder in Vault, by reference only. New per-environment tokens (LAB-1256) get their own entries, for example `loki-home` and `metrics-home`.
+- Existing tokens: the `loki-cloud` and `metrics-cloud` entries under the agent-terrarium folder in Vault, by reference only. New per-environment tokens get their own entries, for example `loki-home` and `metrics-home`.
 - Network access is Limited with no extra domains and package managers on. The two telemetry hosts are allowed by the network secrets themselves, so they are not in the allowlist.
 - Cloud environments drop `OTEL_*` variables before the session starts, so the metrics settings live in the setup script (written to `~/.claude/settings.json`), not in `env_vars`. The setup script holds no secrets. Source of truth: the cloud environment and Grafana tokens runbooks in agent-terrarium.
 - Repositories: none are set on the environment.
 - Trust boundary: the homelab. Only the five projects above run here; no club project may use this environment, and no club may hold these tokens.
-- Telemetry is labelled per environment through `LOKI_HOST` (the Loki host label, and `terrarium.host` on metrics), not per project, so all five projects show as one host. How a per-project label would reach a session is an open question on LAB-1364.
+- Telemetry is labelled per environment through `LOKI_HOST` (the Loki host label, and `terrarium.host` on metrics), not per project, so all five projects show as one host. How a per-project label would reach a session is an open question.
