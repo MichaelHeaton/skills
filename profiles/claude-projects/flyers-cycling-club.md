@@ -23,7 +23,7 @@ connectors:
   - iris-daily
 ---
 
-New project; pink is the team's colour (Michael, LAB-1364). Runs on Google Workspace. Uses the shared club template. The App is not installed on its GitHub organisation, so no PRs yet. I found no Iris project for the club (`none-yet`). The cloud environment is proposed for one-line approval on LAB-1364.
+New project; pink is the team's colour. Runs on Google Workspace. Uses the shared club template. The App is not installed on its GitHub organisation, so no PRs yet. I found no Iris project for the club (`none-yet`). The cloud environment is proposed for one-line approval.
 
 ## What do you want to work on
 

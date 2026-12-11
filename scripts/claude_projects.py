@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lint and render Claude project profiles (LAB-1364). Standard library only.
+"""Lint and render Claude project profiles. Standard library only.
 
   claude_projects.py lint   [--dir profiles/claude-projects]
   claude_projects.py render <slug> --ticket-url URL_BASE [--dir ...]
@@ -18,26 +18,31 @@ LISTS = ["iris_projects", "iris_spaces", "repos", "connectors"]
 COLOURS = {"red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "grey"}
 ICON_STATUS = {"proposed", "approved"}
 STATUS = {"draft", "approved"}
-ENV_KEYS = {"tracker.ticket_url"}          # filled from the environment's answer file (LAB-1341)
+ENV_KEYS = {"tracker.ticket_url"}          # filled from the environment's answer file
 PROJECT_KEYS = {"project.example_ticket", "project.standing_rules", "workspace.suite"}
 WORKSPACE_SUITES = {"google", "m365"}
 OPEN_VALUES = {"to-confirm", "none-yet"}   # allowed only while a project is a draft
 # Rules every instruction text must carry: (name, regex on the rendered text), per template.
 COMMON_RULES = [
-    ("test-per-finding rule LAB-1352", r"LAB-1352"),
+    ("test-per-finding rule", r"fails on the old code, or a stated reason why none is possible"),
     ("ticket is the one source of truth", r"The ticket is the one source of truth"),
     ("ticket references are links", r"hand step is a link: .+/<REF>"),
     ("no ! in double quotes (zsh)", r"containing ! inside double quotes"),
     ("dates and times in Mountain", r"Mountain"),
-    ("tickets go to the coder by ref, not a sub-agent or pasted handoff (LAB-1444)", r"Tickets go to the coder by ref"),
-    ("session does not claim or lease the ticket (LAB-1444)", r"Don't claim the ticket or take a lease in this session"),
+    ("tickets go to the coder by ref, not a sub-agent or pasted handoff", r"Tickets go to the coder by ref"),
+    ("session does not claim or lease the ticket", r"Don't claim the ticket or take a lease in this session"),
 ]
 HOMELAB_RULES = COMMON_RULES + [
-    ("App PR rule (Agent Author PR, patch mode)", r"Agent Author PR.*patch mode"),
+    ("App PR rule (Agent Author PR, patch mode)", r"Agent Author PR workflow in [^\n]*? in patch mode"),
     ("never push a branch", r"Never push a branch"),
     ("PR Review Post reviewer rule", r"PR Review Post"),
-    ("attached patch for workflow changes", r"gzip-attached patch"),
+    ("workflow file changes go through Agent Author PR", r"workflow file \(under \.github/workflows/\) goes through Agent Author PR"),
+    ("only executable changes go on the ticket as a patch", r"new executable file, a mode change or deleting an executable file goes on the ticket as a tested, gzip-attached patch"),
 ]
+# Wording that must not come back: (name, regex on the template text), per template.
+OLD_WORDING = {
+    "_template.md": [("workflow changes sent as a patch for the owner", r"workflow or other executable file goes on the ticket")],
+}
 CLUB_RULES = COMMON_RULES + [
     ("never push a branch", r"Never push a branch"),
     ("no PRs until the App is installed", r"No pull requests yet"),
@@ -46,7 +51,7 @@ CLUB_RULES = COMMON_RULES + [
 TEMPLATES = {"_template.md": HOMELAB_RULES, "_template-club.md": CLUB_RULES}
 # Own-setup projects (template: own) must carry none of these.
 HOMELAB_TERMS = ["homelab-infra", "Agent Author PR", "Terrarium-Agent", "platform-bootstrap", "Vault", "PR Review Post"]
-# Environment-specific or stale terms blocked from the repo (LAB-1325 X1, project rules). Any standalone 12-digit
+# Environment-specific or stale terms blocked from the repo. Any standalone 12-digit
 # number is blocked as a possible AWS account ID, so no real one is written here.
 BANNED = [r"specterrealm", r"\bKong\b", r"\b\d{12}\b", r"\bPlane\b", r"\bAdobe\b", r"\bUV Cyber\b", r"\bUVCYBER\b",
           r"https?://\S*\.(?:specterrealm|mccleaton)\.", r"\brealm\b"]
@@ -239,6 +244,9 @@ def lint(directory):
         for name, rx in rules:
             if not re.search(rx, tmpls[tname], re.S):
                 problems.append(f"{tname}: missing rule: {name}")
+        for name, rx in OLD_WORDING.get(tname, []):
+            if re.search(rx, tmpls[tname], re.S):
+                problems.append(f"{tname}: stale rule: {name}")
         for k in set(re.findall(r"\[\[\s*([\w.]+)\s*\]\]", tmpls[tname])) - ENV_KEYS - PROJECT_KEYS:
             problems.append(f"{tname}: unknown placeholder [[ {k} ]]")
         lint_banned(tname, tmpls[tname], problems)

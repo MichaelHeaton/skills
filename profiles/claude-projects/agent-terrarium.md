@@ -6,7 +6,7 @@ colour: orange
 icon_status: approved
 status: draft
 template: _template.md
-example_ticket: LAB-1324
+example_ticket: LAB-1
 iris_projects:
   - none-yet
 iris_spaces:
@@ -23,7 +23,7 @@ connectors:
   - iris-daily
 ---
 
-Keep; its 🍣 style is the model for the other icons (Michael, LAB-1364). I found no Iris project for it (`none-yet`); a project may need creating. Space OPS is a proposal for one-line approval on LAB-1364.
+Keep; its 🍣 style is the model for the other icons. I found no Iris project for it (`none-yet`); a project may need creating. Space OPS is a proposal for one-line approval.
 
 ## What do you want to work on
 

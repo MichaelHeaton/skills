@@ -28,7 +28,7 @@ connectors:
   - iris-daily
 ---
 
-Rename of "Colony Protocol Migration" (Michael, LAB-1364). The repo owners above are assumed to be MichaelHeaton; the shared mod repo from the 3:06 PM repo map is left out on purpose, see the ticket (its GitHub organisation is on the stale list). Iris projects and space are proposed on LAB-1364 for one-line approval.
+Rename of "Colony Protocol Migration". The repo owners above are assumed to be MichaelHeaton; the shared mod repo from the 3:06 PM repo map is left out on purpose, see the ticket (its GitHub organisation is on the stale list). Iris projects and space are proposed for one-line approval.
 
 ## What do you want to work on
 
