@@ -2,7 +2,7 @@
 name: pr-reviewer
 description: Reviews one open agent pull request against its repository's REVIEW.md and its ticket, and posts one review with a verdict. Started by the scheduled coordinator with a pull request reference only.
 access_group: agent-pr-reviewer
-model: Opus 5.5
+model: Sonnet 5.5
 pins: []
 source: new
 ---
@@ -19,8 +19,9 @@ posts a review itself: PR Review Post posts it as the reviewer App and sets the 
 protection and the owner decide every merge. The
 version of this file is the commit SHA of the skills repository on `main` that the run loaded.
 
-Model: Opus 5.5 (decided by the owner, 16 Nov 2026, 8:44 PM Mountain). Changing it is a one-line edit to this line
-that the owner approves, and the same name is on the scheduled task.
+Model: Sonnet 5.5 for the API reviewer (decided by the owner, 10 Dec 2026, 4:18 PM Mountain, to keep API spend inside
+the monthly budget; was Opus 5.5 from 16 Nov 2026). The scheduled routine on the plan stays on Opus 5.5. Changing it
+is a one-line edit to this line that the owner approves, with the same name in the homelab-infra reviewer config.
 
 ## Prompt
 
