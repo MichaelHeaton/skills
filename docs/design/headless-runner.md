@@ -1,6 +1,6 @@
 # Design: running the agent roles headless on the monthly API credits
 
-Status: draft for the owner's review. Nothing here is built or switched on, and no scheduled task is moved. Sign-off: LAB-1288 (criterion 2). Related: [scheduled-coordinator.md](scheduled-coordinator.md) (NEXUS-1891), the agent gateway LLM route (LAB-1273), the Anthropic key in Vault (LAB-1274).
+Status: draft for the owner's review. Nothing here is built or switched on, and no scheduled task is moved. Related: [scheduled-coordinator.md](scheduled-coordinator.md), the agent gateway LLM route, the Anthropic key in Vault.
 
 ## Purpose
 
@@ -16,14 +16,14 @@ Source: support article 17154008 (read 21 Nov 2026). The terms that matter:
 | `claude -p` is covered only "when you run them yourself with an API key from your linked Console organization". Signed in with the plan instead, it draws on plan limits. | The runner is never signed in to a plan. Each run gets an empty config directory (so no stored login can exist) and unsets any OAuth token. Only an API key path is configured (point 2). |
 | Runs started by the Claude Code GitHub Action, an IDE extension or the desktop app are Claude Code usage, not covered, "even with `-p`". | No GitHub Action and no `claude-code-action`. The process is started by a host timer or a person on the host (point 6). Whether a plain `claude -p` step inside a workflow counts as excluded is unclear, so no workflow starts a run. |
 | Interactive Claude Code, extra usage, Bedrock, Vertex and Foundry are not covered. | None of these are used. The existing cloud scheduled tasks stay interactive-class and are retired only after the proof. |
-| Credits go to one linked Console organization and are shared by every key in it. | The key must be a key of that organization. This is the owner's check (LAB-1288 criterion 1); until it is done, usage may bill elsewhere, so the coordinator and groomer are not moved. |
+| Credits go to one linked Console organization and are shared by every key in it. | The key must be a key of that organization. This is the owner's check; until it is done, usage may bill elsewhere, so the coordinator and groomer are not moved. |
 | Credits expire each cycle; when they run out, requests stop unless the organization has purchased credits or auto-reload. | The wrapper caps each run's spend (`--max-budget-usd`), the cap of 1 limits concurrency, and a failed call stops the run with a comment. The owner decides whether to turn on auto-reload. |
 
 ## The eight points
 
 ### 1. Runtime and where it runs
 
-`claude -p` (the Claude Code CLI in print mode), started by `scripts/run-headless-role.sh`. The Agent SDK is the later option if the wrapper outgrows a shell script; the billing rule is the same. Where the process runs is an open choice for the owner, set out below. Runner setup is a code ticket in the homelab infrastructure repository (LAB-1327); this repository holds only the wrapper. Nothing is installed by hand and no one signs `claude` in on any host.
+`claude -p` (the Claude Code CLI in print mode), started by `scripts/run-headless-role.sh`. The Agent SDK is the later option if the wrapper outgrows a shell script; the billing rule is the same. Where the process runs is an open choice for the owner, set out below. Runner setup is a code ticket in the homelab infrastructure repository; this repository holds only the wrapper. Nothing is installed by hand and no one signs `claude` in on any host.
 
 #### Open choice: the GPU01 host or a Kubernetes Job
 
@@ -60,7 +60,7 @@ Open and unverified:
 
 - **Wire format: not confirmed, and the evidence says no.** The `llm-anthropic` route is an `ai` backend with the Anthropic provider and a `/v1` path prefix, with no setting that maps `/v1/messages` to a native pass-through. The gateway's access log (Loki, 18 and 19 Nov) shows the route only ever served `/v1/chat/completions`, which the gateway translates to the Anthropic API; no `/v1/messages` request has reached it. `claude -p` sends `/v1/messages`, so it should not be assumed to work. Making it work probably means a route setting for native Messages requests, to be checked against the schema of the pinned gateway version in a code ticket. Until then, the proof uses direct mode, and the gateway is added when it is shown to pass `/v1/messages` through.
 - **Headless sign-in.** An interactive sign-in does not work on a timer. The runner needs a non-interactive way to get a token (a service account or client credentials in the identity provider). This is a follow-up ticket; until it exists the proof runs in direct mode or with a token the owner supplies.
-- **Per-user metrics.** Token metrics per user and model are not built (LAB-1273 criterion 4), so per-run use shows in access logs and in the run's own output until they are.
+- **Per-user metrics.** Token metrics per user and model are not built, so per-run use shows in access logs and in the run's own output until they are.
 
 ### 4. Roles unchanged
 
@@ -76,7 +76,7 @@ Residual risk, stated plainly: in gateway mode the sign-in token is in the agent
 
 ### 6. Trigger
 
-First: a systemd timer or cron entry on the host that runs the coordinator hourly with a cap of 1, a person on the host for the proof, nothing from GitHub. Later: n8n or Nexus Workflows (NEXUS-1890) calling the same wrapper on a ticket event. The wrapper takes a ticket and a role, so a timer and a trigger start it the same way. Only the wrapper starts `claude`; it is never started by a workflow.
+First: a systemd timer or cron entry on the host that runs the coordinator hourly with a cap of 1, a person on the host for the proof, nothing from GitHub. Later: n8n or Nexus Workflows calling the same wrapper on a ticket event. The wrapper takes a ticket and a role, so a timer and a trigger start it the same way. Only the wrapper starts `claude`; it is never started by a workflow.
 
 ### 7. Telemetry
 
@@ -84,12 +84,12 @@ The Agent Terrarium OTel settings are sourced from a file on the host (`TERRARIU
 
 ### 8. Kill switch
 
-`PAUSE_CHECK_CMD` is required and runs first, before any clone or secret read. It exits non-zero when the `coordinator-paused` label is set on NEXUS-1891 (or when it cannot tell), and the wrapper then stops with exit 3 and starts nothing. The role also reads the label itself (rule 2) before opening anything. The host timer can also be disabled. Both stop new runs within one run.
+`PAUSE_CHECK_CMD` is required and runs first, before any clone or secret read. It exits non-zero when the `coordinator-paused` label is set on the kill-switch ticket (see [the decision](../decisions/kill-switch.md)) (or when it cannot tell), and the wrapper then stops with exit 3 and starts nothing. The runner has not moved to the current switch yet: its configured check still reads the previous switch ticket, so until it moves, pausing runs started here needs the old label as well. The role also reads the label itself (rule 2) before opening anything. The host timer can also be disabled. Both stop new runs within one run.
 
-## Role pr-reviewer (LAB-1632)
+## Role pr-reviewer
 
-The reviewer moves from the claude.ai routine to this wrapper so reviews bill against the API key, not the plan
-(LAB-1613). The homelab-infra Job renderer (`scripts/headless-runner-job.sh --role pr-reviewer`, LAB-1368) already
+The reviewer moves from the claude.ai routine to this wrapper so reviews bill against the API key, not the plan.
+The homelab-infra Job renderer (`scripts/headless-runner-job.sh --role pr-reviewer`) already
 passes `--pr`, `--tool-set` and `--allow-repo`; the wrapper now takes them, for this role only:
 
 - `--pr N`, or `--pr owner/name#N@<sha>` (the n8n event form). The wrapper fetches `pull/N/head` with the same
@@ -114,15 +114,15 @@ passes `--pr`, `--tool-set` and `--allow-repo`; the wrapper now takes them, for 
   (an authentication error in the result or stderr of a failed run with zero output tokens) ends the run with exit 5
   and "the API key was rejected"; with no model output, nothing is posted. A failed run that produced output keeps
   claude's own exit code even if its text mentions an auth error, since it may have posted before it failed.
-- **Usage per run.** After every model run the wrapper prints one fixed line, which the launcher (LAB-1633) reads and
+- **Usage per run.** After every model run the wrapper prints one fixed line, which the launcher reads and
   writes to the Iris effort entry: `run-headless-role: usage run=<id> role=<role> ticket=<ref|-> pr=<owner/name#N|->
   tokens_in=<n> tokens_out=<n> cost_usd=<x>`. `tokens_in` is `input_tokens + cache_creation_input_tokens +
   cache_read_input_tokens` from the JSON result; `cost_usd` is its `total_cost_usd`. The wrapper writes no Iris
   entry itself; only the model reaches Iris, and only in the API reviewer mode below.
 
-### API reviewer: Iris, reviewer-post and the tool set (LAB-1740)
+### API reviewer: Iris, reviewer-post and the tool set
 
-The homelab-infra reviewer Job (homelab-infra#3483, LAB-1633) sets `IRIS_MCP_URL`, `IRIS_TOKEN_CMD`,
+The homelab-infra reviewer Job (homelab-infra#3483) sets `IRIS_MCP_URL`, `IRIS_TOKEN_CMD`,
 `REVIEW_POST_URL` and `REVIEW_POST_TOKEN_FILE`. In direct mode, for role `pr-reviewer`, all four together switch the
 run to the API reviewer; any one without the others stops the run (exit 1, "nothing posted"), since a reviewer that
 can read Iris but not post, or the reverse, spends the run and leaves nothing. With none of them the run is as before
@@ -157,7 +157,7 @@ can read Iris but not post, or the reverse, spends the run and leaves nothing. W
   `GITHUB_API_URL` overrides the API origin (tests use a local server).
 - **Skills clone.** The skills clone the prompt was read from is also passed with `--add-dir` and named in the notes
   (`Skills clone (read only, the prompt's commit): <dir>`), so the reviewer reads `roles/review-finding-classes.md`
-  and step 7 of `roles/pr-reviewer.md` at that commit and gives every finding a class and a fix-at (SKILLS-78). The
+  and step 7 of `roles/pr-reviewer.md` at that commit and gives every finding a class and a fix-at. The
   tool set has no write tool, so the clone stays read only; filing class tickets waits on the same missing create and
   link tools as prevention tickets.
 - **Tool set.** The prompt's API runner paragraph in `profiles/routines/pr-reviewer.md` lists the tools it uses:
@@ -165,7 +165,7 @@ can read Iris but not post, or the reverse, spends the run and leaves nothing. W
   `mcp__iris__iris_ticket_log_effort`, `mcp__review__post_review`. The wrapper holds the same list
   (`REVIEWER_API_TOOLS`; a test keeps the two equal) and refuses (exit 2) a tool set that does not allow each one
   (by name, or `mcp__<server>` / `mcp__<server>__*` for a whole server) or denies any. The matching edit to
-  homelab-infra `gitops/platform/headless-runner/runner/tool-set-pr-reviewer.json` goes with the cutover, LAB-1634:
+  homelab-infra `gitops/platform/headless-runner/runner/tool-set-pr-reviewer.json` goes with the cutover:
   allow those tools, keep `Bash`, `Write` and `Edit` denied. The prevention-ticket writes (create a ticket, add a
   link) are not in the list: the prompt files nothing when a tool is missing and lists the unfiled causes instead.
 - **Prompt.** One paragraph of `profiles/routines/pr-reviewer.md` covers the API runner and applies only when the
@@ -177,13 +177,13 @@ can read Iris but not post, or the reverse, spends the run and leaves nothing. W
 Tests: `python3 -m unittest scripts.tests.test_run_headless_role -v` (real git against local bare repositories and a
 fake `claude`; needs bash, git and jq).
 
-## What the proof run must show (LAB-1288 criterion 3)
+## What the proof run must show
 
-One `coder` run on DEMO-121 and `nexus-sandbox` on the runner host, then, posted as comments on NEXUS-1891 and matching 16 Nov:
+One `coder` run on a `DEMO` ticket and `nexus-sandbox` on the runner host, then, posted as comments on the kill-switch ticket and matching 16 Nov:
 
 - **Isolation check:** the run directory holds only the sandbox checkout and this repository; the other repositories (the memory and terrarium repositories) are refused by git and by the API; no tool can attach another repository.
 - **Negative check:** a run given a ticket that fails the gate (not claimed, no repository) refuses, comments "stalled" and touches no code, branch or repository.
-- **Billing check (owner):** the Console usage page of the linked organization shows the run's tokens, and the plan usage is unchanged for that run (criterion 4).
+- **Billing check (owner):** the Console usage page of the linked organization shows the run's tokens, and the plan usage is unchanged for that run.
 
 ## Not in this design
 

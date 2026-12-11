@@ -6,7 +6,7 @@ colour: purple
 icon_status: approved
 status: draft
 template: _template.md
-example_ticket: LAB-1324
+example_ticket: LAB-1
 iris_projects:
   - PRJ-74
   - PRJ-67
@@ -25,7 +25,7 @@ connectors:
   - iris-daily
 ---
 
-Keep (Michael, LAB-1364). ai-skills stays listed until it is archived (LAB-1326). Iris projects and spaces are proposed on LAB-1364 for one-line approval.
+Keep. ai-skills stays listed until it is archived. Iris projects and spaces are proposed for one-line approval.
 
 ## What do you want to work on
 

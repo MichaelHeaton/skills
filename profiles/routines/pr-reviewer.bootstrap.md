@@ -2,7 +2,6 @@
 name: pr-reviewer-routine-bootstrap
 trigger_id: trig_01GaPrcWLoE5eS8XFWuhPAVQ
 reads: profiles/routines/pr-reviewer.md
-source: LAB-1473
 ---
 
 # pr-reviewer routine bootstrap

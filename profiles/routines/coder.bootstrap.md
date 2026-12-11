@@ -2,7 +2,6 @@
 name: coder-routine-bootstrap
 trigger_id: trig_01NNSS8GV6PpXr9SLCXpmizv
 reads: profiles/routines/coder.md
-source: LAB-1473
 ---
 
 # coder routine bootstrap

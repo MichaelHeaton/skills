@@ -6,7 +6,7 @@ colour: blue
 icon_status: approved
 status: draft
 template: _template.md
-example_ticket: LAB-1324
+example_ticket: LAB-1
 iris_projects:
   - PRJ-22
   - PRJ-23
@@ -36,7 +36,7 @@ connectors:
   - iris-daily
 ---
 
-Formerly "Nexus Migration", and it now also covers what the dropped Homelab Infra project did (Michael, LAB-1364, 21 Nov 2026). Icon, name and repo map approved. The Iris projects and spaces are proposed on LAB-1364 for one-line approval, which is why the file is still a draft.
+Formerly "Nexus Migration", and it now also covers what the dropped Homelab Infra project did (Michael, 21 Nov 2026). Icon, name and repo map approved. The Iris projects and spaces are proposed for one-line approval, which is why the file is still a draft.
 
 ## What do you want to work on
 

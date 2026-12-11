@@ -1,9 +1,9 @@
-# Templated skills: answer files, rendered packages and artifacts (LAB-1341)
+# Templated skills: answer files, rendered packages and artifacts
 
-Status: **decided** by Mike on 21 Nov 2026 (Mountain), recorded on LAB-1341; section 9 lists each decision. It builds
-on the decisions recorded on LAB-1325 (Q1 profiles, Q2 revised to pinned packages, Q4 capability map, Q5 versioning,
+Status: **decided** by Mike on 21 Nov 2026 (Mountain); section 9 lists each decision. It builds
+on the earlier design decisions (Q1 profiles, Q2 revised to pinned packages, Q4 capability map, Q5 versioning,
 X1 no environment-specific content, X3 phased takeover) and on the [skill-writing guide](skill-writing-guide.md)
-(LAB-1340), which says skills name actions, not tools.
+which says skills name actions, not tools.
 
 ## Summary
 
@@ -17,7 +17,7 @@ X1 no environment-specific content, X3 phased takeover) and on the [skill-writin
   private build place is needed.
 - **Engine: Jinja2 in its own sandboxed environment with strict handling of missing values, driven by our own render
   script** (not Copier, and not a hand-written restricted parser). Delimiters are `[[ ]]` and `[% %]`.
-- Artifacts live as **GitHub Releases** with a checksum file, the pattern NEXUS-1825 already runs for nexus.
+- Artifacts live as **GitHub Releases** with a checksum file, the pattern the nexus repo already runs.
 - **Unattended runs render at start** from a mounted answer file; they do not pull a pre-rendered package.
 - The build is filed as eight tickets, listed in section 8.
 - Verification limits are stated in [What I could not verify](#what-i-could-not-verify).
@@ -31,7 +31,7 @@ X1 no environment-specific content, X3 phased takeover) and on the [skill-writin
 | X3 | The installer first inventories what is on the machine, reports collisions, asks per collision, and records a manifest of what the package owns. |
 | Q4 | Skills name actions. A capability map resolves them per surface; the map becomes part of the answer file. CI checks tool names against a stored snapshot of each surface's tool list. |
 | Q5 | Version is the commit SHA, with tags for named releases. Unattended runs pin; interactive runs follow. |
-| Q1 / LAB-1339 | A profile names its skills and its gateway tool set, so the answer file must be able to feed a profile. |
+| Q1 | A profile names its skills and its gateway tool set, so the answer file must be able to feed a profile. |
 
 ## 1. What varies, and what the answer file holds
 
@@ -95,9 +95,9 @@ conditional nested deeper than one `if`; bigger per-system differences go in sma
 key (for example `ticketing/iris` and `ticketing/jira`). The lint reports key count and depth for every skill, so the
 trend is visible: many skills at the limit is a reason to revisit the limits, not to work around them. A
 `render --diff <environment>` command shows a reviewer the rendered text of any changed skill. The first rewritten
-skills in LAB-1326 test these limits.
+skills test these limits.
 
-Interaction with the writing guide: goal-first skills (LAB-1340) need fewer placeholders, because they name outcomes.
+Interaction with the writing guide: goal-first skills need fewer placeholders, because they name outcomes.
 Exact steps that move into scripts take their system-specific bits from the answer file at render time, or read them
 from it at run time. A skill that needs more than the budget of keys is a sign it is really two skills or a script.
 
@@ -146,7 +146,7 @@ sensitive.
 
 **Option A, GitHub Releases (decided).** Tag `vX.Y.Z` or `vX.Y.Z-rc.N`, one release per tag, assets plus a
 `SHA256SUMS` file, never overwritten, channels `latest`, `previous` and `rc`, a retention script that keeps latest,
-previous and the newest rc and leaves tags. This is what NEXUS-1825 built and tested for the nexus repo (including
+previous and the newest rc and leaves tags. This is what the nexus repo built and tested (including
 its refuse-overwrite check, which at the time of writing was still waiting on a manual re-run). The template package
 is generic and public-safe by X1, so a public release is fine. Consumers pin a tag, verify the checksums, then
 render. Optional addition, not ticketed: build-provenance attestations on the release assets, verified by the consumer with the
@@ -275,12 +275,12 @@ What the example shows, and what it does not:
 - **Harness adapters (Q2).** The render step takes the harness as a second input: Claude Code and the plugin shape,
   Cursor `.mdc` rules, claude.ai zips, and gateway-served resources. Output differs by harness; the source and the
   answer file do not.
-- **Profiles (Q1, Q3, LAB-1339).** A profile names skills (by name) and a gateway tool set. Both come from the same
+- **Profiles (Q1, Q3).** A profile names skills (by name) and a gateway tool set. Both come from the same
   environment, so the answer file should include which gateway the environment has; the profile then names its tool
   set within it. Render order: answers, then profile, then skills.
 - **Gateway serving (Q3).** A served skill is the rendered one; the gateway needs the answer file in its own
   environment. The generated index (`serve:` flag) is built from the rendered output.
-- **Writing guide (LAB-1340).** Keep placeholders out of the exact-format sections: an exact format is literal or a
+- **Writing guide.** Keep placeholders out of the exact-format sections: an exact format is literal or a
   script, never a templated sentence.
 - **Employer skills (X1).** Skills that cannot be generic stay outside the repo with that environment's answer file.
   The lint blocks environment-specific terms in templates, not in answer files, since those are not in the repo.
@@ -289,7 +289,7 @@ What the example shows, and what it does not:
 
 | Risk | Mitigation |
 | --- | --- |
-| Templating makes skills hard to read and review | Closed key list, key budget, readable-unrendered rule, `render --diff`; test on the first LAB-1326 rewrites |
+| Templating makes skills hard to read and review | Closed key list, key budget, readable-unrendered rule, `render --diff`; test on the first rewrites |
 | A missing key silently renders an empty line | Strict mode: unresolved placeholders fail the render; lint checks the output too |
 | The answer file leaks a secret into a package | Schema marks reference keys; lint rejects values that look like secrets; the render step never reads secret stores |
 | Environment-specific names leak into the public repo | X1 lint on templates, schema, example and tests; test answer files use fictional values |
@@ -299,23 +299,22 @@ What the example shows, and what it does not:
 
 ## 8. Code tickets filed
 
-Filed on 21 Nov 2026 in PRJ-74, origin LAB-1341, in build order. Each has criteria with verify steps and a test that
-fails first (LAB-1352).
+Filed on 21 Nov 2026 as code tickets, in build order. Each has criteria with verify steps and a test that fails first.
 
-| Build step | Ticket | Repo | Blocked by |
-| --- | --- | --- | --- |
-| 1. Answer schema and `example.yaml` | LAB-1356 | skills | none |
-| 2. Render script (sandboxed Jinja2, manifest, answers hash) | LAB-1357 | skills | LAB-1356 |
-| 3. Template lint (key count and depth report, delimiter check, blocked terms) | LAB-1358 | skills | LAB-1357 |
-| 4. Release workflow and retention for the template package | LAB-1359 | skills | LAB-1357, LAB-1358 |
-| 5. First-run prompt and "what's new" check | LAB-1360 | skills | LAB-1356 |
-| 6. workstation-devops installs the pinned package | LAB-1361 | homelab-infra | LAB-1359, LAB-1360, LAB-1362 |
-| 7. Tool-name check against per-environment snapshots | LAB-1362 | skills | LAB-1357 |
-| 8. Headless runner renders at start | LAB-1363 | homelab-infra | LAB-1327, LAB-1359, LAB-1360, LAB-1362 |
+| Build step | Repo | Blocked by step |
+| --- | --- | --- |
+| 1. Answer schema and `example.yaml` | skills | none |
+| 2. Render script (sandboxed Jinja2, manifest, answers hash) | skills | 1 |
+| 3. Template lint (key count and depth report, delimiter check, blocked terms) | skills | 2 |
+| 4. Release workflow and retention for the template package | skills | 2, 3 |
+| 5. First-run prompt and "what's new" check | skills | 1 |
+| 6. workstation-devops installs the pinned package | homelab-infra | 4, 5, 7 |
+| 7. Tool-name check against per-environment snapshots | skills | 2 |
+| 8. Headless runner renders at start | homelab-infra | 4, 5, 7 and the runner build |
 
-No existing PRJ-74 ticket overlaps these. LAB-1363 extends LAB-1327 (runner build) and relates to LAB-1329, both in
-PRJ-72; neither covers a rendered skill set, so LAB-1363 builds on the runner image once LAB-1327's dry-run proof
-passes. The optional attestations item was not filed because it is undecided.
+No existing ticket overlaps these. Step 8 extends the runner build and relates to the pod follow-ups; neither covers a
+rendered skill set, so step 8 builds on the runner image once the runner's dry-run proof passes. The optional
+attestations item was not filed because it is undecided.
 
 ## 9. Decisions (Mike, 21 Nov 2026)
 
@@ -336,7 +335,7 @@ passes. The optional attestations item was not filed because it is undecided.
   from my own knowledge of the library, not from a source read for this document.
 - ORAS and GitHub's attestation docs pages were not fetched; the attestation statements come from a search summary.
 - Nothing here was built or run. The render example is hand-written, not produced by a script.
-- The nexus release workflow's refuse-overwrite behaviour has not been evidenced by a run yet (NEXUS-1825), so the
+- The nexus release workflow's refuse-overwrite behaviour has not been evidenced by a run yet, so the
   "never overwritten" property is stated by its design, not by test.
 
 ## Sources
@@ -347,6 +346,6 @@ passes. The optional attestations item was not filed because it is undecided.
 2. GitHub: artifact attestations.
    <https://docs.github.com/en/actions/concepts/security/artifact-attestations>
    (search summary only).
-3. NEXUS-1825: release artifacts as GitHub Releases with SHA256SUMS, channels and retention (Iris ticket).
-4. LAB-1325 comments, 21 Nov 2026, Q2 (revised), Q4, Q5 and X1 (Iris ticket).
-5. [skill-writing-guide.md](skill-writing-guide.md) (LAB-1340, merged in skills PR 12).
+3. The nexus repo's release workflow: release artifacts as GitHub Releases with SHA256SUMS, channels and retention.
+4. The earlier design decisions of 21 Nov 2026: Q2 (revised), Q4, Q5 and X1.
+5. [skill-writing-guide.md](skill-writing-guide.md) (merged in skills PR 12).

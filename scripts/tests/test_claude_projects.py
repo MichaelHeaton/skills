@@ -1,5 +1,5 @@
-"""Tests for scripts/claude_projects.py (LAB-1364). Each known-bad case starts from the real profiles, breaks one
-thing, and must fail the lint with the matching message (LAB-1352: a check that cannot fail proves nothing).
+"""Tests for scripts/claude_projects.py. Each known-bad case starts from the real profiles, breaks one
+thing, and must fail the lint with the matching message (a check that cannot fail proves nothing).
 Run: python3 -m unittest scripts.tests.test_claude_projects -v
 """
 import shutil
@@ -79,14 +79,24 @@ class KnownBad(Base):
         self.edit("flyers-cycling-club.md", "iris_spaces:\n  - FLYERS\n", "iris_spaces:\n")
         self.assertFails("flyers-cycling-club.md: missing or empty list iris_spaces")
 
-    def test_template_drops_lab_1352_rule(self):
-        self.edit("_template.md", "(LAB-1352)", "")
-        self.assertFails("_template.md: missing rule: test-per-finding rule LAB-1352")
-        self.assertFails("skills.md: rendered instructions miss rule: test-per-finding rule LAB-1352")
+    def test_template_drops_test_per_finding_rule(self):
+        self.edit("_template.md", "fails on the old code", "is written")
+        self.assertFails("_template.md: missing rule: test-per-finding rule")
+        self.assertFails("skills.md: rendered instructions miss rule: test-per-finding rule")
 
-    def test_club_template_drops_lab_1352_rule(self):
-        self.edit("_template-club.md", "(LAB-1352)", "")
-        self.assertFails("ride-cedar-valley.md: rendered instructions miss rule: test-per-finding rule LAB-1352")
+    def test_club_template_drops_test_per_finding_rule(self):
+        self.edit("_template-club.md", "fails on the old code", "is written")
+        self.assertFails("ride-cedar-valley.md: rendered instructions miss rule: test-per-finding rule")
+
+    def test_template_sends_workflow_changes_as_a_patch_again(self):
+        self.edit("_template.md", "A change to a workflow file (under .github/workflows/) goes through Agent Author PR in patch mode like any other change. Only a new",
+                  "A change to a workflow or other executable file goes on the ticket as a tested, gzip-attached patch for Michael to apply. A new")
+        self.assertFails("workflow file changes go through Agent Author PR")
+        self.assertFails("stale rule: workflow changes sent as a patch for the owner")
+
+    def test_template_drops_executable_patch_rule(self):
+        self.edit("_template.md", "goes on the ticket as a tested, gzip-attached patch", "is handled somehow")
+        self.assertFails("only executable changes go on the ticket as a patch")
 
     def test_template_drops_patch_mode(self):
         self.edit("_template.md", " in patch mode", "")
@@ -283,6 +293,12 @@ class Render(Base):
         meta, body = cp.parse((REAL / "ride-cedar-valley.md").read_text(encoding="utf-8"))
         out = cp.render_text(cp.template_text(REAL, meta["template"]), meta, cp.sections(body), "https://t.example/tickets")
         self.assertIn("office tools are m365", out)
+
+    def test_club_template_says_suite_comes_from_the_project_file(self):
+        # The prose must agree with PROJECT_KEYS: workspace.suite is a project-file key, never an answer-file key.
+        text = (REAL / "_template-club.md").read_text(encoding="utf-8")
+        self.assertIn("workspace.suite", cp.PROJECT_KEYS)
+        self.assertNotRegex(text, r"answer-file key `workspace\.suite`")
 
 
 if __name__ == "__main__":
