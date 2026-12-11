@@ -1,0 +1,54 @@
+# Woodpecker copy of the GitHub Actions job `checks` in .github/workflows/checks.yml, moving it off runner-lxc-01 to
+# the approved runner (GLOSSARY.md#approved-runner). It reports the commit status ci/woodpecker/pr/checks.
+# checks.yml stays the required check until platform-bootstrap requires this context instead.
+# Same steps, same commands: tests/test_woodpecker_checks.py fails if the two drift, so change both in one PR.
+# skills is public: Woodpecker has Trusted off and asks for approval on every pull request. No secret.
+# Image: homelab-infra image/ci-homelab-infra.Dockerfile (public). Besides python3 it has bash, git, jq and curl,
+# without which scripts/tests/test_run_headless_role.py skips its tests.
+
+when:
+  - event: pull_request
+    branch: main
+  - event: manual
+
+clone:
+  git:
+    image: woodpeckerci/plugin-git
+    settings:
+      depth: 1
+
+variables:
+  - &image ghcr.io/michaelheaton/ci-homelab-infra:latest
+  - &labels
+    kubernetes:
+      labels:
+        ci.specterrealm.com/pipeline: "${CI_PIPELINE_NUMBER}"
+
+steps:
+  # GitHub Actions step: Provenance lint
+  - name: provenance-lint
+    image: *image
+    backend_options: *labels
+    commands:
+      - python3 scripts/lint_provenance.py
+
+  # GitHub Actions step: Claude project profiles lint
+  - name: claude-project-profiles-lint
+    image: *image
+    backend_options: *labels
+    commands:
+      - python3 scripts/claude_projects.py lint
+
+  # GitHub Actions step: Unit tests (tests/)
+  - name: unit-tests-tests
+    image: *image
+    backend_options: *labels
+    commands:
+      - python3 -m unittest discover -s tests -v
+
+  # GitHub Actions step: Unit tests (scripts/tests/)
+  - name: unit-tests-scripts-tests
+    image: *image
+    backend_options: *labels
+    commands:
+      - python3 -m unittest discover -s scripts/tests -v
