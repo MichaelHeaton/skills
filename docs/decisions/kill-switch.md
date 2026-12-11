@@ -10,4 +10,4 @@ The owner needs to stop all new agent work in one step, from one place. A switch
 
 ## What enforces it
 
-Rule 2 of [coordinator-agent-rules](../../rules/coordinator-agent-rules.md) states it. The dispatcher and the headless runner read the same label before they start a run.
+Rule 2 of [coordinator-agent-rules](../../rules/coordinator-agent-rules.md) states it. The dispatcher and the routine prompts read this label before they start a run. The headless runner (`scripts/run-headless-role.sh`, its `PAUSE_CHECK_CMD`) has not moved yet and still reads the previous switch ticket, so until it does, pausing it needs the old label as well.

@@ -15,7 +15,7 @@ Inventory of `MichaelHeaton/ai-skills` (the old repo) and `MichaelHeaton/skills`
 
 | Repo | Item | Count |
 | --- | --- | --- |
-| skills | roles | 5 |
+| skills | roles | 6 |
 | skills | rules | 1 |
 | skills | design docs | 1 |
 | ai-skills | skills (`ai/claude/skills/*/SKILL.md`) | 120 |
@@ -335,14 +335,15 @@ Not found anywhere in either repo: any reference to Iris, agentgateway, Executor
 
 ## Ported into `skills` from pstack
 
-Three skills adapted from `pstack/skills` in https://github.com/cursor/plugins (MIT, Copyright (c) 2026 Lauren Tan), reviewed at commit `7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9` on 21 Nov 2026 (Mountain). Each has `provenance.yaml` and the MIT `LICENSE` in its folder.
+Four skills adapted from `pstack/skills` in https://github.com/cursor/plugins (MIT, Copyright (c) 2026 Lauren Tan), reviewed at commit `7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9` on 21 Nov 2026 (Mountain). Each has `provenance.yaml` and the MIT `LICENSE` in its folder.
 
 | Skill | What it does | Adaptation |
 | --- | --- | --- |
 | `skills/create-formal-verification-skill` | Finds the code where a bug costs most, verifies one property of it, and leaves a project-local verify skill | Cursor-only frontmatter and wiring dropped; the generated skill goes where the target repo keeps skills (`.claude/skills/<name>/` for Claude Code); `statechart` is optional |
 | `skills/maintain-formal-verification-skill` | Brings a verify skill back in line with the code after changes that skipped it | Same; references the sibling skills by name, not by slash command |
 | `skills/statechart` | Checks a TLA+ model with TLC and draws a Mermaid statechart; `scripts/` and `references/` copied unchanged | Only `SKILL.md` adapted. The launcher `scripts/statechart` and `scripts/test/java.ts` are committed as 100644 (upstream 100755), so run `sh <skill dir>/scripts/statechart` |
+| `skills/tdd` | Failing test first for a bug fix with a cheap test path | Cursor-only frontmatter dropped |
 
-Since then, the two formal-verification skills were rewritten in our own words as one skill, `skills/formal-verification`, and `statechart` was removed: its scripts install Java and TLC from the network and were never run here.
+Since then, the two formal-verification skills were rewritten in our own words as one skill, `skills/formal-verification`, and `statechart` was removed: its scripts install Java and TLC from the network and were never run here. `skills/tdd` has since moved out of the skills into the coder role's reference, `roles/coder-reference/tdd.md`.
 
 The rules that are the reason for the port are kept in meaning: a check is seen to fail on a broken variant before its pass is trusted, a property or model is never weakened until it passes, bounds and what is left out are stated, and covered files and the last confirmed commit are recorded.

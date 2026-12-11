@@ -69,6 +69,11 @@ class StandingRules(unittest.TestCase):
         for name in ("kill-switch", "patch-mode-pull-requests", "review-findings-need-checks", "no-ticket-references"):
             self.assertTrue((ROOT / "docs" / "decisions" / f"{name}.md").exists(), name)
 
+    def test_kill_switch_record_says_the_headless_runner_has_not_moved(self):
+        text = " ".join((ROOT / "docs" / "decisions" / "kill-switch.md").read_text().split())
+        self.assertIn("has not moved yet and still reads the previous switch ticket", text)
+        self.assertNotIn("The dispatcher and the headless runner read the same label", text)
+
     def test_no_ticket_rule_points_to_its_decision(self):
         self.assertIn("docs/decisions/no-ticket-references.md", RULES.read_text().replace("../", ""))
 
