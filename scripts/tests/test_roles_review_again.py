@@ -1,6 +1,6 @@
-"""LAB-1591: the reviewer re-reviews an already-reviewed head when the PR description changed after a changes-needed
+"""The reviewer re-reviews an already-reviewed head when the PR description changed after a changes-needed
 verdict, and still stops for the same description, a review with no hash line, or an approval. The rule mirrors
-`review_again_refusal` in homelab-infra scripts/agent_author_pr.py (LAB-1584); the model below is a copy of it so the
+`review_again_refusal` in homelab-infra scripts/agent_author_pr.py; the model below is a copy of it so the
 worked cases in roles/pr-reviewer.md stay right.
 Run: python3 -m unittest scripts.tests.test_roles_review_again -v
 """

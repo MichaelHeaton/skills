@@ -1,4 +1,4 @@
-"""LAB-1365: roles that dispatch Agent Author PR must tell the agent to confirm the run and re-dispatch on cancelled.
+"""Roles that dispatch Agent Author PR must tell the agent to confirm the run and re-dispatch on cancelled.
 A dispatch call only says 'accepted'; a newer dispatch can cancel a pending run before it starts.
 Run: python3 -m unittest scripts.tests.test_roles_dispatch_confirm -v
 """
@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ROLES = ["coder.md", "pr-fixer.md"]
+ROLES = ["coder.md"]
 
 
 class RoleDispatchConfirm(unittest.TestCase):

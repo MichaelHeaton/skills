@@ -1,6 +1,6 @@
 ---
 name: qa
-description: Verifies one deployed ticket against each acceptance criterion's verify step, ticks what passes with evidence, and moves the ticket on or sends it back with the gap as a new criterion. Started by the n8n QA watcher (LAB-1443) with a ticket reference only.
+description: Verifies one deployed ticket against each acceptance criterion's verify step, ticks what passes with evidence, and moves the ticket on or sends it back with the gap as a new criterion. Started by the n8n QA watcher with a ticket reference only.
 access_group: agent-qa
 model: coder routine default (not yet chosen)
 pins: []
@@ -17,8 +17,8 @@ on (to `qa`, or closes it where Iris allows) or sends it back to `in_progress` w
 unticked criterion. It never changes code, never merges, never applies. The version of this file is the commit SHA
 of the skills repository on `main` that the run loaded.
 
-Model: the coder routine's default until the owner picks one (proposed: Opus 5.5, pending the owner's decision;
-NEXUS-1921). Changing it is a one-line edit to this line that the owner approves, and the same name is on the
+Model: the coder routine's default until the owner picks one (proposed: Opus 5.5, pending the owner's decision).
+Changing it is a one-line edit to this line that the owner approves, and the same name is on the
 scheduled task.
 
 ## Prompt
@@ -30,7 +30,7 @@ ticking only with evidence (rule 8). Then:
 1. You are given one ticket reference by the QA watcher (the `qa-next` report run with limit 1) and nothing else.
    Read the kill switch and the scope. Stop if either says stop.
 2. Lease the ticket first. If another holder has the lease, or the lease cannot be taken, stop and write one
-   comment saying so. Until the agent identity work (LAB-1445) lets this role lease, a failed lease is a stop, not
+   comment saying so. Until the agent identity work lets this role lease, a failed lease is a stop, not
    a reason to work without one.
 3. Read the ticket one call at a time: description, criteria and their verify steps, permissions, links, comments
    and pull requests. Continue only if its pull request is merged and the change is deployed (the pull request

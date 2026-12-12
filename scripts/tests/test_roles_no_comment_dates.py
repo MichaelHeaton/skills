@@ -1,4 +1,4 @@
-"""LAB-1450: agents never write dates or times in ticket comments; the comment's own timestamp is the record.
+"""Agents never write dates or times in ticket comments; the comment's own timestamp is the record.
 Every role file and the shared rules carry the rule, and no role file tells agents to stamp a comment.
 Run: python3 -m unittest scripts.tests.test_roles_no_comment_dates -v
 """
@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RULE = "Don't write dates or times in ticket comments; the comment's own timestamp is the record. Name the run by its session id if needed."
-ROLES = ["coder", "groomer", "ops-investigator", "pr-fixer", "pr-reviewer", "qa", "update-evaluator"]
+ROLES = ["coder", "groomer", "ops-investigator", "pr-reviewer", "qa", "update-evaluator"]
 # A stamp instruction: a claim/run/comment line told to carry a date or time.
 STAMP = re.compile(
     r"(?is)(claim:[^\n]{0,80}<(time|date)|\brun\s*<(time|date)|until\s*<time|"

@@ -1,4 +1,4 @@
-"""SKILLS-77: one reason-class list, the Go Tickets spec's (nexus docs/design/tickets.md section 1.5) word for word.
+"""One reason-class list, the Go Tickets spec's (nexus docs/design/tickets.md section 1.5) word for word.
 The groomer and coder roles name only classes on it and never tell an agent to set a person wait.
 Run: python3 -m unittest scripts.tests.test_reason_classes -v"""
 import re
@@ -102,12 +102,8 @@ class CoderStop(unittest.TestCase):
 
 
 class SharedWaitsBullet(unittest.TestCase):
-    def test_a_role_still_on_person_waits_says_so_and_names_its_follow_up(self):
-        for rel in ("roles/coder.md", "roles/pr-fixer.md"):
-            self.assertIn("A decision follows the role's Stops.", flat(rel), rel)
-        fixer_stops = flat("roles/pr-fixer.md").split("## Stops", 1)[1]
-        self.assertIn("on a wait for a person's decision", fixer_stops)
-        self.assertRegex(fixer_stops, r"still asks for a person's decision with a wait.*SKILLS-249")
+    def test_the_coder_role_sends_a_decision_to_its_stops(self):
+        self.assertIn("A decision follows the role's Stops.", flat("roles/coder.md"))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
-"""LAB-1441: a step only a person can do becomes its own Hand step ticket assigned to Michael, not text in the PR and
-not a person wait on the parent. The coder and pr-fixer roles carry the same rule with every field, the coder routine's
+"""A step only a person can do becomes its own Hand step ticket assigned to Michael, not text in the PR and
+not a person wait on the parent. The coder role carries the rule with every field, the coder routine's
 step 6 carries it too, and the design note's lease end says a hand step is a ticket, not a wait.
 Run: python3 -m unittest scripts.tests.test_roles_hand_steps -v
 """
@@ -51,10 +51,8 @@ FIELDS = [
 
 
 class HandStepRule(unittest.TestCase):
-    def test_both_roles_state_the_same_rule_with_every_field(self):
+    def test_coder_states_the_rule_with_every_field(self):
         coder = section(read("roles/coder.md"), "Hand steps")
-        fixer = section(read("roles/pr-fixer.md"), "Hand steps")
-        self.assertEqual(flat(coder), flat(fixer), "roles/coder.md and roles/pr-fixer.md state different Hand steps rules")
         for field in FIELDS:
             self.assertIn(field, flat(coder), f"Hand steps rule lacks: {field}")
 
@@ -66,11 +64,6 @@ class HandStepRule(unittest.TestCase):
         self.assertRegex(text, r"(?i)decision.{0,120}Hand step: decide")
         self.assertNotIn("set a wait of kind `person`", text)
         self.assertIn("Hand step ticket", section(read("roles/coder.md"), "Stops"))
-
-    def test_pr_fixer_links_hand_steps_in_its_comment_and_stops(self):
-        text = read("roles/pr-fixer.md")
-        self.assertIn("Hand step ticket", section(text, "Stops"))
-        self.assertRegex(flat(text), r"(?i)8\. Write one comment.{0,600}Hand step ticket")
 
     def test_routine_step_6_carries_the_rule(self):
         prompt = routine_prompt()
@@ -88,7 +81,6 @@ class HandStepRule(unittest.TestCase):
         step6 = re.search(r"^6\. (.*?)(?=^7\. )", prompt, re.M | re.S).group(1)
         sources = {
             "coder": flat(section(read("roles/coder.md"), "Hand steps")),
-            "pr-fixer": flat(section(read("roles/pr-fixer.md"), "Hand steps")),
             "routine step 6": flat(step6),
         }
         for name, text in sources.items():

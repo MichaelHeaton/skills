@@ -1,6 +1,6 @@
 # Review finding classes
 
-The fixed list the [pr-reviewer](pr-reviewer.md) uses to classify every finding (LAB-1474). One class per finding, and
+The fixed list the [pr-reviewer](pr-reviewer.md) uses to classify every finding. One class per finding, and
 a fix-at saying where a repeat is best prevented. Counting by class across pull requests shows which problems keep
 coming back, so each is fixed where it starts. Changing this list is a reviewed edit; the reviewer never invents a
 class (use `other` and say why).
