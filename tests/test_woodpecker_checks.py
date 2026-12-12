@@ -1,4 +1,4 @@
-"""The Woodpecker copy of the `checks` job runs the same steps as the GitHub Actions job (SKILLS-110).
+"""The Woodpecker copy of the `checks` job runs the same steps as the GitHub Actions job.
 
 Run: python3 -m unittest discover -s tests -v. Standard library only, so the files are read as text, not as YAML.
 """

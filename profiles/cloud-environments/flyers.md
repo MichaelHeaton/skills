@@ -21,4 +21,4 @@ secrets:
 - Trust boundary: Flyers. Only that project runs here; no homelab token and no other club's token is ever placed in this environment.
 - Same shape as `home.md`: network access Limited with no extra domains and package managers on (the telemetry hosts are allowed by the network secrets); two variables; the setup script from `make -s cloud-setup` carries the metrics settings (cloud environments drop `OTEL_*` variables); no repositories on the environment.
 - The `LOKI_HOST` value claude-flyers is a proposed label, set when the environment is created; it must differ from every other environment's. Telemetry is labelled per environment, not per project.
-- Token minting for this environment is part of LAB-1256 (widened by Michael to cover the three environments).
+- Token minting for this environment follows the same steps as the other two environments.

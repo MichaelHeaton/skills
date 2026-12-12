@@ -1,0 +1,9 @@
+# Hooks other repos run through the pre-commit framework. Why each rule exists: docs/decisions/.
+# To add a tracker space, add its prefix to the alternation in `entry`, kept sorted.
+- id: no-tracker-ids-in-comments
+  name: no tracker IDs in code comments
+  description: Flags tracker IDs (such as the LAB or NEXUS spaces) in code and config comments.
+  language: pygrep
+  entry: '(?:(?:^|\s)(?:#|//|--\s|/\*)|^\s*\*).*\b(?:CP|DEMO|IRIS|LAB|NEXUS|OPS|PRJ|RCV|SKILLS)-[0-9]+\b'
+  files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
+  exclude: '^docs/'

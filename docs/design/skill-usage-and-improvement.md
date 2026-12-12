@@ -1,6 +1,6 @@
 # Skill usage and improvement
 
-Status: proposal for Michael's review (LAB-1521). Nothing here is decided until Michael reads it. Nothing is built. Written 25 Nov 2026 (Mountain).
+Status: proposal for Michael's review. Nothing here is decided until Michael reads it. Nothing is built. Written 25 Nov 2026 (Mountain).
 
 ## Why
 
@@ -12,7 +12,7 @@ The companion [inventory](../skills-inventory.md) is the starting list: 4 skills
 
 - Agents load a role file by commit SHA of `main`; the coder role says every claim comment records that SHA. So **role and rule versions are already logged**, in the claim comment.
 - Iris holds, per ticket: criteria ticked, status moves, comments, links, PR links, effort entries (minutes, tokens in and out, note), waits, leases with `run_id`.
-- The reviewer posts one review per PR with a verdict and classifies each finding using the fixed list in [review-finding-classes](../../roles/review-finding-classes.md) (LAB-1474).
+- The reviewer posts one review per PR with a verdict and classifies each finding using the fixed list in [review-finding-classes](../../roles/review-finding-classes.md).
 - Skills (`skills/*/SKILL.md`) have no version in frontmatter. A skill's version is the SHA of the repo it was loaded from, the same rule as roles.
 - Nothing records that a skill was loaded. That is the gap.
 
@@ -38,8 +38,8 @@ One session is a noisy sample. The measure is a comparison across many sessions 
 | --- | --- | --- | --- |
 | Criteria ticked with evidence | Iris criteria and comments | All ticked, none later unticked | Depends on the ticket's own quality. |
 | PR merged without bounce-backs | GitHub, Iris `pr_state` | Merged after the first review | Merge is a person's decision; delay is not the skill's fault. |
-| Review findings per PR, by class | pr-reviewer review, LAB-1474 classes | Fewer findings, none in the class the skill targets | Best signal: a skill that exists to prevent `missing-test` should show fewer of them. |
-| Coder rounds used | Count of pr-fixer runs per PR | Zero or one | A hard ticket is not a bad skill. |
+| Review findings per PR, by class | pr-reviewer review, using the fixed finding classes | Fewer findings, none in the class the skill targets | Best signal: a skill that exists to prevent `missing-test` should show fewer of them. |
+| Coder rounds used | Count of fix rounds per PR | Zero or one | A hard ticket is not a bad skill. |
 | Tokens and minutes | Iris effort entries | Lower than the same ticket kind without the skill | Estimate noise is large; compare medians, not single runs. |
 | QA pass or bounce | QA role's move or new criterion | Passes first time | Lags the PR by days. |
 
@@ -86,9 +86,9 @@ Guards: the finder's ticket cannot be closed by the finder; the fixer cannot tic
 
 | Repo | Ticket | Summary |
 | --- | --- | --- |
-| skills | Update stale rules and roles | Move the remaining NEXUS-1891 readers to LAB-1468 (the dispatcher already reads it; until the headless runner and these rules move, pausing everything needs both labels, so do not retire NEXUS-1891 early); drop the DEMO scope fence if Michael agrees; move coder and pr-fixer to patch mode; fix the claim-comment ownership; recheck groomer, pr-reviewer and qa. |
+| skills | Update stale rules and roles | Move the remaining readers of the old kill-switch label to the current one (the dispatcher already reads it; until the headless runner and these rules move, pausing everything needs both labels, so do not retire the old one early); drop the DEMO scope fence if Michael agrees; move the coder to patch mode; fix the claim-comment ownership; recheck groomer, pr-reviewer and qa. |
 | iris | Skill invocation log | Append-only `skill_invocations` table and one narrow append-only write tool for a runner identity (not the coder profile); counts by skill and join by ticket. |
 | homelab-infra | Skill-load hook and weekly report | Hook that writes the record on skill load where runners allow it; scheduled weekly report to Michael per section 3; check whether cloud routines can run the hook. |
 | skills | Skill tester step | Fixture-run script and the criteria for the tester, using the writing guide's method. |
 
-The tickets are filed in backlog and linked to LAB-1521; see its links.
+The tickets are filed in backlog.

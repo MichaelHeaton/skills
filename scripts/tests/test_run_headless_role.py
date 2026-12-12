@@ -1,11 +1,11 @@
-"""Tests for scripts/run-headless-role.sh (LAB-1632: the pr-reviewer role on the headless runner).
+"""Tests for scripts/run-headless-role.sh (the pr-reviewer role on the headless runner).
 
 Run: python3 -m unittest scripts.tests.test_run_headless_role -v
 
 Real git clones local bare repositories (a url.insteadOf rewrite stands in for the git host), and a fake `claude`
 on PATH records its arguments, working copy and whether a key reached it, then prints a fixture JSON result.
 Nothing reaches the network. Needs bash, git and jq, which the runner image carries; the API reviewer tests
-(LAB-1740) also need curl, and use a local HTTP server standing in for the GitHub API and the n8n reviewer-post hook.
+also need curl, and use a local HTTP server standing in for the GitHub API and the n8n reviewer-post hook.
 """
 import hashlib
 import http.server
@@ -149,7 +149,7 @@ class HeadlessWrapper(unittest.TestCase):
 
     def reviewer_args(self, *extra, pr=None):
         return ("--role", "pr-reviewer", "--repo", "MichaelHeaton/homelab-infra", "--pr", pr or "7",
-                "--tool-set", str(self.tool_set), "--ticket", "LAB-1632", "--skills-sha", "main", *extra)
+                "--tool-set", str(self.tool_set), "--ticket", "EX-1632", "--skills-sha", "main", *extra)
 
     def claude_args(self):
         return (self.out / "args").read_text().split("\0")[:-1]
@@ -266,7 +266,7 @@ class HeadlessWrapper(unittest.TestCase):
     def test_reviewer_scope_covers_the_reviewer_repos(self):
         for name in ("homelab-infra", "iris", "nexus", "skills", "platform-bootstrap", "agent-terrarium",
                      "nexus-sandbox", "agentic-workspace", "homelab-dispatch", "nexus-infra", "nexus-edge",
-                     "my-workbench"):
+                     "harness-mods", "my-workbench", "minecraft-modpack-cp-verdant"):
             with self.subTest(repo=name):
                 r = self.run_wrapper("--role", "pr-reviewer", "--repo", f"MichaelHeaton/{name}", "--pr", "7",
                                      "--tool-set", str(self.tool_set), "--dry-run")
@@ -289,8 +289,24 @@ class HeadlessWrapper(unittest.TestCase):
         self.assertIsNotNone(scope)
         self.assertEqual(set(scope.group(1).split()), prompt_repos)
 
+    def test_reviewer_repo_lists_are_equal_in_all_three_places(self):
+        # The routine prompt, the managed-agent prompt and the wrapper's scope must list the same repositories.
+        routine = (ROOT / "profiles/routines/pr-reviewer.md").read_text()
+        managed = (ROOT / "profiles/managed-agents/agents/pr-reviewer.md").read_text()
+        script = (ROOT / "scripts/run-headless-role.sh").read_text()
+        r = re.search(r"PR reviewer agent for Michael's repositories \(([^)]*)\)", routine)
+        m = re.search(r"For each repository in ([^()]*?) \(owner MichaelHeaton\)", managed)
+        s = re.search(r'^REVIEWER_REPOS="([^"]*)"', script, re.M)
+        self.assertTrue(r and m and s, "a reviewer repo list is missing or reworded")
+        from_routine = {n.strip() for n in r.group(1).split(",")}
+        from_managed = {n.strip() for n in m.group(1).split(",")}
+        from_script = {n.removeprefix("MichaelHeaton/") for n in s.group(1).split()}
+        self.assertEqual(from_routine, from_managed)
+        self.assertEqual(from_routine, from_script)
+        self.assertTrue({"harness-mods", "nexus-infra", "nexus-edge", "minecraft-modpack-cp-verdant"} <= from_routine)
+
     def test_other_roles_keep_the_demo_sandbox_fence(self):
-        r = self.run_wrapper("--role", "coder", "--ticket", "LAB-1632", "--repo", "MichaelHeaton/nexus-sandbox",
+        r = self.run_wrapper("--role", "coder", "--ticket", "EX-1632", "--repo", "MichaelHeaton/nexus-sandbox",
                              "--dry-run")
         self.assertEqual(r.returncode, 1)
         self.assertIn("outside scope (only DEMO-*", r.stderr)
@@ -365,8 +381,8 @@ class HeadlessWrapper(unittest.TestCase):
         lines = [l for l in r.stdout.splitlines() if l.startswith("run-headless-role: usage ")]
         self.assertEqual(len(lines), 1, r.stdout)
         line = lines[0]
-        self.assertRegex(line, r"^run-headless-role: usage run=\S+-LAB-1632-pr-reviewer role=pr-reviewer "
-                               r"ticket=LAB-1632 pr=MichaelHeaton/homelab-infra#7 "
+        self.assertRegex(line, r"^run-headless-role: usage run=\S+-EX-1632-pr-reviewer role=pr-reviewer "
+                               r"ticket=EX-1632 pr=MichaelHeaton/homelab-infra#7 "
                                r"tokens_in=6000 tokens_out=950 cost_usd=0\.4213$")
 
     def test_usage_line_when_result_is_not_json(self):
@@ -377,7 +393,7 @@ class HeadlessWrapper(unittest.TestCase):
         self.assertRegex(r.stdout, r"run-headless-role: usage .* tokens_in=0 tokens_out=0 cost_usd=0\n")
 
 
-# LAB-1740: the API reviewer (direct mode with Iris and reviewer-post).
+# The API reviewer (direct mode with Iris and reviewer-post).
 IRIS_TOKEN = "iris-tok-SECRET-4711"
 POST_TOKEN = "post-tok-SECRET-0815"
 API_TOOL_SET = {
@@ -385,7 +401,7 @@ API_TOOL_SET = {
     "allow": ["Read", "Glob", "Grep", "mcp__iris", "mcp__review__post_review"],
     "deny": ["Bash", "Write", "Edit"],
 }
-PR_BODY = "Fixes the thing.\r\n\r\nTicket: LAB-1740  \n"
+PR_BODY = "Fixes the thing.\r\n\r\nTicket: EX-1740  \n"
 THREADS = {"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": [
     {"isResolved": False, "path": "a.sh", "line": 3, "comments": {"nodes": [
         {"databaseId": 901, "author": {"__typename": "Bot", "login": "michaelheaton-pr-reviewer"},
@@ -480,7 +496,7 @@ class ApiReviewer(unittest.TestCase):
 
     def api_args(self, *extra, tool_set=None):
         return ("--role", "pr-reviewer", "--repo", "MichaelHeaton/homelab-infra", "--pr", "7",
-                "--tool-set", str(tool_set or self.api_tool_set), "--ticket", "LAB-1740", "--skills-sha", "main",
+                "--tool-set", str(tool_set or self.api_tool_set), "--ticket", "EX-1740", "--skills-sha", "main",
                 *extra)
 
     def mcp_session(self, *calls):
@@ -505,7 +521,7 @@ class ApiReviewer(unittest.TestCase):
     @staticmethod
     def prompt_tools():
         prompt = (ROOT / "profiles/routines/pr-reviewer.md").read_text()
-        m = re.search(r"API runner \(LAB-1740\).*? Tools: ([^.]+)\.", prompt)
+        m = re.search(r"API runner:.*? Tools: ([^.]+)\.", prompt)
         assert m, "the reviewer prompt has no API runner Tools: line"
         return [t.strip() for t in m.group(1).split(",")]
 
@@ -558,7 +574,7 @@ class ApiReviewer(unittest.TestCase):
 
     # Criterion 2: posting through REVIEW_POST_URL with the token file; no GitHub write credential anywhere.
     def test_post_review_sends_the_payload_with_the_bearer_token(self):
-        good = {"ticket": "LAB-1740", "body": "**TL;DR:** fine.\n\nVerdict: ready to merge",
+        good = {"ticket": "EX-1740", "body": "**TL;DR:** fine.\n\nVerdict: ready to merge",
                 "comments": [{"path": "a.sh", "line": 3, "body": "🟡 Nit"}], "resolve": [901],
                 "repo": "MichaelHeaton/iris", "pr": 99, "commit": "0" * 40}     # the model cannot redirect the post
         bad = {"ticket": "lab-1", "body": "", "comments": "x", "resolve": ["901"]}
@@ -578,7 +594,7 @@ class ApiReviewer(unittest.TestCase):
         self.assertEqual(len(posts), 1)
         self.assertEqual(posts[0]["auth"], f"Bearer {POST_TOKEN}")
         self.assertEqual(json.loads(posts[0]["body"]), {
-            "repo": "MichaelHeaton/homelab-infra", "pr": 7, "commit": self.pr_head, "ticket": "LAB-1740",
+            "repo": "MichaelHeaton/homelab-infra", "pr": 7, "commit": self.pr_head, "ticket": "EX-1740",
             "body": good["body"], "comments": good["comments"], "resolve": [901]})
         prompt = self.claude_args()[self.claude_args().index("-p") + 1]
         self.assert_no_secret(prompt, r.stdout, r.stderr, (self.out / "mcp-out").read_text(),
@@ -594,7 +610,7 @@ class ApiReviewer(unittest.TestCase):
 
     def test_post_failure_is_reported_not_hidden(self):
         FakeApi.state["post_code"] = 403
-        good = {"ticket": "LAB-1740", "body": "b", "comments": [], "resolve": []}
+        good = {"ticket": "EX-1740", "body": "b", "comments": [], "resolve": []}
         r = self.run_wrapper(*self.api_args(), FAKE_MCP_IN=self.mcp_session(good, good), **self.api_env())
         self.assertEqual(r.returncode, 0, r.stderr)
         replies = self.mcp_replies()

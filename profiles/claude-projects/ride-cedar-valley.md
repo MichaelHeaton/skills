@@ -25,7 +25,7 @@ connectors:
   - iris-daily
 ---
 
-Full name, red is one of the team's colours (Michael, LAB-1364); the Iris space stays RCV. Runs on Microsoft 365. Uses the shared club template until it splits. The App is not installed on its GitHub organisation, so no PRs yet. The cloud environment is proposed for one-line approval on LAB-1364.
+Full name, red is one of the team's colours; the Iris space stays RCV. Runs on Microsoft 365. Uses the shared club template until it splits. The App is not installed on its GitHub organisation, so no PRs yet. The cloud environment is proposed for one-line approval.
 
 ## What do you want to work on
 

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Run one headless `claude -p` role against one ticket, with only that ticket's repo checked out.
-# Design: docs/design/headless-runner.md (LAB-1288). Never use the Claude Code GitHub Action:
+# Design: docs/design/headless-runner.md. Never use the Claude Code GitHub Action:
 # the monthly API credit terms exclude it. Never sign the runner in with a plan login.
 #
 # Usage: scripts/run-headless-role.sh --ticket DEMO-121 --repo MichaelHeaton/nexus-sandbox \
 #          [--role coder] [--skills-sha <sha>] [--model <id>] [--budget-usd 5] [--dry-run]
 #        scripts/run-headless-role.sh --role pr-reviewer --repo MichaelHeaton/skills --pr 51 \
-#          --tool-set tool-set-pr-reviewer.json [--allow-repo MichaelHeaton/skills] [--ticket LAB-1632] ...
+#          --tool-set tool-set-pr-reviewer.json [--allow-repo MichaelHeaton/skills] [--ticket EX-1] ...
 #
-# Role pr-reviewer (LAB-1632):
+# Role pr-reviewer:
 #   --pr N | owner/name#N[@<40-hex sha>]   required, and refused for any other role. The repo comes from --repo, or
 #                                          from the long form (both given: they must match).
 #   --tool-set FILE   required: JSON with "role": "pr-reviewer" and string lists "allow" and "deny", passed to
@@ -40,7 +40,7 @@
 #   ANTHROPIC_API_KEY_FILE  file holding the key, mounted from a secret   (direct mode, Kubernetes Job)
 #   REPO_TOKEN_CMD      command that prints a read-only token scoped to ONE repo, given "owner/name" as $1
 #   GIT_HOST            git host name, e.g. github.com
-#   PAUSE_CHECK_CMD     exits 0 only when the coordinator-paused label is NOT set on NEXUS-1891
+#   PAUSE_CHECK_CMD     exits 0 only when the coordinator-paused label is NOT set on the kill-switch ticket (docs/decisions/kill-switch.md)
 #   IRIS_MCP_URL        Iris MCP endpoint                               (direct mode, role pr-reviewer)
 #   IRIS_TOKEN_CMD      command that prints one short-lived Iris token  (direct mode, role pr-reviewer)
 #   REVIEW_POST_URL     n8n reviewer-post webhook                       (direct mode, role pr-reviewer)
@@ -53,12 +53,12 @@ set +x   # never trace: the key and tokens pass through this script
 
 # Coordinator and test roles (coder and the rest): the DEMO/sandbox trial fence of rules/coordinator-agent-rules.md
 # rule 1. This runner keeps it for every role it starts until the owner approves real tickets for runs from it
-# (LAB-1288, docs/design/skills-repo-structure.md); the coder's finished trial applies to the coder routine, not here.
+# (docs/design/skills-repo-structure.md); the coder's finished trial applies to the coder routine, not here.
 ALLOWED_TICKET_PREFIX="DEMO-"
 ALLOWED_REPO="MichaelHeaton/nexus-sandbox"
-# Role pr-reviewer only (LAB-1632): the reviewer repos. The reviewer writes nothing but its PR Review Post dispatch.
+# Role pr-reviewer only: the reviewer repos. The reviewer writes nothing but its PR Review Post dispatch.
 REVIEWER_ROLE="pr-reviewer"
-REVIEWER_REPOS=" MichaelHeaton/homelab-infra MichaelHeaton/iris MichaelHeaton/nexus MichaelHeaton/skills MichaelHeaton/platform-bootstrap MichaelHeaton/agent-terrarium MichaelHeaton/nexus-sandbox MichaelHeaton/agentic-workspace MichaelHeaton/homelab-dispatch MichaelHeaton/nexus-infra MichaelHeaton/nexus-edge MichaelHeaton/my-workbench "
+REVIEWER_REPOS=" MichaelHeaton/homelab-infra MichaelHeaton/iris MichaelHeaton/nexus MichaelHeaton/skills MichaelHeaton/platform-bootstrap MichaelHeaton/agent-terrarium MichaelHeaton/nexus-sandbox MichaelHeaton/agentic-workspace MichaelHeaton/homelab-dispatch MichaelHeaton/nexus-infra MichaelHeaton/nexus-edge MichaelHeaton/harness-mods MichaelHeaton/my-workbench MichaelHeaton/minecraft-modpack-cp-verdant "
 SKILLS_REPO="MichaelHeaton/skills"
 # The tools the API reviewer's prompt uses (its "Tools:" line in profiles/routines/pr-reviewer.md; a test keeps the
 # two equal). The tool set must allow each one, or the run stops before anything is read.
@@ -213,7 +213,7 @@ if [ "$role" = "$REVIEWER_ROLE" ]; then
   pr_sha="$head"
   role_file="$skills/profiles/routines/$REVIEWER_ROLE.md"
   [ -f "$role_file" ] || die "no prompt file profiles/routines/$REVIEWER_ROLE.md at $skills_version"
-  # The fenced text block under "## Prompt" is the routine prompt (the source of truth from LAB-1612), used as is.
+  # The fenced text block under "## Prompt" is the routine prompt (the source of truth), used as is.
   routine_prompt="$(awk '/^## Prompt/{p=1; next} p && /^```text$/{f=1; next} f && /^```$/{exit} f' "$role_file")"
   [ -n "$routine_prompt" ] || die "no fenced text prompt in profiles/routines/$REVIEWER_ROLE.md at $skills_version"
   if [ "$api_reviewer" = 1 ]; then
@@ -313,7 +313,7 @@ fail() { jq -cn --argjson id "$1" --arg m "$2" '{jsonrpc: "2.0", id: $id, error:
 text() { jq -cn --arg t "$1" --argjson e "$2" '{content: [{type: "text", text: $t}], isError: $e}'; }
 tools() {
   jq -cn --arg d "Send this run's review of $REPO#$PR at $COMMIT to reviewer-post, which dispatches PR Review Post. The runner fixes the repo, PR and commit. One post per run." '{tools: [{name: "post_review", description: $d, inputSchema: {type: "object", required: ["ticket", "body", "comments", "resolve"], properties: {
-    ticket: {type: "string", description: "the PR ticket ref, like LAB-123"},
+    ticket: {type: "string", description: "the PR ticket ref, like ABC-123"},
     body: {type: "string", description: "the review body (the body.md text)"},
     comments: {type: "array", description: "line comments", items: {type: "object", required: ["path", "line", "body"], properties: {path: {type: "string"}, line: {type: "integer"}, body: {type: "string"}}}},
     resolve: {type: "array", description: "first comment ids of threads to resolve", items: {type: "integer"}}}}}]}'
@@ -329,7 +329,7 @@ post() {  # post <arguments json>
        and (.body | length) > 0 and (.comments | lines) and (.resolve | ints)
     then {repo: $repo, pr: $pr, commit: $commit, ticket, body, comments: [.comments[] | {path, line, body}], resolve}
     else error("bad arguments") end' <<<"$1" 2>/dev/null)" \
-    || { text "refused: give ticket (like LAB-123), body (non-empty), comments (array of {path, line, body}) and resolve (array of comment ids)" true; return; }
+    || { text "refused: give ticket (like ABC-123), body (non-empty), comments (array of {path, line, body}) and resolve (array of comment ids)" true; return; }
   pf="$(mktemp)"; out="$(mktemp)"; printf '%s' "$payload" > "$pf"
   tok="$(tr -d '\r\n' < "$TOKEN_FILE" 2>/dev/null)"
   if [ -z "$tok" ]; then rm -f "$pf" "$out"; text "not posted: the post token could not be read" true; return; fi

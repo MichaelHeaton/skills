@@ -82,8 +82,8 @@ class HandStepRule(unittest.TestCase):
         self.assertNotIn("Set a structured person wait only when something truly needs Michael.", prompt)
 
     def test_the_urgent_raise_at_merge_has_an_owner(self):
-        # skills#68 review, Nit 1: "whoever sees the merge first" named no owner. The raise is the PR watcher's job
-        # (LAB-2057); until that lands, Michael raises it. Both roles and the routine's step 6 must say so.
+        # "Whoever sees the merge first" named no owner. The raise is the PR watcher's job; until that lands,
+        # Michael raises it. The coder role and the routine's step 6 must say so.
         prompt = routine_prompt()
         step6 = re.search(r"^6\. (.*?)(?=^7\. )", prompt, re.M | re.S).group(1)
         sources = {
@@ -94,7 +94,7 @@ class HandStepRule(unittest.TestCase):
         for name, text in sources.items():
             with self.subTest(name):
                 self.assertNotIn("Whoever sees the merge", text)
-                self.assertRegex(text, r"PR watcher raises it.{0,80}LAB-2057.{0,80}until then, Michael raises it")
+                self.assertRegex(text, r"PR watcher raises it at merge.{0,80}until then, Michael raises it")
 
     def test_design_note_lease_end_names_hand_step_tickets(self):
         text = flat(read("docs/design/agent-factory.md"))

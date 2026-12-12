@@ -53,7 +53,6 @@ class PromptsAskForSource(unittest.TestCase):
     def test_every_prompt_requires_a_source_on_row_and_line_comment(self):
         for name, text in PROMPTS.items():
             with self.subTest(name):
-                self.assertIn("LAB-1619", text)
                 self.assertRegex(text, r"Source")
                 self.assertRegex(text, r"line comment")
                 for form in FORMS:
