@@ -43,6 +43,8 @@ Proposed verdicts across the 120 ai-skills skills: fix 31, keep 35, merge 36, re
 
 Roles carry `access_group` (agent-coder, agent-groomer, agent-pr-reviewer, agent-qa, agent-ops-investigator) and `pins: []` in frontmatter; two roles name `model: Opus 5.5`. This frontmatter is not the Agent Skills spec (`name` + `description`), which matters for the design step.
 
+The `pr-fixer` role (`agent-pr-fixer`) has since been retired into the coder role, so the role table above lists five roles while the 21 Nov count of 6 still includes it.
+
 ## Repo 2: MichaelHeaton/ai-skills (old)
 
 ### Skills (`ai/claude/skills/`)
