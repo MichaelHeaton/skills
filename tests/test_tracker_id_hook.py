@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOKS = ROOT / ".pre-commit-hooks.yaml"
+DECISION = ROOT / "docs" / "decisions" / "tracker-ids-in-comments.md"
 HOOK_ID = "no-tracker-ids-in-comments"
 
 # Built at run time so this file holds no literal tracker ID for the hook itself to flag.
@@ -98,18 +99,19 @@ class NotComments(unittest.TestCase):
 
     def test_marker_inside_string_is_a_documented_limit(self):
         self.assertTrue(flagged(f'msg = "see # {ID}"'))
-        self.assertIn("Limit:", HOOKS.read_text())
+        self.assertIn("Known limit:", DECISION.read_text())
 
 
 class Files(unittest.TestCase):
     def test_code_and_config_are_checked(self):
         for path in ("a.py", "cmd/main.go", "run.sh", "ci.yaml", "ci.yml", "app.ts", "app.js", "main.tf",
-                     "quests/q.snbt", "Dockerfile", "image/ci.Dockerfile"):
+                     "quests/q.snbt", "Dockerfile", "image/ci.Dockerfile", "Makefile", "packs/p/Makefile",
+                     "GNUmakefile", "rules.mk", "page.tmpl", "conf.j2", "setup.cfg", "tox.ini", "nginx.conf"):
             with self.subTest(path=path):
                 self.assertTrue(checked(path))
 
     def test_markdown_and_docs_are_not_checked(self):
-        for path in ("README.md", "docs/decisions/x.md", "docs/example.py"):
+        for path in ("README.md", "docs/decisions/x.md", "docs/example.py", "docs/Makefile", "Makefile.md"):
             with self.subTest(path=path):
                 self.assertFalse(checked(path))
 

@@ -20,12 +20,14 @@ Ticket links belong in tickets, PR descriptions, commit messages and chat
 ## How the hook works
 
 It is a `pygrep` hook: one regular expression, no code, run on each line of code and config files (Python, Go,
-shell, YAML, TypeScript, JavaScript, Terraform, SNBT, SQL, Dockerfiles and similar). Markdown and anything under
-`docs/` are not checked, since prose may name tickets where a link is the point.
+shell, YAML, TypeScript, JavaScript, Terraform, SNBT, SQL, Dockerfiles, Makefiles, `.tmpl` and `.j2` templates,
+`.cfg`, `.ini` and `.conf` files, and similar). Markdown and anything under `docs/` are not checked, since prose may
+name tickets where a link is the point.
 
 A line fails when a comment marker (`#`, `//`, `-- `, `/*`, or a `*` that starts the line) begins the line or follows
-whitespace, and a tracker ID comes after it. The prefixes are listed in the hook's regex; there is no per-repo
-settings file, by design, until a second setup needs one. To add a tracker space, add its prefix to the regex.
+whitespace, and a tracker ID comes after it, so `https://...`, `--flag` and `"#anchor"` in a string do not count. The
+prefixes are listed in the hook's regex; there is no per-repo settings file, by design, until a second setup needs
+one. To add a tracker space, add its prefix to the regex.
 
 Known limit: the hook reads lines, not syntax, so a comment marker inside a string literal (`"see # <ID>"`) is
 flagged too. Reword the string, or build the ID at run time in tests.

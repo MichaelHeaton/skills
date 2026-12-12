@@ -1,14 +1,9 @@
 # Hooks other repos run through the pre-commit framework. Why each rule exists: docs/decisions/.
-#
-# no-tracker-ids-in-comments checks each line on its own: it fails when a comment marker (#, //, "-- ", /* or a
-# leading *) that starts the line or follows whitespace comes before a tracker ID. So https://..., --flag and
-# "#anchor" in strings do not count.
-# Limit: a marker inside a string literal, such as "see # <ID>", is still flagged; reword that string.
 # To add a tracker space, add its prefix to the alternation in `entry`, kept sorted.
 - id: no-tracker-ids-in-comments
   name: no tracker IDs in code comments
   description: Flags tracker IDs (such as the LAB or NEXUS spaces) in code and config comments.
   language: pygrep
   entry: '(?:(?:^|\s)(?:#|//|--\s|/\*)|^\s*\*).*\b(?:CP|DEMO|IRIS|LAB|NEXUS|OPS|PRJ|RCV|SKILLS)-[0-9]+\b'
-  files: '(\.(bash|c|cc|cjs|cpp|cs|go|h|hcl|hpp|java|js|jsx|kt|lua|mjs|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?)$'
+  files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
   exclude: '^docs/'
