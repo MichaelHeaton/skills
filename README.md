@@ -85,3 +85,36 @@ repos:
 
 Try it here with `pre-commit try-repo . no-tracker-ids-in-comments --all-files`. Tests:
 `python3 -m unittest tests.test_tracker_id_hook` (the try-repo test runs only where pre-commit is installed).
+
+## Claude Code Stop hook
+
+[hooks/pre_commit_stop.py](hooks/pre_commit_stop.py) is a Claude Code Stop hook: when an agent is about to finish, it
+runs `pre-commit run --files` on the changed, staged and untracked files that still exist, if the repo has a
+`.pre-commit-config.yaml`. On a failure it prints the report to stderr and exits 2, so the agent fixes it before it
+stops; when `stop_hook_active` is set (the agent is already fixing) it exits 0, so there is one corrective attempt
+only. It does nothing outside a git repo, without a config, with no changed files, or when pre-commit is not
+installed (it says so). It is fast feedback only; the repo's required CI check is the guarantee.
+
+It checks the repo at the session's working directory, and only files that are not committed yet (staged, unstaged
+and untracked): work already committed locally is not checked, so the coder's own pre-commit run below covers that.
+
+Claude Code reads settings once, at startup, from the folder the session starts in and from `~/.claude/settings.json`.
+[.claude/settings.json](.claude/settings.json) registers the hook for a session that starts in a skills checkout. A
+routine session starts in a parent folder and checks skills out during the run, so this file is not loaded there:
+the routine environment's setup script must write the same entry into `~/.claude/settings.json` (Hand step ticket
+SKILLS-288). Both use the same command, so a session that loads both runs the hook once (Claude Code drops identical
+hook commands). The command finds the script at `$CLAUDE_PROJECT_DIR/hooks/` (a session started in skills) or
+`$CLAUDE_PROJECT_DIR/skills/hooks/` (a session started in the folder that holds the skills clone), and does nothing
+when neither exists. Copy the `Stop` entry from that file as it is.
+
+For another repo or a user's own settings with skills checked out elsewhere, use
+`python3 /path/to/skills/hooks/pre_commit_stop.py` as the command instead.
+
+Registered in user settings, the hook runs in whatever repo the session's working directory is in, with that repo's
+`.pre-commit-config.yaml`. A clean checkout runs nothing. So a session that checks out a PR head, as the PR reviewer
+does, should write its own files (the review body, comments) outside any checked-out repo, or a PR's own hooks run.
+
+Agents push through Agent Author PR patches, not `git commit`, so a git pre-commit hook never fires for them, and a
+repo the coder clones next to skills is outside the hook's working directory. So the coder also runs
+`pre-commit run --files <changed files>` itself before building a patch ([roles/coder.md](roles/coder.md) step 6).
+Tests: `python3 -m unittest tests.test_pre_commit_stop_hook`.

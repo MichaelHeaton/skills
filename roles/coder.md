@@ -77,6 +77,11 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    `No doc impact:` line); each fix has a test or check; each code comment added earns its place; the repository's
    hard rules hold as its REVIEW.md lists them. Fix every finding, Nits included, rerun the tests and checks, and
    count the findings fixed for the step 8 comment.
+   **pre-commit** before building the patch: if the repository has a `.pre-commit-config.yaml`, run
+   `pre-commit run --files <changed files>` on every file the patch adds or changes, the same check the skills Stop
+   hook (`hooks/pre_commit_stop.py`) runs, and fix what it reports. The work leaves as an Agent Author PR patch, not
+   a `git commit`, so a git pre-commit hook never fires for it. If pre-commit is missing, install it with
+   `python3 -m pip install --user pre-commit`; if that fails, say so in the step 8 comment.
 7. Send the work through the Agent Author PR job (rule 4) in patch mode: commit locally with the default branch
    merged in, make the patch (`git diff --full-index origin/main HEAD | gzip -9 | base64 -w0`), and dispatch with
    the pull request description the repository asks for and the ticket reference in the title; an update sends the
