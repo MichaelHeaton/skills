@@ -85,3 +85,32 @@ repos:
 
 Try it here with `pre-commit try-repo . no-tracker-ids-in-comments --all-files`. Tests:
 `python3 -m unittest tests.test_tracker_id_hook` (the try-repo test runs only where pre-commit is installed).
+
+## Claude Code Stop hook
+
+[hooks/pre_commit_stop.py](hooks/pre_commit_stop.py) is a Claude Code Stop hook: when an agent is about to finish, it
+runs `pre-commit run --files` on the changed, staged and untracked files that still exist, if the repo has a
+`.pre-commit-config.yaml`. On a failure it prints the report to stderr and exits 2, so the agent fixes it before it
+stops; when `stop_hook_active` is set (the agent is already fixing) it exits 0, so there is one corrective attempt
+only. It does nothing outside a git repo, without a config, with no changed files, or when pre-commit is not
+installed (it says so). It is fast feedback only; the repo's required CI check is the guarantee.
+
+It checks the repo at the session's working directory. [.claude/settings.json](.claude/settings.json) registers it
+for every Claude Code session opened in this repo, the coder and PR reviewer routines included, since their
+environment clones skills. To use it in another repo, point that repo's `.claude/settings.json` (or your
+`~/.claude/settings.json`) at a skills checkout:
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {"hooks": [{"type": "command", "command": "python3 /path/to/skills/hooks/pre_commit_stop.py", "timeout": 300}]}
+    ]
+  }
+}
+```
+
+Agents push through Agent Author PR patches, not `git commit`, so a git pre-commit hook never fires for them, and a
+repo the coder clones next to skills is outside the hook's working directory. So the coder also runs
+`pre-commit run --files <changed files>` itself before building a patch ([roles/coder.md](roles/coder.md) step 6).
+Tests: `python3 -m unittest tests.test_pre_commit_stop_hook`.

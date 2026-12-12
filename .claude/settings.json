@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/hooks/pre_commit_stop.py\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}
