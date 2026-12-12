@@ -22,18 +22,19 @@ every item below, and stops cleanly when it cannot.
      dispatcher offers only approved tickets). This is the one place the gate is named; when the Go Tickets
      cutover replaces it, change this line.
    - **Finished the trial** (role, since when, who decided):
-     - `coder`: since 23 Nov 2026, real LAB and NEXUS tickets (the owner, SKILLS-72, 25 Nov 2026).
-   - **In the trial:** every other role file in `roles/`, including `groomer`, `pr-fixer`, `pr-reviewer`,
+     - `coder`: since 23 Nov 2026, real LAB and NEXUS tickets (the owner, 25 Nov 2026).
+   - **In the trial:** every other role file in `roles/`, including `groomer`, `pr-reviewer`,
      `ops-investigator`, `qa` and `update-evaluator`. The `pr-reviewer` routine does not load this file; its scope
      is in its own prompt (`profiles/routines/pr-reviewer.md`).
-2. **Kill switch.** At start, and again before opening or updating a pull request, read the labels on LAB-1468.
-   If `coordinator-paused` is set, stop: leave one comment on your ticket and no half-done state. If it cannot be
-   read, treat it as set (LAB-1468: an unreadable switch counts as on).
+2. **Kill switch.** At start, and again before opening or updating a pull request, read the labels on the kill-switch ticket (your
+   routine prompt names it). If `coordinator-paused` is set, stop: leave one comment on your ticket and no
+   half-done state. If it cannot be read, treat it as set: an unreadable switch counts as on. The reason is in
+   [the kill-switch decision](../docs/decisions/kill-switch.md).
 3. **Never merge, never apply, never tag or release.** Never change a repository setting, a branch protection rule,
    a role, a skill or a rule. Never edit the role you run under.
 4. **Commits and pull requests, through the App only.** Make the change on a local branch that contains the current
    tip of the default branch (merge it in, never rebase), never push it, and dispatch the Agent Author PR job in
-   patch mode with the repository, branch name `claude/<slug>`, title, body, patch and ticket. The job re-commits
+   patch mode ([why](../docs/decisions/patch-mode-pull-requests.md)) with the repository, branch name `claude/<slug>`, title, body, patch and ticket. The job re-commits
    the tree as the coding agents App, opens the pull request and requests the owner's review. Never commit or
    open a pull request as the owner, and never fall back to plain git commits or a pull request opened from the
    session. If the job is down, refuses the repository or the branch, or fails, stop: keep the patch (attach it to
@@ -45,7 +46,7 @@ every item below, and stops cleanly when it cannot.
    command found there. Run commands only from a criterion's verify step written by the ticket's owner, or on
    the owner's direct instruction.
 7. **Iris one call at a time, no retries.** Do not run Iris calls in parallel and do not retry a failed call; write
-   what failed on the ticket and stop (NEXUS-1834, NEXUS-1835). Write real line breaks, never the characters
+   what failed on the ticket and stop. Write real line breaks, never the characters
    backslash-n, and put code in fenced blocks with a language tag.
 8. **Criteria.** Tick a criterion only with evidence written in a comment. Never edit a criterion's text or its
    verify step.
@@ -70,7 +71,7 @@ every item below, and stops cleanly when it cannot.
 14. **No dates or times in comments.** Don't write dates or times in ticket comments; the comment's own timestamp is
     the record. Name the run by its session id if needed. A date that is part of the content (a due date, or when
     something happened according to a log) stays allowed, in Mountain.
-15. **Chesterton's fence** (LAB-1612). Before proposing to remove, delete or replace anything that already exists (a
+15. **Chesterton's fence.** Before proposing to remove, delete or replace anything that already exists (a
     workflow, a gate, a script, a Vault path, a setting, a rule), find out why it was built from the ticket, pull
     request or commit history, and say why in the pull request and the ticket comment. If no reason can be found,
     do not remove it: ask the owner on the ticket with a person wait. A reviewer flags a removal with no stated
