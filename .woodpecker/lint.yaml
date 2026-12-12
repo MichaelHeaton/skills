@@ -1,5 +1,5 @@
 # Runs the shared pre-commit hooks in .pre-commit-config.yaml on every file and reports the commit status
-# ci/woodpecker/pr/lint. Not a required check; platform-bootstrap decides that.
+# ci/woodpecker/pr/lint.
 # The image has git and python3 but not pre-commit, so the step installs one pinned version; with the hook repo
 # clone that keeps the step to about a minute. It goes into a venv under /tmp: the image's own venv, /opt/venv, is
 # owned by root and the step does not run as root, so pip cannot write there.

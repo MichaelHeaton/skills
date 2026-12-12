@@ -1,5 +1,5 @@
-# Shared lint hooks, pinned to a skills release tag like every other repo, so Renovate bumps them the same way.
-# The hooks are defined in .pre-commit-hooks.yaml; why each rule exists is in docs/decisions/.
+# Shared lint hooks, pinned to a skills release tag. The hooks are defined in .pre-commit-hooks.yaml; why each rule
+# exists is in docs/decisions/.
 repos:
   - repo: https://github.com/MichaelHeaton/skills
     rev: v0.1.0
