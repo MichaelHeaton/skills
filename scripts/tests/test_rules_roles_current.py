@@ -71,6 +71,9 @@ class RulesAndRolesCurrent(unittest.TestCase):
     def test_coder_uses_patch_mode(self):
         text = flat((ROOT / "roles" / "coder.md").read_text())
         self.assertIn("patch mode", text)
+        self.assertIn("replies.json", text)
+        self.assertIn("merge_main", text)
+        self.assertIn("Never resolve a thread", text)
         self.assertNotIn("Push the scratch branch", text)
 
 

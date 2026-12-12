@@ -98,6 +98,15 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    dispatch call only says the request was accepted: open the run and wait until it is `completed` with conclusion
    `success`. If it ends `cancelled` or `failure`, re-dispatch the same inputs, one at a time, and check again; send
    a follow-up patch only after the previous run succeeded.
+   If the pull request is behind or conflicts with the default branch, bring it up to date first with the job's
+   merge-main mode (input `merge_main`; homelab-infra runbook `agent-author-pr`, section Merge main into an open PR),
+   never with main's files in a normal patch. Never rewrite history, never force-push, never touch someone else's
+   branch with a larger change.
+   When you fix review findings, dispatch with `replies.json` as well: one entry per unresolved review thread,
+   `{"comment_id": <id of the thread's first comment>, "body": ...}`, saying what changed and the test or check you
+   added (its name), `Not changed: <reason>`, or the ticket that tracks a deferred finding. The job posts each reply
+   on its thread as the coding agents App and never as the owner. Never resolve a thread; the reviewer or the owner
+   does, after reading your reply. Comment on GitHub only through those replies.
 8. Write one comment on the ticket: the pull request link, the commands you ran and their output, each criterion
    with met or not met and the evidence, the line `self-review: <N> findings fixed before push` (0 when it found
    none), a link to each Hand step ticket you created (never the steps themselves), and anything you could not do.

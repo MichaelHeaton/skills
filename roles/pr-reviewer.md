@@ -58,7 +58,7 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
      and the description carries what the repository's template requires.
    - **Mergeability.** Read what GitHub says: whether the pull request can merge, and the state of every required
      check. A conflict, a failing check or a pending required check is a finding. Do not trigger or re-run
-     anything. Read a failing check's log before writing the finding, and quote the failing lines in it
+     anything. Read a failing check's log before writing the finding, and quote the failing lines in it.
      A check whose commit status links to woodpecker.specterrealm.com is a Woodpecker one: read it with
      `woodpecker_step_log` on the `Homelab_daily` connector (read-only), with `repo` the repository name,
      `pipeline` the number at the end of the status link and `step` the failing step (left out, every step). A
