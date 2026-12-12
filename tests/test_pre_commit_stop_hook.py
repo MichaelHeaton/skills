@@ -116,6 +116,16 @@ class StopHook(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIsNone(self.ran_with())
 
+    def test_committed_changes_are_not_checked(self):
+        self.config()
+        self.git("add", ".pre-commit-config.yaml")
+        self.git("commit", "-q", "-m", "config")
+        (self.repo / "kept.py").write_text("a = 3\n")
+        self.git("commit", "-q", "-am", "local work")
+        result = self.run_hook(exit_code=1)
+        self.assertEqual(result.returncode, 0)
+        self.assertIsNone(self.ran_with())
+
     def test_subfolder_cwd_runs_at_the_top_level(self):
         self.config()
         self.change()
@@ -148,11 +158,45 @@ class StopHook(unittest.TestCase):
         self.assertIn("pre-commit is not installed", result.stderr)
 
 
+def registered_command():
+    settings = json.loads(SETTINGS.read_text())
+    commands = [h["command"] for group in settings["hooks"]["Stop"] for h in group["hooks"]]
+    assert len(commands) == 1, commands
+    return commands[0]
+
+
 class Registration(unittest.TestCase):
     def test_settings_register_the_script_as_a_stop_hook(self):
-        settings = json.loads(SETTINGS.read_text())
-        commands = [h["command"] for group in settings["hooks"]["Stop"] for h in group["hooks"]]
-        self.assertEqual(commands, ['python3 "$CLAUDE_PROJECT_DIR/hooks/pre_commit_stop.py"'])
+        command = registered_command()
+        self.assertIn('"$CLAUDE_PROJECT_DIR/hooks/pre_commit_stop.py"', command)
+        self.assertIn('"$CLAUDE_PROJECT_DIR/skills/hooks/pre_commit_stop.py"', command)
+
+    def run_registered(self, project_dir):
+        event = {"cwd": str(project_dir), "stop_hook_active": True}
+        env = {**os.environ, "CLAUDE_PROJECT_DIR": str(project_dir)}
+        return subprocess.run(
+            ["sh", "-c", registered_command()], input=json.dumps(event), capture_output=True, text=True, env=env
+        )
+
+    def test_registered_command_finds_the_script_in_both_layouts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for project_dir in (Path(tmp) / "skills", Path(tmp)):
+                with self.subTest(project_dir=project_dir.name):
+                    hooks = Path(tmp) / "skills" / "hooks"
+                    hooks.mkdir(parents=True, exist_ok=True)
+                    (hooks / "pre_commit_stop.py").write_text("import sys\nsys.exit(7)\n")
+                    self.assertEqual(self.run_registered(project_dir).returncode, 7)
+
+    def test_registered_command_does_nothing_without_the_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.run_registered(Path(tmp))
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(result.stderr, "")
+
+    def test_readme_names_the_user_settings_load_step(self):
+        text = " ".join((ROOT / "README.md").read_text().split())
+        self.assertIn("~/.claude/settings.json", text)
+        self.assertNotIn("the coder and PR reviewer routines included", text)
 
     def test_coder_runs_the_same_check_before_building_a_patch(self):
         for rel in ("roles/coder.md", "profiles/routines/coder.md"):

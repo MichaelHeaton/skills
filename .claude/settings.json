@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/hooks/pre_commit_stop.py\"",
+            "command": "for f in \"$CLAUDE_PROJECT_DIR/hooks/pre_commit_stop.py\" \"$CLAUDE_PROJECT_DIR/skills/hooks/pre_commit_stop.py\"; do if [ -f \"$f\" ]; then exec python3 \"$f\"; fi; done; exit 0",
             "timeout": 300
           }
         ]
