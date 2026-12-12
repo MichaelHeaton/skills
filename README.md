@@ -86,6 +86,12 @@ repos:
 Try it here with `pre-commit try-repo . no-tracker-ids-in-comments --all-files`. Tests:
 `python3 -m unittest tests.test_tracker_id_hook` (the try-repo test runs only where pre-commit is installed).
 
+skills runs the same hooks on itself: its own [.pre-commit-config.yaml](.pre-commit-config.yaml) pins its own tag, as
+every other repo does, so Renovate bumps it the same way, and [.woodpecker/lint.yaml](.woodpecker/lint.yaml) runs
+`pre-commit run --all-files` on each pull request and reports the commit status `ci/woodpecker/pr/lint` (not a
+required check). Run it locally with `pre-commit run --all-files`. Tests: `python3 -m unittest tests.test_self_lint`,
+which also applies the hook's regex to every tracked file without pre-commit installed.
+
 ## Claude Code Stop hook
 
 [hooks/pre_commit_stop.py](hooks/pre_commit_stop.py) is a Claude Code Stop hook: when an agent is about to finish, it

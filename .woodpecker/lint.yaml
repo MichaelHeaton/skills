@@ -1,0 +1,30 @@
+# Runs the shared pre-commit hooks in .pre-commit-config.yaml on every file and reports the commit status
+# ci/woodpecker/pr/lint.
+# The image has git and python3 but not pre-commit, so the step installs one pinned version; with the hook repo
+# clone that keeps the step to about a minute. It goes into a venv under /tmp: the image's own venv, /opt/venv, is
+# owned by root and the step does not run as root, so pip cannot write there.
+
+when:
+  - event: pull_request
+    branch: main
+  - event: manual
+
+clone:
+  git:
+    image: woodpeckerci/plugin-git
+    settings:
+      depth: 1
+
+steps:
+  - name: pre-commit
+    image: ghcr.io/michaelheaton/ci-homelab-infra:latest
+    backend_options:
+      kubernetes:
+        labels:
+          ci.specterrealm.com/pipeline: "${CI_PIPELINE_NUMBER}"
+    commands:
+      # The step pod's user does not own the cloned workspace, so git refuses it without this.
+      - git config --global --add safe.directory "$PWD"
+      - python3 -m venv /tmp/pre-commit-venv
+      - /tmp/pre-commit-venv/bin/pip install --quiet --no-cache-dir pre-commit==4.7.0
+      - /tmp/pre-commit-venv/bin/python -m pre_commit run --all-files --show-diff-on-failure
