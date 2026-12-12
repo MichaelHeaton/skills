@@ -71,7 +71,7 @@ Verdict: ready to merge
   `- ⚠️ ci/woodpecker/pr/checks: waiting for approval (<status link>)`.
   minecraft-modpack-cp-verdant reports its gates only as the commit statuses `ci/woodpecker/pr/pack-validate` and
   `ci/woodpecker/pr/prettier` (no check run); each gets its own bullet (`- ✅ ci/woodpecker/pr/pack-validate`), and a
-  failing, pending or missing one is a finding (SKILLS-280).
+  failing, pending or missing one is a finding.
 - `### Ticket`: one bullet per criterion.
 - `<details><summary>Details</summary>` ... `</details>`: the longer reasoning, one point per bullet.
 - Last, on its own line, exactly one of `Verdict: ready to merge` or `Verdict: changes needed`.
