@@ -11,3 +11,23 @@ A fix without a check lets the same finding come back, and a reviewer cannot tel
 ## What enforces it
 
 `roles/coder.md` holds the steps.
+
+## Shared lint rules from repeated findings
+
+Decided by the owner on 12 Dec 2026: the PR reviewer turns a repeated finding that a pre-commit hook could catch into
+one shared `Lint rule:` ticket in the skills space, instead of one prevention ticket per repository only.
+
+- **Why.** The same lint-catchable finding kept coming back on pull requests in different repositories, each time as
+  its own per-repository prevention ticket, even when a shared hook in `.pre-commit-hooks.yaml` already caught it and
+  the repository only needed to run it. A reviewer round spent on something a script can catch is wasted, and a
+  per-repository ticket never adds the shared rule. Shared rules are added one at a time, from what the reviewer
+  actually finds.
+- **How.** For a `linter` finding, or a `coder-hook` finding a pre-commit hook could catch, the reviewer first checks
+  whether a shared hook already covers it (then names the hook and notes whether the repository runs it). A cause
+  seen on a second pull request, or in a second repository, gets one `Lint rule:` ticket in skills, found before it
+  is filed so there is never a duplicate. A check only one repository can run stays a per-repository prevention
+  ticket. The reviewer never grooms or approves these tickets; they wait for the owner.
+
+`roles/pr-reviewer.md` step 7 holds the steps, and its Access section lists the writes;
+`profiles/routines/pr-reviewer.md` and `profiles/managed-agents/agents/pr-reviewer.md` say the same.
+`scripts/tests/test_roles_review_lint_rules.py` checks that the three agree.

@@ -58,7 +58,7 @@ class PreventionTicket(unittest.TestCase):
 
     def test_routine_allows_only_class_and_prevention_tickets_beyond_comments(self):
         # Class tickets are allowed too: the role's Access section records the owner's decision.
-        self.assertIn("create nothing but class and prevention tickets", ROUTINE)
+        self.assertIn("create nothing but class, prevention and lint-rule tickets", ROUTINE)
         self.assertNotIn("Never use any other Iris write:", ROUTINE)
         self.assertIn("never change a ticket's status, labels, criteria, waits or any other field", ROUTINE)
 
@@ -67,7 +67,7 @@ class PreventionTicket(unittest.TestCase):
         # comment and link to its prevention ticket each round, or repeat counts go up for the same finding.
         self.assertIn("give every finding new in this round (Nits included) one prevention ticket", ROUTINE)
         self.assertIn("A finding already posted in an earlier round, whether kept open in step 4 or posted again in a "
-                      "step 2 description-change review, gets no new class or prevention comment or link", ROUTINE)
+                      "step 2 description-change review, gets no new class, prevention or lint-rule comment or link", ROUTINE)
         self.assertIn("its row keeps the class, fix-at and `prevent: <REF>` it had", ROUTINE)
 
     def test_class_tickets_stay(self):
