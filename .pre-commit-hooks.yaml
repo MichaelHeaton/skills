@@ -1,9 +1,31 @@
-# Hooks other repos run through the pre-commit framework. Why each rule exists: docs/decisions/.
+# Hooks other repos run through the pre-commit framework. Why each rule exists: docs/decisions/. Which comments stay
+# at all: skills/comment-check/policy.md.
 # To add a tracker space, add its prefix to the alternation in `entry`, kept sorted.
 - id: no-tracker-ids-in-comments
   name: no tracker IDs in code comments
   description: Flags tracker IDs (such as the LAB or NEXUS spaces) in code and config comments.
   language: pygrep
   entry: '(?:(?:^|\s)(?:#|//|--\s|/\*)|^\s*\*).*\b(?:CP|DEMO|IRIS|LAB|NEXUS|OPS|PRJ|RCV|SKILLS)-[0-9]+\b'
+  files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
+  exclude: '^docs/'
+- id: no-criterion-labels-in-comments
+  name: no Criterion N labels in code comments
+  description: Flags "Criterion N" labels, pointers to a ticket's acceptance criteria, in code and config comments.
+  language: pygrep
+  entry: '(?i)(?:(?:^|\s)(?:#|//|--\s|/\*)|^\s*\*).*\bcriteri(?:on|a)\s+#?[0-9]+\b'
+  files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
+  exclude: '^docs/'
+- id: no-do-not-remove-comments
+  name: no do-not-remove labels in code comments
+  description: Flags "do not remove" and "don't remove" labels in code and config comments.
+  language: pygrep
+  entry: '(?i)(?:(?:^|\s)(?:#|//|--\s|/\*)|^\s*\*).*\b(?:do\s+not|don.?t)\s+remove\b'
+  files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
+  exclude: '^docs/'
+- id: no-dated-decisions-in-comments
+  name: no dated decisions in code comments
+  description: Flags a code or config comment that has a date and a decision word (decided, agreed, chose, approved).
+  language: pygrep
+  entry: '(?i)(?:(?:^|\s)(?:#|//|--\s|/\*)|^\s*\*)(?=.*\b(?:decided|decision|agreed|chose|chosen|approved)\b).*\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4})\b'
   files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
   exclude: '^docs/'

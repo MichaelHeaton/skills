@@ -21,12 +21,12 @@ HOOK_ID = "no-tracker-ids-in-comments"
 ID = "LAB" + "-123"
 
 
-def hook():
-    """The hook's top-level keys, from the `- id:` line to the next hook (single-quoted or bare values only)."""
+def hook(hook_id=HOOK_ID):
+    """A hook's top-level keys, from its `- id:` line to the next hook (single-quoted or bare values only)."""
     out, inside = {}, False
     for line in HOOKS.read_text().splitlines():
         if line.startswith("- id:"):
-            inside = line.split(":", 1)[1].strip() == HOOK_ID
+            inside = line.split(":", 1)[1].strip() == hook_id
         if inside:
             m = re.match(r"^[- ] (\w+): ('(.*)'|.*)$", line)
             if m:

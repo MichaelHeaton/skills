@@ -165,7 +165,7 @@ class HeadlessWrapper(unittest.TestCase):
             i += 1
         return vals
 
-    # Criterion 1: --pr, --tool-set, --allow-repo, and the routine prompt from profiles/routines/pr-reviewer.md.
+    # --pr, --tool-set, --allow-repo, and the routine prompt from profiles/routines/pr-reviewer.md.
     def test_reviewer_runs_with_pr_tool_set_and_routine_prompt(self):
         r = self.run_wrapper(*self.reviewer_args("--allow-repo", "MichaelHeaton/homelab-infra"))
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -262,7 +262,7 @@ class HeadlessWrapper(unittest.TestCase):
         self.assertIn("deny=Bash,Write,Edit", r.stdout)
         self.assertFalse(self.claude_called())
 
-    # Criterion 2: reviewer scope for the reviewer role only; the DEMO/sandbox fence stays for the others.
+    # Reviewer scope for the reviewer role only; the DEMO/sandbox fence stays for the others.
     def test_reviewer_scope_covers_the_reviewer_repos(self):
         for name in ("homelab-infra", "iris", "nexus", "skills", "platform-bootstrap", "agent-terrarium",
                      "nexus-sandbox", "agentic-workspace", "homelab-dispatch", "nexus-infra", "nexus-edge",
@@ -333,7 +333,7 @@ class HeadlessWrapper(unittest.TestCase):
         self.assertNotIn("--allowedTools", args)
         self.assertTrue(args[args.index("-p") + 1].startswith("Ticket: DEMO-121\n"))
 
-    # Criterion 3: a missing or rejected key fails loudly and posts nothing.
+    # A missing or rejected key fails loudly and posts nothing.
     def test_missing_key_exits_non_zero_before_any_model_call(self):
         r = self.run_wrapper(*self.reviewer_args(), ANTHROPIC_API_KEY_FILE=None)
         self.assertEqual(r.returncode, 1)
@@ -374,7 +374,7 @@ class HeadlessWrapper(unittest.TestCase):
         self.assertEqual(r.returncode, 3)
         self.assertNotIn("rejected", r.stderr)
 
-    # Criterion 4: tokens in, tokens out and cost per run, in one fixed line the launcher reads.
+    # Tokens in, tokens out and cost per run, in one fixed line the launcher reads.
     def test_usage_line_from_fixture_result(self):
         r = self.run_wrapper(*self.reviewer_args())
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -525,7 +525,7 @@ class ApiReviewer(unittest.TestCase):
         assert m, "the reviewer prompt has no API runner Tools: line"
         return [t.strip() for t in m.group(1).split(",")]
 
-    # Criterion 1: the Iris server from IRIS_MCP_URL / IRIS_TOKEN_CMD, token never in the config or the prompt.
+    # The Iris server from IRIS_MCP_URL / IRIS_TOKEN_CMD, token never in the config or the prompt.
     def test_direct_mode_loads_iris_with_a_token_helper(self):
         r = self.run_wrapper(*self.api_args(), **self.api_env())
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -572,7 +572,7 @@ class ApiReviewer(unittest.TestCase):
     def reviewer_args(self, *extra):
         return HeadlessWrapper.reviewer_args(self, *extra)
 
-    # Criterion 2: posting through REVIEW_POST_URL with the token file; no GitHub write credential anywhere.
+    # Posting through REVIEW_POST_URL with the token file; no GitHub write credential anywhere.
     def test_post_review_sends_the_payload_with_the_bearer_token(self):
         good = {"ticket": "EX-1740", "body": "**TL;DR:** fine.\n\nVerdict: ready to merge",
                 "comments": [{"path": "a.sh", "line": 3, "body": "🟡 Nit"}], "resolve": [901],
@@ -663,7 +663,7 @@ class ApiReviewer(unittest.TestCase):
         self.assertIn("could not read MichaelHeaton/homelab-infra#7 data", r.stderr)
         self.assertFalse(self.claude_called())
 
-    # Criterion 3: every tool the prompt uses is loaded in direct mode and allowed by the tool set.
+    # Every tool the prompt uses is loaded in direct mode and allowed by the tool set.
     def test_prompt_tools_are_loaded_in_direct_mode(self):
         tools = self.prompt_tools()
         script = WRAPPER.read_text()
