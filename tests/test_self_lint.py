@@ -39,8 +39,11 @@ class Pipeline(unittest.TestCase):
         run = self.text.index("pre_commit run --all-files")
         self.assertLess(trust, run)
 
-    def test_pins_the_pre_commit_version(self):
-        self.assertRegex(self.text, r"pip install [^\n]*pre-commit==\d+\.\d+\.\d+\n")
+    def test_pins_the_pre_commit_version_in_a_writable_venv(self):
+        # The image's /opt/venv is root-owned and the step is not root, so a plain `python3 -m pip install` fails.
+        self.assertIn("python3 -m venv /tmp/pre-commit-venv\n", self.text)
+        self.assertRegex(self.text, r"/tmp/pre-commit-venv/bin/pip install [^\n]*pre-commit==\d+\.\d+\.\d+\n")
+        self.assertNotIn("python3 -m pip install", self.text)
 
 
 class RepoIsClean(unittest.TestCase):
