@@ -1,9 +1,10 @@
 """The comment hooks in .pre-commit-hooks.yaml besides the tracker-ID one: Criterion N labels, do-not-remove labels,
 and dates beside a decision word.
 
-Each regex is read from the hook file and applied as pre-commit's pygrep applies it (re.search on each line). The
-phrases the hooks flag are built at run time, so this file holds none for the hooks to flag in skills itself. When
-pre-commit is installed, one more test runs the real hooks with `pre-commit try-repo` on generated fixture files.
+Each regex is read from the hook file and applied as pre-commit's pygrep applies it (re.search on each line, as
+UTF-8 bytes). The phrases the hooks flag are built at run time, so this file holds none for the hooks to flag in skills
+itself. When pre-commit is installed, one more test runs the real hooks with `pre-commit try-repo` on generated fixture
+files.
 Run: python3 -m unittest tests.test_comment_hooks -v
 """
 import re
@@ -27,7 +28,7 @@ W_AGREED, W_CHOSE, W_APPROVED, W_DECISION = "agr" + "eed", "ch" + "ose", "appr" 
 
 
 def flagged(hook_id, line):
-    return re.search(hook(hook_id)["entry"], line) is not None
+    return re.search(hook(hook_id)["entry"].encode(), line.encode()) is not None
 
 
 class Definitions(unittest.TestCase):
@@ -90,7 +91,7 @@ class TryRepo(unittest.TestCase):
     def test_each_hook_fails_its_fixture_and_passes_a_clean_file(self):
         fixtures = {
             CRITERION: f"x = 1  # {CRIT} 2\n",
-            REMOVE: f"x = 1  # {DNR}\n",
+            REMOVE: f"x = 1  # {DNR}\ny = 2  # don’t {DNR.split()[-1]} this\n",
             DATED: f"x = 1  # {W_DECIDED} 2026-12-12\n",
         }
         with tempfile.TemporaryDirectory() as tmp:
@@ -112,6 +113,8 @@ class TryRepo(unittest.TestCase):
                                          cwd=work, capture_output=True, text=True, timeout=120)
                     self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
                     self.assertIn(f"{hook_id}.py:1:", run.stdout)
+                    if hook_id == REMOVE:
+                        self.assertIn(f"{hook_id}.py:2:", run.stdout)
                     self.assertNotIn("clean.py", run.stdout)
                     others = [h for h in ALL if h != hook_id]
                     for other in others:

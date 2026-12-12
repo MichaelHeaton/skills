@@ -22,15 +22,16 @@ ID = "LAB" + "-123"
 
 
 def hook(hook_id=HOOK_ID):
-    """A hook's top-level keys, from its `- id:` line to the next hook (single-quoted or bare values only)."""
+    """A hook's top-level keys, from its `- id:` line to the next hook (single-quoted or bare values only; `''` in a
+    single-quoted value is one quote, as in YAML)."""
     out, inside = {}, False
-    for line in HOOKS.read_text().splitlines():
+    for line in HOOKS.read_text(encoding="utf-8").splitlines():
         if line.startswith("- id:"):
             inside = line.split(":", 1)[1].strip() == hook_id
         if inside:
             m = re.match(r"^[- ] (\w+): ('(.*)'|.*)$", line)
             if m:
-                out[m.group(1)] = m.group(3) if m.group(3) is not None else m.group(2).strip()
+                out[m.group(1)] = m.group(3).replace("''", "'") if m.group(3) is not None else m.group(2).strip()
     return out
 
 

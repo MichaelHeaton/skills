@@ -22,15 +22,17 @@ All three are `pygrep` hooks with the same comment-marker rule, file types and `
 
 - `no-criterion-labels-in-comments`: "Criterion" or "Criteria" followed by a number. A label pointing at a ticket's
   acceptance criteria means nothing outside the tracker.
-- `no-do-not-remove-comments`: "do not remove" or "don't remove" (with or without the apostrophe). The reason it
+- `no-do-not-remove-comments`: "do not remove" or "don't remove" (straight, curly or no apostrophe). The reason it
   must stay belongs in a test or check that fails when it goes.
 - `no-dated-decisions-in-comments`: a comment holding both a date (`2026-12-12`, `12 Dec 2026` or `Dec 12, 2026`)
   and a decision word (decided, decision, agreed, chose, chosen, approved). Who decided what, and when, is history:
   git and the tracker hold it, and the decision itself goes to a governing doc.
 
 Known limits: like the tracker-ID hook, they read lines, not syntax, so a comment marker inside a string literal
-counts. A date without a decision word, or a decision word without a date, passes: those need the reviewer. Tests
-build the flagged phrases at run time so the test files themselves pass the hooks.
+counts. pygrep matches each line as UTF-8 bytes, so a non-ASCII character such as the curly apostrophe is several
+bytes: a regex names it literally (`’`), never as `.`, and the tests match bytes the same way. A date without a
+decision word, or a decision word without a date, passes: those need the reviewer. Tests build the flagged phrases at
+run time so the test files themselves pass the hooks.
 
 ## Releasing
 

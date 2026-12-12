@@ -19,7 +19,7 @@
   name: no do-not-remove labels in code comments
   description: Flags "do not remove" and "don't remove" labels in code and config comments.
   language: pygrep
-  entry: '(?i)(?:(?:^|\s)(?:#|//|--\s|/\*)|^\s*\*).*\b(?:do\s+not|don.?t)\s+remove\b'
+  entry: '(?i)(?:(?:^|\s)(?:#|//|--\s|/\*)|^\s*\*).*\b(?:do\s+not|don(?:''|’)?t)\s+remove\b'
   files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
   exclude: '^docs/'
 - id: no-dated-decisions-in-comments

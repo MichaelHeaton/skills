@@ -47,8 +47,8 @@ class Pipeline(unittest.TestCase):
 
 
 class RepoIsClean(unittest.TestCase):
-    """Each comment hook's regex over every tracked file it would check, as pre-commit's pygrep does, so no install is
-    needed. It covers the hooks newer than the release tag .pre-commit-config.yaml pins, too."""
+    """Each comment hook's regex over every tracked file it would check, as pre-commit's pygrep does (on bytes), so no
+    install is needed. It covers the hooks newer than the release tag .pre-commit-config.yaml pins, too."""
 
     def test_no_tracked_file_fails_a_comment_hook(self):
         files = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, text=True,
@@ -62,8 +62,8 @@ class RepoIsClean(unittest.TestCase):
                 path = ROOT / name
                 if not path.is_file():
                     continue
-                for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-                    if re.search(h["entry"], line):
+                for n, line in enumerate(path.read_bytes().splitlines(), 1):
+                    if re.search(h["entry"].encode(), line):
                         hits.append(f"{hook_id}: {name}:{n}")
         self.assertEqual(hits, [])
 
