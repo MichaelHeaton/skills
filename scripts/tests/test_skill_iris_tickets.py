@@ -43,7 +43,8 @@ class IrisTicketsSkill(unittest.TestCase):
     def test_no_ticket_references_under_skills_or_evals(self):
         # Sample data may use the neutral prefixes below; a real ticket key (LAB-, NEXUS-, ...) must not creep back in.
         pattern = re.compile(r"\b[A-Z][A-Z0-9]+-[0-9]+\b")
-        allowed = ("EX-", "ABC-", "XYZ-", "ADR-", "PRJ-7")
+        allowed_prefixes = ("EX-", "ABC-", "XYZ-", "ADR-")
+        allowed_exact = {"PRJ-7"}
         root = Path(__file__).resolve().parents[2]
         suffixes = {".md", ".json", ".yaml", ".yml", ".py", ".sh", ".txt"}
         for folder in ("skills", "evals"):
@@ -52,7 +53,7 @@ class IrisTicketsSkill(unittest.TestCase):
                     continue
                 for ref in pattern.findall(path.read_text(encoding="utf-8", errors="ignore")):
                     with self.subTest(file=str(path.relative_to(root)), ref=ref):
-                        self.assertTrue(ref.startswith(allowed), f"ticket-style reference {ref}")
+                        self.assertTrue(ref in allowed_exact or ref.startswith(allowed_prefixes), f"ticket-style reference {ref}")
 
     def test_scenarios_cover_unplanned_and_planned(self):
         expected = {s["expect_work_type"] for s in SCENARIOS}
