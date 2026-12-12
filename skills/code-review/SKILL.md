@@ -28,7 +28,7 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 Look for the originating spec, in this order:
 
-1. Iris ticket keys in commit messages or the PR description (`LAB-1549`, `Part of LAB-…`, etc.), read per `docs/agents/issue-tracker.md`.
+1. Iris ticket keys in commit messages or the PR description (`ABC-123`, `Part of ABC-…`, etc.), read per `docs/agents/issue-tracker.md`.
 2. A path the user passed as an argument.
 3. A spec file under `docs/`, `docs/design/`, `specs/`, or `.scratch/` matching the branch name or feature.
 4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".

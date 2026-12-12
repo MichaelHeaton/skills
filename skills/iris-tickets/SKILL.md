@@ -25,7 +25,7 @@ The ticket you filed or edited shows a `work_type` you can justify with rule 2 o
 
 ## Not covered yet
 
-Prevention answers and recurrence links for unplanned work depend on fields NEXUS-2065 has not defined. They are tracked in LAB-1524; this skill says nothing about them until those fields exist.
+Prevention answers and recurrence links for unplanned work depend on fields that Iris has not defined yet. This skill says nothing about them until those fields exist.
 
 ## Evals
 

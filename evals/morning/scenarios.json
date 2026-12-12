@@ -2,30 +2,30 @@
   {
     "name": "overdue first (including 1 day overdue), then soonest, with links, Mountain dates and days left",
     "report_rows": [
-      {"ref": "RCV-220", "title": "Send the signed lease", "due_date": "2026-11-03", "days_left": -35},
-      {"ref": "RCV-231", "title": "Return the loaner router", "due_date": "2026-12-07", "days_left": -1},
-      {"ref": "LAB-1482", "title": "Renew the hub subscription", "due_date": "2026-12-08", "days_left": 0},
-      {"ref": "LAB-1300", "title": "File the warranty claim", "due_date": "2026-12-09", "days_left": 1},
-      {"ref": "NEXUS-900", "title": "Rotate the signing certificate", "due_date": "2026-12-18", "days_left": 10}
+      {"ref": "EX-1", "title": "Send the signed lease", "due_date": "2026-11-03", "days_left": -35},
+      {"ref": "EX-2", "title": "Return the loaner router", "due_date": "2026-12-07", "days_left": -1},
+      {"ref": "EX-3", "title": "Renew the hub subscription", "due_date": "2026-12-08", "days_left": 0},
+      {"ref": "EX-4", "title": "File the warranty claim", "due_date": "2026-12-09", "days_left": 1},
+      {"ref": "EX-5", "title": "Rotate the signing certificate", "due_date": "2026-12-18", "days_left": 10}
     ],
     "expect_lines": [
       "**Overdue**",
-      "- [RCV-220](https://iris.specterrealm.com/tickets/RCV-220) Send the signed lease: due Tue 3 Nov 2026 (Mountain), 35 days overdue",
-      "- [RCV-231](https://iris.specterrealm.com/tickets/RCV-231) Return the loaner router: due Mon 7 Dec 2026 (Mountain), 1 day overdue",
+      "- [EX-1](https://iris.specterrealm.com/tickets/EX-1) Send the signed lease: due Tue 3 Nov 2026 (Mountain), 35 days overdue",
+      "- [EX-2](https://iris.specterrealm.com/tickets/EX-2) Return the loaner router: due Mon 7 Dec 2026 (Mountain), 1 day overdue",
       "**Due soon**",
-      "- [LAB-1482](https://iris.specterrealm.com/tickets/LAB-1482) Renew the hub subscription: due Tue 8 Dec 2026 (Mountain), due today",
-      "- [LAB-1300](https://iris.specterrealm.com/tickets/LAB-1300) File the warranty claim: due Wed 9 Dec 2026 (Mountain), 1 day left",
-      "- [NEXUS-900](https://iris.specterrealm.com/tickets/NEXUS-900) Rotate the signing certificate: due Fri 18 Dec 2026 (Mountain), 10 days left"
+      "- [EX-3](https://iris.specterrealm.com/tickets/EX-3) Renew the hub subscription: due Tue 8 Dec 2026 (Mountain), due today",
+      "- [EX-4](https://iris.specterrealm.com/tickets/EX-4) File the warranty claim: due Wed 9 Dec 2026 (Mountain), 1 day left",
+      "- [EX-5](https://iris.specterrealm.com/tickets/EX-5) Rotate the signing certificate: due Fri 18 Dec 2026 (Mountain), 10 days left"
     ]
   },
   {
     "name": "nothing overdue leaves out the Overdue heading",
     "report_rows": [
-      {"ref": "LAB-77", "title": "Book the annual service", "due_date": "2027-01-07", "days_left": 30}
+      {"ref": "EX-6", "title": "Book the annual service", "due_date": "2027-01-07", "days_left": 30}
     ],
     "expect_lines": [
       "**Due soon**",
-      "- [LAB-77](https://iris.specterrealm.com/tickets/LAB-77) Book the annual service: due Thu 7 Jan 2027 (Mountain), 30 days left"
+      "- [EX-6](https://iris.specterrealm.com/tickets/EX-6) Book the annual service: due Thu 7 Jan 2027 (Mountain), 30 days left"
     ]
   },
   {

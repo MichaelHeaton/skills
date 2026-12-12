@@ -12,7 +12,7 @@ Before stating what a skill does or recommending a step be skipped, read that sk
 
 ## MichaelHeaton/skills availability
 
-**Imported (can invoke):** `grill-me`, `grill-with-docs`, `grilling`, `domain-modeling`, `improve-codebase-architecture`, `codebase-design`, `teach`, `implement`, `code-review`, `retro`, `writing-for-agents`, `setup-matt-pocock-skills`, `ask-matt`, `iris-tickets`, `tdd`, `formal-verification`, `comment-check`, `encode-corrections`, `morning`, `update-risk-evaluation`.
+**Imported (can invoke):** `grill-me`, `grill-with-docs`, `grilling`, `domain-modeling`, `improve-codebase-architecture`, `codebase-design`, `teach`, `implement`, `code-review`, `retro`, `writing-for-agents`, `setup-matt-pocock-skills`, `ask-matt`, `iris-tickets`, `formal-verification`, `comment-check`, `encode-corrections`, `morning`, `update-risk-evaluation`.
 
 **Not imported yet (named in the flow below only):** `to-spec`, `to-tickets`, `implement-spec`, `handoff`, `prototype`, `pr`, `triage`, `wayfinder`, `diagnosing-bugs`, `wizard`, `wait-what`, `to-questionnaire`, `research`.
 
@@ -37,7 +37,7 @@ The route most work travels. You have an idea and want it built.
      - **`/implement-spec`** for the whole spec in one run. It reads the tickets as a **task graph**, runs implementer subagents across the ready **frontier** in parallel, and lands everything on one **integration branch**. Reach for it when you'd rather orchestrate the build than drive each ticket yourself.
    - **No** → **`/implement`** right here, in the same context window.
 
-   Either way, the code gets built by driving **`/tdd`** (one red-green slice at a time) and closes out with **`/code-review`**, a two-axis review (Standards + Spec) of the diff. `/implement` runs both per ticket; `/implement-spec`'s implementers each drive `/tdd`, and it runs one `/code-review` over the integration branch. Reach for **`/tdd`** on its own when you just want to build a concrete behaviour test-first without a full spec, and **`/code-review`** on its own whenever you want to review a branch or PR against a fixed point.
+   Either way, the code gets built test-first, one red-green slice at a time (the coder role's TDD reference is at `roles/coder-reference/tdd.md`), and closes out with **`/code-review`**, a two-axis review (Standards + Spec) of the diff. `/implement` runs both per ticket; `/implement-spec`'s implementers each build test-first, and it runs one `/code-review` over the integration branch. Reach for **`/code-review`** on its own whenever you want to review a branch or PR against a fixed point.
 
    When the work goes up as a pull request, **`/pr`** shapes the body: the smallest visual that shows the change, before/after evidence that it works, and a one-way or two-way door call. It's model-invoked, so the agent reaches for it whenever it writes a PR.
 
@@ -74,7 +74,7 @@ Not feature work, just upkeep.
 Two model-invoked references that run *beneath* the other skills, each the single source of truth for its vocabulary. Reach for them directly when the **words**, not the process, are the problem; or let the skills above pull them in.
 
 - **`/domain-modeling`**: sharpen the project's *domain* language: challenge a fuzzy term, resolve an overloaded word ("account" doing three jobs), record a hard-to-reverse decision as an ADR. It's the active discipline `/grill-with-docs` drives to keep `GLOSSARY.md` a clean glossary.
-- **`/codebase-design`** is the deep-module vocabulary (module, interface, depth, seam, adapter, leverage, locality) for designing a module's *shape*: a lot of behaviour behind a small interface at a clean seam. `/tdd` and `/improve-codebase-architecture` both speak it.
+- **`/codebase-design`** is the deep-module vocabulary (module, interface, depth, seam, adapter, leverage, locality) for designing a module's *shape*: a lot of behaviour behind a small interface at a clean seam. `/improve-codebase-architecture` speaks it too.
 
 ## Phase boundaries
 
