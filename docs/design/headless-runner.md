@@ -103,7 +103,8 @@ passes `--pr`, `--tool-set` and `--allow-repo`; the wrapper now takes them, for 
   widens scope past the reviewer list.
 - **Scope.** The reviewer repositories, the same list `profiles/routines/pr-reviewer.md` names (homelab-infra, iris,
   nexus, skills, platform-bootstrap, agent-terrarium, nexus-sandbox, agentic-workspace, homelab-dispatch,
-  nexus-infra, nexus-edge, my-workbench), instead of `DEMO-*` and the sandbox. A test fails if the two lists drift apart. `--ticket` is optional
+  nexus-infra, nexus-edge, harness-mods, my-workbench, minecraft-modpack-cp-verdant), instead of `DEMO-*` and the
+  sandbox. A test fails if the two lists drift apart. `--ticket` is optional
   and can be any space, since the reviewer finds the ticket from the PR. Every other role keeps the `DEMO-*` and
   sandbox fence of rule 1: that fence is the coordinator's and test roles' proof-run limit, and is unchanged.
 - **Prompt.** The fenced text block of `profiles/routines/pr-reviewer.md` at the pinned skills commit, read from the

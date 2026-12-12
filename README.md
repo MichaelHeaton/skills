@@ -67,3 +67,21 @@ unit test in `scripts/tests/` usually reads the same file, so keep the two in st
 ## Routine prompts
 
 `profiles/routines/` holds the instructions the claude.ai routines `coder` and `pr-reviewer` read from `main` through their fixed bootstraps. These files are the source of truth: the live routines are deployed from them by a fixed bootstrap. Each routine holds only its bootstrap, [coder.bootstrap.md](profiles/routines/coder.bootstrap.md) or [pr-reviewer.bootstrap.md](profiles/routines/pr-reviewer.bootstrap.md), which clones this repo at `main` and follows the role file, so a merge to `main` is the deploy and each run's comment names the commit it read (`instructions: skills@<sha>`). A bootstrap is replaced whole in its routine, never edited in place. Change a prompt here only, never by hand in the routine. Guards: `python3 -m unittest discover -s tests`.
+
+## Pre-commit hooks
+
+[.pre-commit-hooks.yaml](.pre-commit-hooks.yaml) makes this repo a pre-commit hooks repo. Its one hook,
+`no-tracker-ids-in-comments`, is a regex (`pygrep`) that fails a code or config comment naming a tracker ID; why:
+[docs/decisions/tracker-ids-in-comments.md](docs/decisions/tracker-ids-in-comments.md). Another repo uses it from its
+`.pre-commit-config.yaml`, pinned to a tag of this repo:
+
+```yaml
+repos:
+  - repo: https://github.com/MichaelHeaton/skills
+    rev: v0.1.0
+    hooks:
+      - id: no-tracker-ids-in-comments
+```
+
+Try it here with `pre-commit try-repo . no-tracker-ids-in-comments --all-files`. Tests:
+`python3 -m unittest tests.test_tracker_id_hook` (the try-repo test runs only where pre-commit is installed).

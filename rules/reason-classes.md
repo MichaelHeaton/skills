@@ -11,7 +11,7 @@ source: new
 When an agent cannot groom, start or finish a ticket, it hands the ticket back with exactly one reason class from
 the list below and a one-line reason. The list is the Go Tickets spec's starting list (nexus
 `docs/design/tickets.md`, section 1.5, signed off by Michael on 9 Dec 2026), word for word, so the roles in this
-repository and the Go service use one vocabulary (SKILLS-77). A role file names a class only as written here, in
+repository and the Go service use one vocabulary. A role file names a class only as written here, in
 backticks after the word class (for example class `needs a decision`). Never invent a class: use `other` and say why.
 Changing this list is a reviewed edit made to the spec and here together.
 
