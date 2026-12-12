@@ -66,6 +66,15 @@ class LintRuleTickets(unittest.TestCase):
                              "the proposed hook", "false-positive risks"):
                     self.assertIn(part, text)
 
+    def test_new_rule_ticket_names_its_origin(self):
+        # Iris refuses a type code ticket that does not say which ticket it came from.
+        for name, text in ALL.items():
+            with self.subTest(name):
+                self.assertIn("origin the pull request's ticket", text)
+                self.assertIn("If the create is refused, file nothing more for that rule and list the unfiled rule",
+                              text)
+        self.assertGreaterEqual(ROLE.count("origin the pull request's ticket"), 2, "step 7 and the Access entry")
+
     def test_repo_specific_checks_stay_per_repo(self):
         self.assertIn("A check only one repository can run", ROLE)
         self.assertIn("A check only one repository can run stays a prevention ticket", ROUTINE)

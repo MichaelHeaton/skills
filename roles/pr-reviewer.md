@@ -162,12 +162,14 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
      match gets a comment `<repo>#<pr> @ <sha>: <path:line>` and relates links to the pull request's ticket and to
      the per-repo prevention ticket. Never read an error as "not found": if the search errors, file nothing and list
      the unfiled rule (cause and proposed hook) in the step 8 comment.
-   - **New rule.** With no match, create one in space SKILLS: type `code`, title `Lint rule: <cause>`, labels
-     `lint-rule`, `code-review` and `friction`, product skills, priority low, the project the routine prompt names.
-     Its description gives the proposed hook (a `pygrep` regex or a script, the hook id, the file types and the
-     exclusions), every finding that showed it (`<repo>#<pr> @ <sha>`, `path:line`) and the known false-positive
-     risks. Add relates links to the pull request's ticket and to each per-repo prevention ticket, and comment on
-     each prevention ticket with the rule ticket's ref.
+   - **New rule.** With no match, create one in space SKILLS: type `code`, origin the pull request's ticket (Iris
+     refuses a `code` ticket without an origin), title `Lint rule: <cause>`, labels `lint-rule`, `code-review` and
+     `friction`, product skills, priority low, the project the routine prompt names. Its description gives the
+     proposed hook (a `pygrep` regex or a script, the hook id, the file types and the exclusions), every finding
+     that showed it (`<repo>#<pr> @ <sha>`, `path:line`) and the known false-positive risks. Add relates links to the
+     pull request's ticket and to each per-repo prevention ticket, and comment on each prevention ticket with the
+     rule ticket's ref. If the create is refused, file nothing more for that rule and list the unfiled rule (cause,
+     proposed hook and the refusal) in the step 8 comment.
    - **Repo-specific.** A check only one repository can run (for example one tied to a generator only it has) stays
      a per-repo prevention ticket for a repo-local hook, never a `Lint rule:` ticket.
 
@@ -222,8 +224,8 @@ decided by the owner on 12 Dec 2026):
   priority low, product);
 - comment on a prevention ticket;
 - add a relates link between a prevention ticket and its class ticket or the pull request's ticket;
-- create a lint-rule ticket in SKILLS (title `Lint rule: <cause>`, type `code`, labels `lint-rule`, `code-review` and
-  `friction`, product skills, the project the routine prompt names, priority low);
+- create a lint-rule ticket in SKILLS (title `Lint rule: <cause>`, type `code`, origin the pull request's ticket,
+  labels `lint-rule`, `code-review` and `friction`, product skills, the project the routine prompt names, priority low);
 - comment on a lint-rule ticket (a `Lint rule:` ticket, or an open `lint-rule` rollout ticket for the repository);
 - add a relates link between a lint-rule ticket and the pull request's ticket or a prevention ticket.
 
