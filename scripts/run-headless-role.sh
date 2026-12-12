@@ -3,7 +3,7 @@
 # Design: docs/design/headless-runner.md. Never use the Claude Code GitHub Action:
 # the monthly API credit terms exclude it. Never sign the runner in with a plan login.
 #
-# Usage: scripts/run-headless-role.sh --ticket DEMO-121 --repo MichaelHeaton/nexus-sandbox \
+# Usage: scripts/run-headless-role.sh --ticket DEMO-<n> --repo MichaelHeaton/nexus-sandbox \
 #          [--role coder] [--skills-sha <sha>] [--model <id>] [--budget-usd 5] [--dry-run]
 #        scripts/run-headless-role.sh --role pr-reviewer --repo MichaelHeaton/skills --pr 51 \
 #          --tool-set tool-set-pr-reviewer.json [--allow-repo MichaelHeaton/skills] [--ticket EX-1] ...
