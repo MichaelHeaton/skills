@@ -219,7 +219,7 @@ class FindingClasses(unittest.TestCase):
         text = self.flat()
         self.assertLess(text.index("Then classify and count"), text.index("Then prevent:"))
         self.assertIn("classes <class ticket refs counted on, or unfiled class counts>", text)
-        self.assertIn("create nothing but class and prevention tickets", text)
+        self.assertIn("create nothing but class, prevention and lint-rule tickets", text)
         self.assertIn("fix-at `none` gets no class ticket and no prevention ticket", text)
 
     def test_api_runner_classifies_from_the_skills_clone_and_files_nothing(self):

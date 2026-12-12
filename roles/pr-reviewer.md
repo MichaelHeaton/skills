@@ -145,8 +145,37 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
      ticket and one to the pull request's ticket.
 
    Put the prevention ticket's ref on the finding as `prevent: <REF>`. Do not groom or fix the check here.
-8. Write one comment on the ticket: the pull request link, the verdict, the count and the prevention tickets filed or
-   linked. Then log effort and stop.
+
+   Then lint rules, so a problem a shared pre-commit hook could catch is caught by a script in every repository,
+   not by a reviewer in each one. Do this for each finding new in this round whose fix-at is `linter`, and each
+   `coder-hook` finding a pre-commit hook could catch, after its prevention ticket:
+   - **Already covered.** Read `.pre-commit-hooks.yaml` in the skills clone the run checked out. If a hook there
+     covers the finding, name its hook id in the finding's row (`hook: <hook id>`) and file no `Lint rule:` ticket.
+     If the pull request's repository has no `.pre-commit-config.yaml` that uses that hook, search open tickets
+     labeled `lint-rule` that name the repository (its lint rollout ticket): if one exists, comment
+     `<repo>#<pr> @ <sha>: <path:line> found by <hook id>; repo not yet on it`; if none does, write
+     `repo not on shared lint: <hook id>` in the step 8 comment.
+   - **Repeat.** A cause no hook covers is a repeat when its `Prevent (<repo>): <cause>` ticket already carries an
+     earlier pull request (this is the second pull request or later), or when an open prevention ticket for the same
+     check exists for another repository. A first sighting keeps only its per-repo prevention ticket.
+   - **Dedupe.** For a repeat, search open SKILLS tickets labeled `lint-rule` whose title starts `Lint rule:`. A
+     match gets a comment `<repo>#<pr> @ <sha>: <path:line>` and relates links to the pull request's ticket and to
+     the per-repo prevention ticket. Never read an error as "not found": if the search errors, file nothing and list
+     the unfiled rule (cause and proposed hook) in the step 8 comment.
+   - **New rule.** With no match, create one in space SKILLS: type `code`, title `Lint rule: <cause>`, labels
+     `lint-rule`, `code-review` and `friction`, product skills, priority low, the project the routine prompt names.
+     Its description gives the proposed hook (a `pygrep` regex or a script, the hook id, the file types and the
+     exclusions), every finding that showed it (`<repo>#<pr> @ <sha>`, `path:line`) and the known false-positive
+     risks. Add relates links to the pull request's ticket and to each per-repo prevention ticket, and comment on
+     each prevention ticket with the rule ticket's ref.
+   - **Repo-specific.** A check only one repository can run (for example one tied to a generator only it has) stays
+     a per-repo prevention ticket for a repo-local hook, never a `Lint rule:` ticket.
+
+   Do not groom, approve for the coder, change the priority of or close a `Lint rule:` ticket: it waits in backlog
+   for the owner. Why: [review findings need checks](../docs/decisions/review-findings-need-checks.md).
+8. Write one comment on the ticket: the pull request link, the verdict, the count, the prevention tickets filed or
+   linked, and the lint rules (hooks named as covering a finding, `Lint rule:` tickets filed or linked, unfiled
+   rules and any `repo not on shared lint` line). Then log effort and stop.
 
 ## Re-review at the same head
 
@@ -181,8 +210,9 @@ posted by the reviewer App, not by the session), comment on the ticket, and read
 to any branch, approve or request changes with its own access, dismiss a review, merge, enable auto-merge, edit the
 pull request, re-run a check, or edit the ticket's criteria.
 
-Step 7 allows six more Iris writes, on class and prevention tickets only (class tickets decided by the owner,
-24 Nov 2026, 9:21 AM Mountain; prevention tickets decided by the owner on 29 Nov 2026):
+Step 7 allows nine more Iris writes, on class, prevention and lint-rule tickets only (class tickets decided by the
+owner, 24 Nov 2026, 9:21 AM Mountain; prevention tickets decided by the owner on 29 Nov 2026; lint-rule tickets
+decided by the owner on 12 Dec 2026):
 
 - create a class ticket (title `Review finding class: <class> (<repo>)`, labels, the project the routine prompt names, priority low,
   product);
@@ -191,11 +221,16 @@ Step 7 allows six more Iris writes, on class and prevention tickets only (class 
 - create a prevention ticket (title `Prevent (<repo>): <cause>`, labels `friction` and `code-review`, the project the routine prompt names,
   priority low, product);
 - comment on a prevention ticket;
-- add a relates link between a prevention ticket and its class ticket or the pull request's ticket.
+- add a relates link between a prevention ticket and its class ticket or the pull request's ticket;
+- create a lint-rule ticket in SKILLS (title `Lint rule: <cause>`, type `code`, labels `lint-rule`, `code-review` and
+  `friction`, product skills, the project the routine prompt names, priority low);
+- comment on a lint-rule ticket (a `Lint rule:` ticket, or an open `lint-rule` rollout ticket for the repository);
+- add a relates link between a lint-rule ticket and the pull request's ticket or a prevention ticket.
 
-Iris cannot limit ticket creation to these two kinds, so this file does: create nothing but class and prevention
-tickets. No status moves, no edits to any other ticket, no deletes. The managed-agents prompt
-(`profiles/managed-agents/agents/pr-reviewer.md`, which wins over this file) allows the same six writes and nothing more.
+Iris cannot limit ticket creation to these three kinds, so this file does: create nothing but class, prevention and
+lint-rule tickets, and create nothing else. No status moves, no edits to any other ticket, no deletes. The
+managed-agents prompt (`profiles/managed-agents/agents/pr-reviewer.md`, which wins over this file) allows the same
+nine writes and nothing more.
 
 On GitHub the reviewer never pushes, approves, merges or requests changes with its own access; its one write is
 dispatching PR Review Post, which posts the review as the reviewer App.
