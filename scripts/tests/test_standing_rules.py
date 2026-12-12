@@ -74,6 +74,12 @@ class StandingRules(unittest.TestCase):
         self.assertIn("has not moved yet and still reads the previous switch ticket", text)
         self.assertNotIn("The dispatcher and the headless runner read the same label", text)
 
+    def test_no_ticket_record_names_the_comment_hook(self):
+        text = (ROOT / "docs" / "decisions" / "no-ticket-references.md").read_text()
+        self.assertIn("no-tracker-ids-in-comments", text)
+        self.assertIn("(tracker-ids-in-comments.md)", text)
+        self.assertTrue((ROOT / "docs" / "decisions" / "tracker-ids-in-comments.md").exists())
+
     def test_no_ticket_rule_points_to_its_decision(self):
         self.assertIn("docs/decisions/no-ticket-references.md", RULES.read_text().replace("../", ""))
 
