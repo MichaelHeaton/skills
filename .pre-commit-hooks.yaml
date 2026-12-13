@@ -50,3 +50,43 @@
   entry: no-name-echo-docstrings
   files: '\.py$'
   exclude: '^docs/'
+- id: no-section-banner-comments
+  name: no section banner comments
+  description: 'Flags a whole-line comment that is a decoration rule, or a few words between decoration runs, naming the code below.'
+  language: python
+  entry: no-section-banner-comments
+  files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
+  exclude: '^docs/'
+- id: no-broken-punctuation-in-comments
+  name: no broken punctuation in code comments
+  description: 'Flags an empty or unclosed bracket, or a comma before a close bracket, left in a comment by an edit.'
+  language: python
+  entry: no-broken-punctuation-in-comments
+  files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
+  exclude: '^docs/'
+- id: no-doubled-full-stops
+  name: no doubled full stops
+  description: 'Flags two full stops after a word in a code comment or in Markdown text outside code.'
+  language: python
+  entry: no-doubled-full-stops
+  files: '((\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$)|\.(md|markdown)$'
+- id: no-until-workaround-comments
+  name: no until-done workaround notes in code comments
+  description: 'Flags a comment that waits for other work, such as "until it moves", "for now" or "remove this once".'
+  language: python
+  entry: no-until-workaround-comments
+  files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
+  exclude: '^docs/'
+- id: no-history-comments
+  name: no history notes in code comments
+  description: 'Flags a comment that tells what the code used to do or the bug behind a change.'
+  language: python
+  entry: no-history-comments
+  files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
+  exclude: '^docs/'
+- id: no-literal-newline-in-markdown
+  name: no literal backslash-n in Markdown
+  description: 'Flags a literal backslash-n in Markdown text outside code, where a line break was meant.'
+  language: python
+  entry: no-literal-newline-in-markdown
+  files: '\.(md|markdown)$'

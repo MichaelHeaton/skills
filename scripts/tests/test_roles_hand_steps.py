@@ -75,8 +75,6 @@ class HandStepRule(unittest.TestCase):
         self.assertNotIn("Set a structured person wait only when something truly needs Michael.", prompt)
 
     def test_the_urgent_raise_at_merge_has_an_owner(self):
-        # "Whoever sees the merge first" named no owner. The raise is the PR watcher's job; until that lands,
-        # Michael raises it. The coder role and the routine's step 6 must say so.
         prompt = routine_prompt()
         step6 = re.search(r"^6\. (.*?)(?=^7\. )", prompt, re.M | re.S).group(1)
         sources = {

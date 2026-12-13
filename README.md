@@ -88,14 +88,24 @@ the same decision record.
 - `no-name-echo-comments`: a whole-line comment whose words are the name on the next code line.
 - `no-name-echo-docstrings`: a function or class in a `.py` file whose single-line docstring says only its name.
 
-Another repo uses them from its `.pre-commit-config.yaml`, pinned to a tag of this repo (v0.1.0 has only the first
-hook; the next three regex hooks are in v0.2.0 and later; the TODO hook and the two name-echo hooks are in v0.3.0 and
-later):
+Six more Python hooks ([comment_lint/patterns.py](comment_lint/patterns.py)) find comments with each file type's own
+markers and fail a pattern the reviewer kept finding by hand; the decision record has what each matches and its
+limits, and a rule map from every Delete rule in the policy to the hooks and the judgement that check it:
+
+- `no-section-banner-comments`: a whole-line comment that is a decoration rule, alone or around a few words.
+- `no-broken-punctuation-in-comments`: an empty or unclosed bracket, or `, )`, left by stripping an ID.
+- `no-doubled-full-stops`: two full stops after a word, in a code comment or in Markdown text.
+- `no-until-workaround-comments`: a note that waits for other work, such as "for now" or "remove this once".
+- `no-history-comments`: a story of what the code used to do or the bug behind a change.
+- `no-literal-newline-in-markdown`: a literal backslash-n in Markdown text where a line break was meant.
+
+Another repo uses them from its `.pre-commit-config.yaml`, pinned to a tag of this repo. [CHANGELOG.md](CHANGELOG.md)
+lists the hooks each tag adds:
 
 ```yaml
 repos:
   - repo: https://github.com/MichaelHeaton/skills
-    rev: v0.3.0
+    rev: v0.4.0
     hooks:
       - id: no-tracker-ids-in-comments
       - id: no-criterion-labels-in-comments
@@ -104,13 +114,20 @@ repos:
       - id: no-todo-comments
       - id: no-name-echo-comments
       - id: no-name-echo-docstrings
+      - id: no-section-banner-comments
+      - id: no-broken-punctuation-in-comments
+      - id: no-doubled-full-stops
+      - id: no-until-workaround-comments
+      - id: no-history-comments
+      - id: no-literal-newline-in-markdown
 ```
 
 A Renovate bump of `rev` does not add hook ids: a repo adds the new ids in the same change, or later.
 
 Try one here with `pre-commit try-repo . <hook id> --all-files`. Tests:
-`python3 -m unittest tests.test_tracker_id_hook tests.test_comment_hooks tests.test_name_echo_hooks` (the try-repo
-tests run only where pre-commit is installed).
+`python3 -m unittest tests.test_tracker_id_hook tests.test_comment_hooks tests.test_name_echo_hooks
+tests.test_pattern_hooks` (the try-repo tests run only where pre-commit is installed; the lint pipeline installs it and
+runs them). `python3 -m unittest tests.test_comment_policy` fails when a Delete rule is missing from the rule map.
 
 The comment policy itself is one file, [skills/comment-check/policy.md](skills/comment-check/policy.md): what stays,
 what goes and where it moves. The coder and the PR reviewer (their routine prompts and roles) and the comment-check

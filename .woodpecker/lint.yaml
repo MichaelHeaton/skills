@@ -1,5 +1,6 @@
-# Runs the shared pre-commit hooks in .pre-commit-config.yaml on every file and reports the commit status
-# ci/woodpecker/pr/lint.
+# Runs the shared pre-commit hooks in .pre-commit-config.yaml on every file, then the hook tests that need pre-commit
+# (`pre-commit try-repo` on fixture files, skipped by the checks job, which installs nothing), and reports the commit
+# status ci/woodpecker/pr/lint.
 # The image has git and python3 but not pre-commit, so the step installs one pinned version; with the hook repo
 # clone that keeps the step to about a minute. It goes into a venv under /tmp: the image's own venv, /opt/venv, is
 # owned by root and the step does not run as root, so pip cannot write there.
@@ -28,3 +29,4 @@ steps:
       - python3 -m venv /tmp/pre-commit-venv
       - /tmp/pre-commit-venv/bin/pip install --quiet --no-cache-dir pre-commit==4.7.0
       - /tmp/pre-commit-venv/bin/python -m pre_commit run --all-files --show-diff-on-failure
+      - PATH="/tmp/pre-commit-venv/bin:$PATH" python3 -m unittest tests.test_tracker_id_hook tests.test_comment_hooks tests.test_name_echo_hooks tests.test_pattern_hooks -v

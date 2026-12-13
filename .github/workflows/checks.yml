@@ -4,8 +4,8 @@
 # required check. It runs what this repo already has and nothing new: the provenance lint, the Claude project
 # profile lint, and every unit test (tests/ and scripts/tests/). Standard library only, no install step.
 # It should run on the approved runner but has not moved yet; see the glossary:
-# https://github.com/MichaelHeaton/skills/blob/main/GLOSSARY.md#approved-runner. Until it moves, it runs on
-# runner-lxc-01-skills, which serves only until retired. Hosted Actions minutes ran out on 29 Nov 2026,
+# https://github.com/MichaelHeaton/skills/blob/main/GLOSSARY.md#approved-runner. It runs on
+# runner-lxc-01-skills. Hosted Actions minutes ran out on 29 Nov 2026,
 # so it does not go back to a GitHub-hosted runner. The runner's python3 is enough, since nothing is
 # installed. The required check name is `checks` (set by platform-bootstrap).
 name: Checks
