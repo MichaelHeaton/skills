@@ -1,7 +1,8 @@
-"""skills runs its own shared hooks: .pre-commit-config.yaml and the Woodpecker pipeline .woodpecker/lint.yaml.
+"""skills runs its own shared hooks (.pre-commit-config.yaml, .woodpecker/lint.yaml) and renovate.json bumps their pin.
 
 Run: python3 -m unittest tests.test_self_lint -v
 """
+import json
 import re
 import subprocess
 import unittest
@@ -15,6 +16,7 @@ from tests.test_tracker_id_hook import HOOK_ID, hook
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / ".pre-commit-config.yaml"
 PIPELINE = ROOT / ".woodpecker" / "lint.yaml"
+RENOVATE = ROOT / "renovate.json"
 
 
 class Config(unittest.TestCase):
@@ -28,6 +30,13 @@ class Config(unittest.TestCase):
     def test_runs_the_hook_this_repo_defines(self):
         self.assertIn(f"- id: {HOOK_ID}\n", self.text)
         self.assertEqual(hook()["id"], HOOK_ID)
+
+
+class Renovate(unittest.TestCase):
+    def test_bumps_the_pre_commit_pin(self):
+        config = json.loads(RENOVATE.read_text(encoding="utf-8"))
+        self.assertIs(config["pre-commit"]["enabled"], True)
+        self.assertIn("pre-commit", config.get("enabledManagers", ["pre-commit"]))
 
 
 class Pipeline(unittest.TestCase):
