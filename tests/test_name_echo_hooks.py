@@ -14,7 +14,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from comment_lint.echo import echo_comments, echo_docstrings, main_comments, main_docstrings, words
+from comment_lint.echo import MARKERS, echo_comments, echo_docstrings, main_comments, main_docstrings, words
 from tests.test_tracker_id_hook import copy_hook_repo, hook
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,8 +25,8 @@ ECHO = (COMMENTS, DOCSTRINGS)
 TRIPLE_QUOTE = '"' * 3
 
 
-def comment_hits(text):
-    return [n for n, _ in echo_comments(text.splitlines())]
+def comment_hits(text, path="f.py"):
+    return [n for n, _ in echo_comments(text.splitlines(), path)]
 
 
 def docstring_hits(text):
@@ -47,6 +47,10 @@ class Definitions(unittest.TestCase):
     def test_comment_hook_reads_the_same_files_as_the_regex_hooks(self):
         self.assertEqual(hook(COMMENTS)["files"], hook()["files"])
 
+    def test_every_file_type_the_hook_reads_has_its_comment_markers(self):
+        exts = re.search(r"\\\.\(([a-z0-9|]+)\)", hook(COMMENTS)["files"]).group(1).split("|")
+        self.assertEqual(sorted(MARKERS), sorted(exts))
+
     def test_docstring_hook_reads_python_only(self):
         self.assertEqual(hook(DOCSTRINGS)["files"], r"\.py$")
 
@@ -62,24 +66,46 @@ class Words(unittest.TestCase):
 class EchoComments(unittest.TestCase):
     def test_a_comment_that_is_only_the_next_name_fails(self):
         cases = (
-            "# Max retries\nMAX_RETRIES = 3\n",
-            "# the parser\n\nparser = make()\n",
-            "    # load config\n    def load_config(self):\n",
-            "// ParseConfig\nfunc (c *Cfg) ParseConfig() error {\n",
-            "// user id\nexport const userId = 4;\n",
-            "# Retry limit\nretry_limit: 3\n",
-            "# Imports\nimport os\n",
-            "-- not a comment marker here\n# cache\nlocal cache = {}\n",
+            ("# Max retries\nMAX_RETRIES = 3\n", "f.py"),
+            ("# the parser\n\nparser = make()\n", "f.py"),
+            ("    # load config\n    def load_config(self):\n", "f.py"),
+            ("// ParseConfig\nfunc (c *Cfg) ParseConfig() error {\n", "f.go"),
+            ("// user id\nexport const userId = 4;\n", "f.ts"),
+            ("# Retry limit\nretry_limit: 3\n", "f.yaml"),
+            ("# Imports\nimport os\n", "f.py"),
+            ("-- cache\nlocal cache = {}\n", "f.lua"),
+            ("// region\nregion = \"us-east-1\"\n", "f.tfvars"),
+            ("# region\nregion = \"us-east-1\"\n", "f.tfvars"),
+            ("# run\nRUN make\n", "Dockerfile"),
+            ("# build\nbuild:\n", "Makefile"),
+            ("# helper\nfunction helper() {}\n", "f.php"),
         )
-        for text in cases:
-            with self.subTest(text=text):
-                self.assertEqual(len(comment_hits(text)), 1)
+        for text, path in cases:
+            with self.subTest(text=text, path=path):
+                self.assertEqual(len(comment_hits(text, path)), 1)
+
+    def test_a_marker_that_is_not_a_comment_in_the_language_passes(self):
+        cases = (
+            ("class A {\n  #items = [];\n  items() { return this.#items; }\n}\n", "f.js"),
+            ("class A {\n  #count = 0;\n  count() {}\n}\n", "f.ts"),
+            ("#[test]\nfn test() {}\n", "f.rs"),
+            ("#endif\nendif();\n", "f.c"),
+            ("#region Setup\nvoid Setup() {}\n", "f.cs"),
+            ("#[Route]\nfunction route() {}\n", "f.php"),
+            ("# cache\nlocal cache = {}\n", "f.lua"),
+            ("// cache\ncache = {}\n", "f.py"),
+            ("-- cache\ncache = {}\n", "f.py"),
+            ("# cache\ncache: {}\n", "f.snbt"),
+            ("# cache\ncache = {}\n", "f.unknown"),
+        )
+        for text, path in cases:
+            with self.subTest(text=text, path=path):
+                self.assertEqual(comment_hits(text, path), [])
 
     def test_a_comment_that_says_more_than_the_name_passes(self):
         cases = (
             "# Retries cap at 3: the vendor returns 429 after that.\nMAX_RETRIES = 3\n",
             "# git binary patches need the full index line\nFULL_INDEX = True\n",
-            "// ParseConfig reads the YAML file at path.\nfunc ParseConfig(path string) {}\n",
             "# Max retries\n# per host, not per request\nMAX_RETRIES = 3\n",
             "# Max retries\n",
             "x = 1  # x\n",
@@ -88,13 +114,20 @@ class EchoComments(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(comment_hits(text), [])
 
-    def test_directives_and_shebangs_pass(self):
-        cases = ("#!/usr/bin/env bash\nbash -c x\n", "# noqa\nnoqa = 1\n", "# type: ignore\ntype_ignore = 1\n",
-                 "# -*- coding: utf-8 -*-\ncoding_utf8 = 1\n", "//go:embed\nvar embed string\n",
-                 "/// parse\nfn parse() {}\n", "# shellcheck disable=SC2034\nshellcheck_disable = 1\n")
-        for text in cases:
-            with self.subTest(text=text):
-                self.assertEqual(comment_hits(text), [])
+    def test_a_go_comment_that_says_more_than_the_name_passes(self):
+        self.assertEqual(comment_hits("// ParseConfig reads the YAML file at path.\nfunc ParseConfig(path string) {}\n",
+                                      "f.go"), [])
+
+    def test_directives_doc_comments_and_shebangs_pass(self):
+        cases = (("#!/usr/bin/env bash\nbash -c x\n", "f.sh"), ("# noqa\nnoqa = 1\n", "f.py"),
+                 ("# type: ignore\ntype_ignore = 1\n", "f.py"), ("# -*- coding: utf-8 -*-\ncoding_utf8 = 1\n", "f.py"),
+                 ("//go:embed\nvar embed string\n", "f.go"), ("/// parse\nfn parse() {}\n", "f.rs"),
+                 ("//! parse\nfn parse() {}\n", "f.rs"), ("--- cache\nlocal cache = {}\n", "f.lua"),
+                 ("--[[ cache\nlocal cache = {}\n", "f.lua"),
+                 ("# shellcheck disable=SC2034\nshellcheck_disable = 1\n", "f.sh"))
+        for text, path in cases:
+            with self.subTest(text=text, path=path):
+                self.assertEqual(comment_hits(text, path), [])
 
     def test_reports_the_comment_line(self):
         self.assertEqual(comment_hits("import os\n\n# Max retries\nMAX_RETRIES = 3\n"), [3])

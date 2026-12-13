@@ -85,11 +85,13 @@ claims, widen the test first.
 ## Checked by
 
 - Lint, what a script decides without judgement: the shared pre-commit hooks in the skills repository's
-  `.pre-commit-hooks.yaml`. Regex hooks flag tracker IDs, "Criterion N" labels, "do not remove" labels and dates
-  beside a decision word in comments. Python hooks flag a whole-line comment whose words are only the name on the
-  next code line, and a Python one-line docstring whose words are only its function or class name.
+  `.pre-commit-hooks.yaml`. Regex hooks flag tracker IDs, "Criterion N" labels, "do not remove" labels, dates
+  beside a decision word, and a TODO or FIXME at the start of a comment. Python hooks flag a whole-line comment
+  whose words are only the name on the next code line, and a Python one-line docstring whose words are only its
+  function or class name.
 - Judgement, the rest: whether a why is really non-obvious, whether a docstring is public API, narration that says
-  more than the name, a workaround, a rule that belongs in a doc. The comment-check skill in this folder does it;
-  the PR reviewer runs it on every comment a diff adds or changes, and the coder on its own diff before it pushes.
+  more than the name, a workaround, a rule that belongs in a doc, commented-out code. The comment-check skill in
+  this folder does it; the PR reviewer runs it on every comment a diff adds or changes, and the coder on its own
+  diff before it pushes.
 
 Out of scope: generated code, vendored code, and compiler or tool directives such as `//go:embed`.

@@ -71,13 +71,14 @@ unit test in `scripts/tests/` usually reads the same file, so keep the two in st
 ## Pre-commit hooks
 
 [.pre-commit-hooks.yaml](.pre-commit-hooks.yaml) makes this repo a pre-commit hooks repo. Its hooks are the
-checkable part of the [comment policy](skills/comment-check/policy.md). Four are regexes (`pygrep`) that fail a code
+checkable part of the [comment policy](skills/comment-check/policy.md). Five are regexes (`pygrep`) that fail a code
 or config comment:
 
 - `no-tracker-ids-in-comments`: a tracker ID; why:
   [docs/decisions/tracker-ids-in-comments.md](docs/decisions/tracker-ids-in-comments.md).
-- `no-criterion-labels-in-comments`, `no-do-not-remove-comments` and `no-dated-decisions-in-comments`: a
-  "Criterion N" label, a "do not remove" label, or a date beside a decision word; why:
+- `no-criterion-labels-in-comments`, `no-do-not-remove-comments`, `no-dated-decisions-in-comments` and
+  `no-todo-comments`: a "Criterion N" label, a "do not remove" label, a date beside a decision word, or a comment
+  that starts with TODO or FIXME; why:
   [docs/decisions/comment-lint-hooks.md](docs/decisions/comment-lint-hooks.md).
 
 Two are Python hooks ([comment_lint/echo.py](comment_lint/echo.py), installed by pre-commit through
@@ -88,7 +89,8 @@ the same decision record.
 - `no-name-echo-docstrings`: a function or class in a `.py` file whose single-line docstring says only its name.
 
 Another repo uses them from its `.pre-commit-config.yaml`, pinned to a tag of this repo (v0.1.0 has only the first
-hook; the other three regex hooks are in v0.2.0 and later; the two name-echo hooks are in v0.3.0 and later):
+hook; the next three regex hooks are in v0.2.0 and later; the TODO hook and the two name-echo hooks are in v0.3.0 and
+later):
 
 ```yaml
 repos:
@@ -99,6 +101,7 @@ repos:
       - id: no-criterion-labels-in-comments
       - id: no-do-not-remove-comments
       - id: no-dated-decisions-in-comments
+      - id: no-todo-comments
       - id: no-name-echo-comments
       - id: no-name-echo-docstrings
 ```

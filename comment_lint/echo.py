@@ -1,15 +1,32 @@
 """Pre-commit hooks that fail a comment or docstring which only says the name of the code it documents.
 
-`no-name-echo-comments` reads lines, so it works for any language with `#` or `//` comments. `no-name-echo-docstrings`
-parses Python, so it reads only `.py` files. Both compare words, not text: identifiers split on case, digits and
-underscores, articles dropped, and a trailing "s" stripped so "Gets user" and "get_user" match.
+`no-name-echo-comments` reads lines, with the whole-line comment markers of the file's language (`#`, `//` or `--`),
+so `#` in a Rust attribute or a JS private field is not a comment. `no-name-echo-docstrings` parses Python, so it reads
+only `.py` files. Both compare words, not text: identifiers split on case, digits and underscores, articles dropped,
+and a trailing "s" stripped so "Gets user" and "get_user" match.
 """
 import ast
+import os
 import re
 import sys
 
 ARTICLES = {"a", "an", "the"}
-COMMENT = re.compile(r"^\s*(?:#(?!!)|//(?![/!]))\s?(?P<text>.*)$")
+HASH = r"#(?!!)"
+SLASH = r"//(?![/!])"
+DASH = r"--(?![-\[])"
+# PHP 8 attributes start with `#[`.
+PHP_HASH = r"#(?![!\[])"
+MARKERS = {
+    **dict.fromkeys(("bash", "cfg", "conf", "ini", "j2", "mk", "ps1", "py", "rb", "sh", "tmpl", "toml", "yaml", "yml",
+                     "zsh"), (HASH,)),
+    **dict.fromkeys(("c", "cc", "cjs", "cpp", "cs", "go", "h", "hpp", "java", "js", "jsx", "kt", "mjs", "rs", "ts",
+                     "tsx"), (SLASH,)),
+    **dict.fromkeys(("hcl", "tf", "tfvars", "zs"), (HASH, SLASH)),
+    **dict.fromkeys(("lua", "sql"), (DASH,)),
+    "php": (PHP_HASH, SLASH),
+    "snbt": (),
+}
+HASH_FILE_NAMES = re.compile(r"^(?:GNUmakefile|[Mm]akefile)$|(?:^|\.)Dockerfile(?:\.[\w.-]+)?$")
 DIRECTIVE = re.compile(r"^(?:\w[\w-]*:|-\*-|noqa\b|type:|nolint\b|eslint|prettier|ts-|istanbul|shellcheck)", re.I)
 # A Go method receiver, `(r *Reader)`, sits between `func` and the method name.
 DEF_PREFIX = re.compile(
@@ -35,17 +52,29 @@ def first_identifier(code_line):
     return m.group(0) if m else None
 
 
-def echo_comments(lines):
+def comment_pattern(path):
+    name = os.path.basename(path)
+    ext = name.rpartition(".")[2] if "." in name else ""
+    markers = MARKERS.get(ext, (HASH,) if HASH_FILE_NAMES.search(name) else ())
+    if not markers:
+        return None
+    return re.compile(rf"^\s*(?:{'|'.join(markers)})\s?(?P<text>.*)$")
+
+
+def echo_comments(lines, path):
+    comment = comment_pattern(path)
+    if comment is None:
+        return []
     hits = []
     for i, line in enumerate(lines):
-        m = COMMENT.match(line)
+        m = comment.match(line)
         if not m:
             continue
         text = m.group("text").strip()
         if not re.search(r"[A-Za-z]", text) or DIRECTIVE.match(text):
             continue
         nxt = next((l for l in lines[i + 1:] if l.strip()), None)
-        if nxt is None or COMMENT.match(nxt):
+        if nxt is None or comment.match(nxt):
             continue
         name = first_identifier(nxt)
         if name and words(text) and words(text) == words(name):
@@ -78,17 +107,17 @@ def _run(argv, check, what):
                 text = f.read()
         except (OSError, UnicodeDecodeError):
             continue
-        for lineno, found in check(text):
+        for lineno, found in check(text, path):
             print(f"{path}:{lineno}: {what}: {found}")
             failed = 1
     return failed
 
 
 def main_comments(argv=None):
-    return _run(sys.argv[1:] if argv is None else argv, lambda t: echo_comments(t.splitlines()),
+    return _run(sys.argv[1:] if argv is None else argv, lambda t, p: echo_comments(t.splitlines(), p),
                 "comment only repeats the next line's name; delete it or say why")
 
 
 def main_docstrings(argv=None):
-    return _run(sys.argv[1:] if argv is None else argv, echo_docstrings,
+    return _run(sys.argv[1:] if argv is None else argv, lambda t, _: echo_docstrings(t),
                 "docstring only repeats the name; delete it or say what the name cannot")

@@ -74,13 +74,14 @@ class RepoIsClean(unittest.TestCase):
         files = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, text=True,
                                check=True).stdout.split("\0")
         hits = []
-        for hook_id, check in ((COMMENTS, lambda t: echo_comments(t.splitlines())), (DOCSTRINGS, echo_docstrings)):
+        for hook_id, check in ((COMMENTS, lambda t, n: echo_comments(t.splitlines(), n)),
+                               (DOCSTRINGS, lambda t, _: echo_docstrings(t))):
             h = hook(hook_id)
             for name in files:
                 path = ROOT / name
                 if not name or not re.search(h["files"], name) or re.search(h["exclude"], name) or not path.is_file():
                     continue
-                hits += [f"{hook_id}: {name}:{n}" for n, _ in check(path.read_text(encoding="utf-8"))]
+                hits += [f"{hook_id}: {name}:{n}" for n, _ in check(path.read_text(encoding="utf-8"), name)]
         self.assertEqual(hits, [])
 
 
