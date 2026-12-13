@@ -1,0 +1,365 @@
+{
+ "no-section-banner-comments": {
+  "fail": [
+   [
+    "a.py",
+    "# ---- Helpers ----\ndef helper():\n    pass\n",
+    [
+     1
+    ]
+   ],
+   [
+    "b.py",
+    "import os\n\n##########\nx = 1\n",
+    [
+     3
+    ]
+   ],
+   [
+    "c.tf",
+    "# ── run 7: Pages site ──\nrun \"pages\" {}\n// ===== Outputs =====\n",
+    [
+     1,
+     3
+    ]
+   ],
+   [
+    "d.go",
+    "package main\n\n// ===== Handlers =====\nfunc h() {}\n",
+    [
+     3
+    ]
+   ],
+   [
+    "e.sh",
+    "#!/bin/sh\n# ------------------\necho hi\n",
+    [
+     2
+    ]
+   ],
+   [
+    "f.yaml",
+    "# ===== Jobs =====\njobs: {}\n",
+    [
+     1
+    ]
+   ],
+   [
+    "g.js",
+    "/* ---- Setup ---- */\nsetup();\n",
+    [
+     1
+    ]
+   ]
+  ],
+  "pass": [
+   [
+    "a.py",
+    "# -*- coding: utf-8 -*-\n# Retry once: the vendor drops the first call.\nx = 1  # ---- inline ----\n"
+   ],
+   [
+    "b.go",
+    "#### not a comment marker in Go ####\nfunc h() {}\n"
+   ],
+   [
+    "c.js",
+    "class A {\n  #items = [];\n}\n"
+   ],
+   [
+    "d.md",
+    "# Heading\n\n---\n\n## ---- Section ----\n"
+   ],
+   [
+    "e.yaml",
+    "---\nkey: 1  # a value, no banner\n"
+   ],
+   [
+    "f.tf",
+    "# The ── marks are a box-drawing rule in the vendor's output.\n"
+   ]
+  ]
+ },
+ "no-broken-punctuation-in-comments": {
+  "fail": [
+   [
+    "a.py",
+    "# Blocky runs on pi5-01 (\nx = 1\n",
+    [
+     1
+    ]
+   ],
+   [
+    "b.go",
+    "x := 1 // see ( ) for the list\n// limits ( / ) apply\n",
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    "c.sh",
+    "# the fields (, name) are kept\n# one, two, )\n",
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    "d.yaml",
+    "key: 1  # set by ( , ) in CI\n",
+    [
+     1
+    ]
+   ],
+   [
+    "e.tf",
+    "# applies to (été , ) zones\n",
+    [
+     1
+    ]
+   ]
+  ],
+  "pass": [
+   [
+    "a.py",
+    "# returns (x,) for one item\n# sad :(\n# call foo()\nx = (\n    1,\n)\n"
+   ],
+   [
+    "b.go",
+    "s := \"( )\"\n"
+   ],
+   [
+    "c.md",
+    "A sentence ends with an open bracket (\n"
+   ]
+  ]
+ },
+ "no-doubled-full-stops": {
+  "fail": [
+   [
+    "a.py",
+    "x = 1  # retries once..\n",
+    [
+     1
+    ]
+   ],
+   [
+    "b.go",
+    "// Reads the config..\nfunc r() {}\n",
+    [
+     1
+    ]
+   ],
+   [
+    "c.md",
+    "# Changelog\n\n- Fixed the parser..\n- Kept the API (v2)..\n",
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    "d.sh",
+    "# naïve café parser..\n",
+    [
+     1
+    ]
+   ],
+   [
+    "e.yaml",
+    "# one value..\nkey: 1\n",
+    [
+     1
+    ]
+   ],
+   [
+    "f.tf",
+    "# the zone list..\n",
+    [
+     1
+    ]
+   ]
+  ],
+  "pass": [
+   [
+    "a.py",
+    "# wait... then retry\n# walk ../ up\n# range 1..5\n# .. _RFC: https://example.invalid\nx = '..'\n"
+   ],
+   [
+    "b.md",
+    "Wait... then go.\n\n```\nend..\n```\n\nUse `a..b` ranges.\n"
+   ],
+   [
+    "c.go",
+    "for i := range 0.. {}\n"
+   ]
+  ]
+ },
+ "no-until-workaround-comments": {
+  "fail": [
+   [
+    "a.py",
+    "# Kept until the migration lands.\nx = 1\n",
+    [
+     1
+    ]
+   ],
+   [
+    "b.go",
+    "// For now, skip the check on arm.\n",
+    [
+     1
+    ]
+   ],
+   [
+    "c.sh",
+    "# stays until a change removes the containers\n",
+    [
+     1
+    ]
+   ],
+   [
+    "d.yaml",
+    "key: 1  # temporary until then\n",
+    [
+     1
+    ]
+   ],
+   [
+    "e.tf",
+    "# Remove this once the provider ships 6.0.\n",
+    [
+     1
+    ]
+   ],
+   [
+    "f.py",
+    "# Keep the old path until the migration’s cutover is done.\n",
+    [
+     1
+    ]
+   ],
+   [
+    "g.go",
+    "// Hold the lock until the PR merges.\n",
+    [
+     1
+    ]
+   ]
+  ],
+  "pass": [
+   [
+    "a.py",
+    "# Retry until the lock is free.\n# Poll until the job reports done.\n"
+   ],
+   [
+    "b.go",
+    "s := \"for now\"\n"
+   ],
+   [
+    "c.md",
+    "This stays until the migration lands.\n"
+   ],
+   [
+    "d.py",
+    "# Poll until the pipeline is done.\n# Block until the pod is deployed, then read its logs.\n"
+   ],
+   [
+    "e.go",
+    "// Retry until the job merges or the budget runs out.\n// Cache the token and drop it when it expires.\n"
+   ],
+   [
+    "f.sh",
+    "# Objects expire after 30 days: a plan is only useful until its PR merges.\n"
+   ]
+  ]
+ },
+ "no-history-comments": {
+  "fail": [
+   [
+    "a.py",
+    "# Pull requests were refused with 422, so their merges were never recorded.\n",
+    [
+     1
+    ]
+   ],
+   [
+    "b.go",
+    "// This used to return nil on a miss.\n",
+    [
+     1
+    ]
+   ],
+   [
+    "c.sh",
+    "# The site stack was once merged but never planned.\n",
+    [
+     1
+    ]
+   ],
+   [
+    "d.yaml",
+    "key: 1  # moved here from the old config\n",
+    [
+     1
+    ]
+   ],
+   [
+    "e.tf",
+    "# Fixes a race in the lock file.\n",
+    [
+     1
+    ]
+   ],
+   [
+    "f.py",
+    "# A change to app/ alone once planned no stack, so the new bundle never shipped — see git.\n",
+    [
+     1
+    ]
+   ]
+  ],
+  "pass": [
+   [
+    "a.py",
+    "# Exit 5: the API key was rejected by the API.\n# so it is never needed twice\n# The value is used to compute the hash.\n"
+   ],
+   [
+    "b.go",
+    "s := \"this used to fail\"\n"
+   ],
+   [
+    "c.md",
+    "This used to fail.\n"
+   ]
+  ]
+ },
+ "no-literal-newline-in-markdown": {
+  "fail": [
+   [
+    "a.md",
+    "- First risk.\\n- **The runner is persistent**\n",
+    [
+     1
+    ]
+   ],
+   [
+    "b.md",
+    "```\ncode\n```\n\nLine one\\nline two — café\n",
+    [
+     5
+    ]
+   ]
+  ],
+  "pass": [
+   [
+    "a.md",
+    "Use `printf 'a\\n'` here.\n\n```sh\necho \"a\\nb\"\n```\n"
+   ],
+   [
+    "b.py",
+    "x = 'a\\n'  # a \\n in a comment\n"
+   ]
+  ]
+ }
+}

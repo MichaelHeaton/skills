@@ -63,22 +63,87 @@ a paraphrase (`Return the user.` on `get_user`), an inline comment, a block or `
 comment, a Lua `---` or `--[[` comment, and directives (`# noqa`, `# type:`, `//go:embed`, shebangs) all pass. A
 comment followed by another comment passes, so a header block is never read against the code below it.
 
+## The pattern hooks
+
+Added when a review retro counted about a hundred comment-policy Nits in two days, a third of them patterns a script
+could have flagged before the pull request existed. They are `language: python` hooks (`comment_lint/patterns.py`),
+not `pygrep`, because they find comments with the comment markers of each file type (the table the name-echo hook
+uses), so `#` is not a comment in Go or JavaScript, and they skip fenced code and code spans in Markdown. Each reads
+the file as bytes and splits it on newline bytes, as pygrep does, so the line numbers and any non-ASCII text match
+what pre-commit reports. Their fixtures are files of each type in `tests/fixtures/comment_patterns.json`.
+
+- `no-section-banner-comments`: a whole-line comment that is a rule of three or more `-=*#~_/\` (or two box-drawing
+  characters such as `──`), alone or around eight words or fewer: `# ---- Helpers ----`, `# ── run 7: topic ──`,
+  `##########`. The code below names itself, and hand-kept banner numbers drift.
+- `no-broken-punctuation-in-comments`: what stripping an ID out of a sentence leaves: a bracket opened after a space at
+  the end of the comment, `( )`, `( / )`, `(,` and `, )`.
+- `no-doubled-full-stops`: two full stops right after a letter or a closing bracket, in a code comment or in Markdown
+  text. An ellipsis, `../`, a `1..5` range and an RST `.. _name:` target pass.
+- `no-until-workaround-comments`: a note that waits for other work: "until it moves" (or lands, ships, is retired),
+  "until the PR merges", "until the migration is done", where "until" names a PR, ticket, change, migration, patch,
+  upgrade or cutover; "until a change", "only until", "temporary until", "until then", "for now"; "remove this once".
+  A comment about what the code waits for passes: "poll until the pipeline is done", "retry until the job merges",
+  "until its PR merges", "drop it when it expires".
+- `no-history-comments`: a past-tense story: "were refused ..., so", "so ... never shipped", "was once", "it used to",
+  "before this fix", "fixes a bug", "formerly", "moved here from".
+- `no-literal-newline-in-markdown`: a backslash and `n` in Markdown text outside fences and code spans, where a line
+  break was meant and the next list item now renders inside the last.
+
+Known limits: like the other hooks, they read lines, so a marker inside a string literal counts as an inline comment.
+The wording hooks catch the phrasings above and not their paraphrases; the reviewer judges the rest. An indented
+Markdown code block is read as text. A file that is not UTF-8 is skipped.
+
+## Rule map
+
+Each rule on the policy's Delete list is checked by lint, by judgement or both. A rule is named by the words its
+bullet starts with; `tests/test_comment_policy.py` fails when a Delete bullet has no row, a row names no bullet, a hook
+id is not in `.pre-commit-hooks.yaml`, or a judgement label is not in the list below.
+
+| Delete rule | Lint | Judgement |
+| --- | --- | --- |
+| Name echoes | `no-name-echo-comments`, `no-name-echo-docstrings` | restates the code |
+| Comments that narrate the code | `no-section-banner-comments` | restates the code, restates a test |
+| Tracker IDs, dates | `no-tracker-ids-in-comments`, `no-dated-decisions-in-comments`, `no-broken-punctuation-in-comments`, `no-doubled-full-stops` | history |
+| History and changelog notes | `no-history-comments` | history |
+| "Do not remove", "do not change" | `no-do-not-remove-comments`, `no-criterion-labels-in-comments` | rule in a doc |
+| Anything that grants an exception | `no-until-workaround-comments` | workaround |
+| Stale comments | — | stale |
+| Commented-out code | — | commented-out code |
+| TODOs | `no-todo-comments` | — |
+
+The broken-punctuation and doubled-full-stop hooks sit on the tracker-ID row because an ID stripped from a sentence
+is what leaves those marks.
+
 ## Judgement, not lint
 
 These stay with the PR reviewer and the comment-check skill, because a script would either miss most cases or flag
-good comments:
+good comments. Each has a label the rule map uses and one example.
 
-- whether a why is non-obvious, or an outside-world fact is true and still current;
-- whether a docstring is public API that an outside consumer or a doc generator reads;
-- narration that adds words beyond the name, or describes the next block rather than naming it;
-- a comment that grants a workaround or records a rule that belongs in a governing doc;
-- whether a file header is short and says what the file is for;
-- commented-out code: telling code from prose inside a comment needs a parser per language and still guesses wrong
-  both ways. A usage example in a public API docstring is code that stays, and an English sentence such as
-  `# return early if empty` reads like code. Git keeps the deleted code, so the reviewer asks for it to go.
+- **non-obvious why**: whether a why is non-obvious, or an outside-world fact is true and still current. Example:
+  `# retry once, the vendor drops the first call` stays only while the vendor still does.
+- **public API**: whether a docstring is public API that an outside consumer or a doc generator reads. Example: the
+  same one-line docstring goes on a helper in `scripts/` and stays on an exported Go function godoc publishes.
+- **restates the code**: narration that adds words beyond the name, or describes the next block rather than naming
+  it. Example: `# loop over the users and email each one` above that loop.
+- **restates a test**: a test comment that says what the test name already says. Example:
+  `# a 404 makes fetch return None` above `test_fetch_returns_none_on_404`.
+- **history**: a story of the code's past, or of who decided what, in words the history hook does not list. Example:
+  `# the old exporter wrote CSV here`.
+- **workaround**: a comment that grants a workaround or exception in words the workaround hook does not list.
+  Example: `# the linter is wrong about this line`.
+- **rule in a doc**: a convention, rule or warning that belongs in a governing doc or a check. Example:
+  `# every handler must log the request id`, repeated above each handler.
+- **stale**: a clause no longer true of the code, a pointer to a retired doc, or a rule defined nowhere. Example:
+  `# see docs/old-runbook.md` after that runbook was deleted.
+- **file header**: whether a file header is short and says what the file is for. Example: a header that lists every
+  function in the file.
+- **commented-out code**: telling code from prose inside a comment needs a parser per language and still guesses
+  wrong both ways. A usage example in a public API docstring is code that stays, and an English sentence such as
+  `# return early if empty` reads like code. Example: `# x = compute(y)` above the line that replaced it.
 
 ## Releasing
 
 A new hook reaches other repos only through a tag of this repo, and a Renovate bump of `rev` does not add hook ids,
 so each repo adds the new ids when it moves to a tag that has them. `tests/test_self_lint.py` applies every hook's
-regex to skills itself, so skills stays clean before its own config pins the new tag.
+regex, and every Python hook's check, to skills itself, so skills stays clean before its own config pins the new tag.
+[CHANGELOG.md](../../CHANGELOG.md) has a line for each hook a tag adds.

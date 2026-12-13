@@ -5,12 +5,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skills-comment-lint"
-version = "0.3.0"
+version = "0.4.0"
 requires-python = ">=3.9"
 
 [project.scripts]
 no-name-echo-comments = "comment_lint.echo:main_comments"
 no-name-echo-docstrings = "comment_lint.echo:main_docstrings"
+no-section-banner-comments = "comment_lint.patterns:main_banners"
+no-broken-punctuation-in-comments = "comment_lint.patterns:main_broken_punctuation"
+no-doubled-full-stops = "comment_lint.patterns:main_doubled_full_stops"
+no-until-workaround-comments = "comment_lint.patterns:main_workarounds"
+no-history-comments = "comment_lint.patterns:main_histories"
+no-literal-newline-in-markdown = "comment_lint.patterns:main_literal_newlines"
 
 [tool.setuptools]
 packages = ["comment_lint"]

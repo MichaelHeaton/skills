@@ -52,10 +52,14 @@ def first_identifier(code_line):
     return m.group(0) if m else None
 
 
-def comment_pattern(path):
+def markers_for(path):
     name = os.path.basename(path)
     ext = name.rpartition(".")[2] if "." in name else ""
-    markers = MARKERS.get(ext, (HASH,) if HASH_FILE_NAMES.search(name) else ())
+    return MARKERS.get(ext, (HASH,) if HASH_FILE_NAMES.search(name) else ())
+
+
+def comment_pattern(path):
+    markers = markers_for(path)
     if not markers:
         return None
     return re.compile(rf"^\s*(?:{'|'.join(markers)})\s?(?P<text>.*)$")

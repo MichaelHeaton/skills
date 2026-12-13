@@ -9,9 +9,11 @@ import unittest
 from pathlib import Path
 
 from comment_lint.echo import echo_comments, echo_docstrings
+from comment_lint.patterns import CHECKS, read_lines
 from tests.test_comment_hooks import ALL
 from tests.test_name_echo_hooks import COMMENTS, DOCSTRINGS
-from tests.test_tracker_id_hook import HOOK_ID, hook
+from tests.test_pattern_hooks import reads
+from tests.test_tracker_id_hook import HOOK_ID, HOOKS, hook
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / ".pre-commit-config.yaml"
@@ -51,6 +53,16 @@ class Pipeline(unittest.TestCase):
         run = self.text.index("pre_commit run --all-files")
         self.assertLess(trust, run)
 
+    def test_runs_the_try_repo_hook_tests_with_pre_commit_on_the_path(self):
+        run = self.text.index("pre_commit run --all-files")
+        tests = self.text.index('PATH="/tmp/pre-commit-venv/bin:$PATH" python3 -m unittest ')
+        self.assertLess(run, tests)
+        line = self.text[tests:self.text.index("\n", tests)]
+        for module in ("tests.test_tracker_id_hook", "tests.test_comment_hooks", "tests.test_name_echo_hooks",
+                       "tests.test_pattern_hooks"):
+            with self.subTest(module=module):
+                self.assertIn(f" {module}", line)
+
     def test_pins_the_pre_commit_version_in_a_writable_venv(self):
         self.assertIn("python3 -m venv /tmp/pre-commit-venv\n", self.text)
         self.assertRegex(self.text, r"/tmp/pre-commit-venv/bin/pip install [^\n]*pre-commit==\d+\.\d+\.\d+\n")
@@ -59,8 +71,12 @@ class Pipeline(unittest.TestCase):
 
 class RepoIsClean(unittest.TestCase):
     """Each comment hook over every tracked file it would check, without pre-commit: the regex hooks as pygrep applies
-    them (on bytes), the name-echo hooks by calling their checks. It covers the hooks newer than the release tag
+    them (on bytes), the Python hooks by calling their checks. It covers the hooks newer than the release tag
     .pre-commit-config.yaml pins, too."""
+
+    def test_every_hook_in_the_hook_file_is_checked_here(self):
+        ids = re.findall(r"(?m)^- id: (\S+)$", HOOKS.read_text(encoding="utf-8"))
+        self.assertEqual(sorted(ids), sorted([HOOK_ID, *ALL, COMMENTS, DOCSTRINGS, *CHECKS]))
 
     def test_no_tracked_file_fails_a_comment_hook(self):
         files = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, text=True,
@@ -91,6 +107,19 @@ class RepoIsClean(unittest.TestCase):
                 if not name or not re.search(h["files"], name) or re.search(h["exclude"], name) or not path.is_file():
                     continue
                 hits += [f"{hook_id}: {name}:{n}" for n, _ in check(path.read_text(encoding="utf-8"), name)]
+        self.assertEqual(hits, [])
+
+    def test_no_tracked_file_fails_a_pattern_hook(self):
+        files = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, text=True,
+                               check=True).stdout.split("\0")
+        hits = []
+        for hook_id, (check, _) in CHECKS.items():
+            for name in files:
+                path = ROOT / name
+                if not name or not reads(hook_id, name) or not path.is_file():
+                    continue
+                lines = read_lines(path)
+                hits += [f"{hook_id}: {name}:{n}" for n, _ in check(lines, name)] if lines is not None else []
         self.assertEqual(hits, [])
 
 

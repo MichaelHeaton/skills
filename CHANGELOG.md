@@ -1,0 +1,33 @@
+# Changelog
+
+The pre-commit hooks other repos pin by tag. A Renovate bump of `rev` does not add hook ids: a repo adds the ids a
+tag brings when it moves to that tag. Why each hook exists, and what it leaves to the reviewer:
+[docs/decisions/comment-lint-hooks.md](docs/decisions/comment-lint-hooks.md).
+
+## v0.4.0
+
+- `no-section-banner-comments`: new. Fails a whole-line comment that is a decoration rule, alone or around a few
+  words (`# ---- Helpers ----`, `# ── run 7: topic ──`).
+- `no-broken-punctuation-in-comments`: new. Fails an empty or unclosed bracket, or `, )`, left in a comment when an
+  ID is stripped from it.
+- `no-doubled-full-stops`: new. Fails two full stops after a word in a code comment or in Markdown text.
+- `no-until-workaround-comments`: new. Fails a note that waits for other work ("until it moves", "for now",
+  "remove this once").
+- `no-history-comments`: new. Fails a story of what the code used to do or the bug behind a change.
+- `no-literal-newline-in-markdown`: new. Fails a literal backslash-n in Markdown text outside code.
+- Every Delete rule in the comment policy is mapped to its hooks or to the reviewer's judgement list, and a test fails
+  when one is missing.
+
+## v0.3.0
+
+- `no-todo-comments`: new. Fails a comment that starts with TODO or FIXME.
+- `no-name-echo-comments`: new. Fails a whole-line comment whose words are the name on the next code line.
+- `no-name-echo-docstrings`: new. Fails a Python one-line docstring whose words are its function or class name.
+
+## v0.2.0
+
+- `no-criterion-labels-in-comments`, `no-do-not-remove-comments`, `no-dated-decisions-in-comments`: new.
+
+## v0.1.0
+
+- `no-tracker-ids-in-comments`: the first hook.
