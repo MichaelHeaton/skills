@@ -1,0 +1,269 @@
+"""Tests for scripts/pre_push_gate.py, each against a throwaway git repository built in the test.
+
+Run: python3 -m unittest scripts.tests.test_pre_push_gate -v
+"""
+import contextlib
+import io
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import pre_push_gate as gate  # noqa: E402
+
+ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+       "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid", "GIT_CONFIG_GLOBAL": os.devnull}
+HAS_PRE_COMMIT = gate.pre_commit_command() is not None and "PRE_PUSH_GATE_PRE_COMMIT" not in os.environ
+
+
+class Repo(unittest.TestCase):
+    """A repository whose `main` stands in for origin/main and whose `pr` branch is the pull request."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir)
+        self.git("init", "-q", "-b", "main")
+        self.write("app/server.py", "def serve():\n    return 1\n")
+        self.write("README.md", "# demo\n")
+        self.commit("base")
+        self.git("checkout", "-qb", "pr")
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.dir), *args], env=ENV, check=True, capture_output=True,
+                              text=True).stdout.strip()
+
+    def write(self, name, text):
+        path = self.dir / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def commit(self, message):
+        self.git("add", "-A")
+        self.git("commit", "-qm", message)
+        return self.git("rev-parse", "HEAD")
+
+    def gate(self, *args, body=None):
+        argv = ["--repo", str(self.dir), "--base", "main", *args]
+        if body is not None:
+            self.write(".git/body.md", body)
+            argv += ["--body", str(self.dir / ".git" / "body.md")]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.dict(os.environ, ENV):
+            code = gate.main(argv)
+        return code, out.getvalue()
+
+
+class Lint(Repo):
+    def config(self):
+        self.write(".pre-commit-config.yaml", "repos:\n- repo: local\n  hooks:\n  - id: no-badword\n"
+                   "    name: no badword\n    language: pygrep\n    entry: BADWORD\n")
+
+    def test_runs_pre_commit_from_the_base_to_head(self):
+        self.config()
+        self.write("app/server.py", "def serve():\n    return 2\n")
+        self.commit("pr")
+        record = self.dir / ".git" / "argv"
+        fake = self.dir / ".git" / "fake-pre-commit"
+        fake.write_text(f"#!/bin/sh\necho \"$@\" > {record}\n", encoding="utf-8")
+        fake.chmod(0o755)
+        with mock.patch.dict(os.environ, {"PRE_PUSH_GATE_PRE_COMMIT": str(fake)}):
+            code, out = self.gate()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(record.read_text().split(), ["run", "--from-ref", "main", "--to-ref", "HEAD",
+                                                       "--show-diff-on-failure"])
+        self.assertTrue(out.startswith("pre-push gate: PASS (lint ok;"), out)
+
+    def test_a_failing_pre_commit_fails_the_push_with_its_report(self):
+        self.config()
+        self.commit("pr")
+        fake = self.dir / ".git" / "fake-pre-commit"
+        fake.write_text("#!/bin/sh\necho 'app/old.py:1: BADWORD'\nexit 1\n", encoding="utf-8")
+        fake.chmod(0o755)
+        with mock.patch.dict(os.environ, {"PRE_PUSH_GATE_PRE_COMMIT": str(fake)}):
+            code, out = self.gate()
+        self.assertEqual(code, 1, out)
+        self.assertTrue(out.startswith("pre-push gate: FAIL (lint failed;"), out)
+        self.assertIn("app/old.py:1: BADWORD", out)
+        self.assertNotIn("pre-existing", out)
+
+    @unittest.skipUnless(HAS_PRE_COMMIT, "pre-commit is not installed")
+    def test_fails_on_an_old_hit_in_a_touched_file(self):
+        self.config()
+        self.write("app/old.py", "x = 'BADWORD'\ny = 1\n")
+        self.write("app/untouched.py", "z = 'BADWORD'\n")
+        self.git("checkout", "-q", "main")
+        self.commit("old hits on main")
+        self.git("checkout", "-q", "pr")
+        self.git("merge", "-q", "main")
+        self.write("app/old.py", "x = 'BADWORD'\ny = 2\n")
+        self.commit("touch line 2 only")
+        code, out = self.gate()
+        self.assertEqual(code, 1, out)
+        self.assertTrue(out.startswith("pre-push gate: FAIL (lint failed;"), out)
+        self.assertIn("app/old.py", out)
+        self.assertNotIn("app/untouched.py", out)
+        self.assertIn("old ones included", out)
+        self.assertNotIn("pre-existing", out)
+
+    def test_missing_pre_commit_fails_the_push(self):
+        self.config()
+        self.commit("pr")
+        with mock.patch.object(gate, "pre_commit_command", return_value=None):
+            code, out = self.gate()
+        self.assertEqual(code, 1, out)
+        self.assertIn("pre-commit is not installed", out)
+
+    def test_no_config_skips_lint(self):
+        self.write("app/server.py", "def serve():\n    return 2\n")
+        self.commit("pr")
+        code, out = self.gate()
+        self.assertEqual(code, 0, out)
+        self.assertIn("lint skipped (no .pre-commit-config.yaml)", out)
+
+
+class Description(Repo):
+    def setUp(self):
+        super().setUp()
+        self.write("app/server.py", "def serve():\n    return 2\n")
+        self.write("tests/test_server.py", "def test_serve_returns_two():\n    pass\n")
+        self.commit("pr")
+
+    def test_names_only_files_and_tests_in_the_diff(self):
+        code, out = self.gate(body="Changes `app/server.py` and adds `test_serve_returns_two` in "
+                                   "[the test](tests/test_server.py).\n")
+        self.assertEqual(code, 0, out)
+        self.assertIn("description ok", out)
+
+    def test_refuses_a_file_that_is_not_in_the_diff(self):
+        code, out = self.gate(body="Changes `app/server.py` and `README.md`.\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("`README.md`, which is not in the diff", out)
+
+    def test_refuses_a_file_that_is_not_at_head(self):
+        code, out = self.gate(body="Changes `app/client.py`.\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("`app/client.py`, which is not at HEAD", out)
+
+    def test_refuses_a_test_the_diff_does_not_add(self):
+        code, out = self.gate(body="New test `test_serve_handles_errors`.\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("test `test_serve_handles_errors`, which the diff does not add", out)
+
+    def test_references_section_and_code_blocks_are_not_checked(self):
+        body = ("Changes `app/server.py`.\n\n```\n$ cat README.md\n`README.md`\n```\n\n"
+                "## References\n\nReads `README.md`, unchanged.\n\n## Tests\n\n`test_serve_returns_two`\n")
+        code, out = self.gate(body=body)
+        self.assertEqual(code, 0, out)
+
+    def test_a_section_after_references_is_checked_again(self):
+        code, out = self.gate(body="## References\n\n`README.md`\n\n## Tests\n\n`test_missing_one`\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("test_missing_one", out)
+
+    def test_refuses_no_doc_impact_when_docs_changed(self):
+        self.write("docs/usage.md", "use it\n")
+        self.commit("docs")
+        code, out = self.gate(body="Changes `app/server.py`.\n\nNo doc impact: internal change.\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("`No doc impact:` but the diff changes docs: docs/usage.md", out)
+
+    def test_allows_no_doc_impact_on_a_code_only_diff(self):
+        code, out = self.gate(body="Changes `app/server.py`.\n\n**No doc impact:** internal change.\n")
+        self.assertEqual(code, 0, out)
+
+
+class ApiVersions(Repo):
+    def setUp(self):
+        super().setUp()
+        self.write("api/openapi.yaml", "openapi: 3.1.0\ninfo:\n  title: demo\n  version: 1.4.0\n")
+        self.write("service.yaml", "name: demo\nversion: 1.4.0\n")
+        self.commit("pr")
+
+    def test_matching_version_passes(self):
+        code, out = self.gate(body="Bumps the API version from 1.3.0 to 1.4.0 in `api/openapi.yaml` and "
+                                   "`service.yaml`.\n")
+        self.assertEqual(code, 0, out)
+
+    def test_refuses_a_version_that_does_not_match_head(self):
+        code, out = self.gate(body="API version 1.5.0 in `api/openapi.yaml` and `service.yaml`.\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("API version 1.5.0", out)
+        self.assertIn("api/openapi.yaml has 1.4.0", out)
+
+    def test_refuses_when_the_two_files_disagree(self):
+        self.write("service.yaml", "name: demo\nversion: 1.3.0\n")
+        self.commit("drift")
+        code, out = self.gate(body="API version 1.4.0 in `api/openapi.yaml` and `service.yaml`.\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("service.yaml has 1.3.0", out)
+
+
+class Merge(Repo):
+    def setUp(self):
+        super().setUp()
+        self.write("app/server.py", "def serve():\n    return 2\n\n\ndef stop():\n    return 0\n")
+        self.before = self.commit("pr edits")
+        self.git("checkout", "-q", "main")
+        self.write("app/server.py", "def serve():\n    return 3\n")
+        self.write("app/other.py", "x = 1\n")
+        self.commit("main moved")
+        self.git("checkout", "-q", "pr")
+
+    def merge(self, resolved):
+        subprocess.run(["git", "-C", str(self.dir), "merge", "-q", "main"], env=ENV, capture_output=True)
+        self.write("app/server.py", resolved)
+        return self.commit("merge main")
+
+    def test_refuses_a_push_behind_the_base(self):
+        code, out = self.gate("--review-round")
+        self.assertEqual(code, 1, out)
+        self.assertIn("1 commit(s) behind main", out)
+
+    def test_conflict_resolved_to_mains_side_needs_accept_dropped(self):
+        after = self.merge("def serve():\n    return 3\n\n\ndef stop():\n    return 0\n")
+        code, out = self.gate("--review-round", "--before", self.before, "--after", after)
+        self.assertEqual(code, 1, out)
+        self.assertIn("dropped 1 line(s)", out)
+        self.assertIn("return 2", out)
+        code, out = self.gate("--review-round", "--before", self.before, "--after", after,
+                              "--accept-dropped", "app/server.py")
+        self.assertEqual(code, 0, out)
+        self.assertIn("merge ok", out)
+
+    def test_refuses_a_merge_that_dropped_the_prs_edits(self):
+        after = self.merge("def serve():\n    return 3\n")
+        code, out = self.gate("--review-round", "--before", self.before, "--after", after)
+        self.assertEqual(code, 1, out)
+        self.assertIn("the merge dropped", out)
+        self.assertIn("def stop():", out)
+
+    def test_merge_that_kept_every_edit_passes(self):
+        after = self.merge("def serve():\n    return 2\n\n\ndef stop():\n    return 0\n")
+        code, out = self.gate("--review-round", "--before", self.before, "--after", after)
+        self.assertEqual(code, 0, out)
+        self.assertIn("pre-push gate: PASS", out)
+
+
+class Arguments(Repo):
+    def test_before_needs_review_round(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
+            gate.main(["--repo", str(self.dir), "--before", "a", "--after", "b"])
+        self.assertEqual(raised.exception.code, 2)
+
+    def test_not_a_repository_is_an_error(self):
+        with tempfile.TemporaryDirectory() as empty:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = gate.main(["--repo", empty, "--base", "main"])
+        self.assertEqual(code, 2)
+        self.assertTrue(out.getvalue().startswith("pre-push gate: ERROR"))
+
+
+if __name__ == "__main__":
+    unittest.main()

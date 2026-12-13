@@ -198,12 +198,16 @@ class Registration(unittest.TestCase):
         self.assertIn("~/.claude/settings.json", text)
         self.assertNotIn("the coder and PR reviewer routines included", text)
 
-    def test_coder_runs_the_same_check_before_building_a_patch(self):
+    def test_coder_lints_committed_work_as_ci_does_before_building_a_patch(self):
+        # The hook sees only uncommitted files, so the coder's pre-push gate lints the committed patch, and with
+        # CI's --from-ref command rather than a hand-picked --files list.
         for rel in ("roles/coder.md", "profiles/routines/coder.md"):
             with self.subTest(file=rel):
                 text = " ".join((ROOT / rel).read_text().split())
-                self.assertIn("pre-commit run --files <changed files>", text)
+                self.assertIn("scripts/pre_push_gate.py", text)
+                self.assertIn("pre-commit run --from-ref origin/<base> --to-ref HEAD", text)
                 self.assertIn("hooks/pre_commit_stop.py", text)
+                self.assertNotIn("pre-commit run --files <changed files>", text)
 
     def test_script_is_not_committed_as_executable(self):
         # Agent Author PR refuses a new executable file, so the settings call it through python3.

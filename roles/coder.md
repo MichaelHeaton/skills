@@ -80,11 +80,22 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    [comment policy](../skills/comment-check/policy.md); the repository's hard rules hold as its REVIEW.md lists them.
    Fix every finding, Nits included, rerun the tests and checks, and count the findings fixed for the step 8
    comment.
-   **pre-commit** before building the patch: if the repository has a `.pre-commit-config.yaml`, run
-   `pre-commit run --files <changed files>` on every file the patch adds or changes, the same check the skills Stop
-   hook (`hooks/pre_commit_stop.py`) runs, and fix what it reports. The work leaves as an Agent Author PR patch, not
-   a `git commit`, so a git pre-commit hook never fires for it. If pre-commit is missing, install it with
-   `python3 -m pip install --user pre-commit`; if that fails, say so in the step 8 comment.
+   **Pre-push gate** before building the patch, for every Agent Author PR call (a new pull request, a fix push or
+   a merge-main): write the description from the final diff, the whole of it rebuilt on every push and never
+   patched, then run [scripts/pre_push_gate.py](../scripts/pre_push_gate.py) from the skills clone in the
+   repository's clone: `python3 <skills clone>/scripts/pre_push_gate.py --repo . --base origin/<base>
+   --body body.md`, with `--review-round` when the push updates an open pull request, and `--before <head before
+   the merge> --after <merge commit>` when main was merged in (no `--body` for the merge-main call itself). It
+   lints exactly as CI does, `pre-commit run --from-ref origin/<base> --to-ref HEAD` on the whole of every changed
+   file, so an old hit in a touched file is fixed in the pull request, never reported as pre-existing. The work
+   leaves as a patch, not a `git commit`, so no git pre-commit hook fires, and the skills Stop hook
+   (`hooks/pre_commit_stop.py`) checks only uncommitted files. It refuses a description that names a file or test
+   not in the diff (unchanged files go under a `## References` heading), an API version that does not match
+   `openapi.yaml` and `service.yaml` at the head, or `No doc impact:` while docs changed; and on a review round a
+   head behind main or a merge that dropped the pull request's own edits. Fix what it prints and rerun it until
+   its first line is `pre-push gate: PASS (...)`. If pre-commit is missing, install it with
+   `python3 -m pip install --user pre-commit`; if that fails, push only if lint is the gate's one failure, and
+   quote the FAIL line and the install error in the step 8 comment.
 7. Send the work through the Agent Author PR job (rule 4) in patch mode: commit locally with the default branch
    merged in, make the patch (`git diff --full-index origin/main HEAD | gzip -9 | base64 -w0`), and dispatch with
    the pull request description the repository asks for and the ticket reference in the title; an update sends the
@@ -108,15 +119,17 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    a follow-up patch only after the previous run succeeded.
    If the pull request is behind or conflicts with the default branch, bring it up to date first with the job's
    merge-main mode (input `merge_main`; homelab-infra runbook `agent-author-pr`, section Merge main into an open PR),
-   never with main's files in a normal patch. Never rewrite history, never force-push, never touch someone else's
-   branch with a larger change.
+   never with main's files in a normal patch, and run the pre-push gate with `--review-round --before <old head>
+   --after <merge commit>` on the merged head before the fix push. Never rewrite history, never force-push, never
+   touch someone else's branch with a larger change.
    When you fix review findings, dispatch with `replies.json` as well: one entry per unresolved review thread,
    `{"comment_id": <id of the thread's first comment>, "body": ...}`, saying what changed and the test or check you
    added (its name), `Not changed: <reason>`, or the ticket that tracks a deferred finding. The job posts each reply
    on its thread as the coding agents App and never as the owner. Never resolve a thread; the reviewer or the owner
    does, after reading your reply. Comment on GitHub only through those replies.
-8. Write one comment on the ticket: the pull request link, the commands you ran and their output, each criterion
-   with met or not met and the evidence, the line `self-review: <N> findings fixed before push` (0 when it found
+8. Write one comment on the ticket: the pull request link, the commands you ran and their output, the pre-push
+   gate's first line from the last push (`pre-push gate: PASS (...)`), each criterion with met or not met and the
+   evidence, the line `self-review: <N> findings fixed before push` (0 when it found
    none), a link to each Hand step ticket you created (never the steps themselves), and anything you could not do.
    Tick only the criteria you proved. When you fixed review findings, end the comment with the tally
    `Findings fixed: N. Tests or checks added: N. Left as judgement: N. Deferred to a ticket: N.` and name the new
