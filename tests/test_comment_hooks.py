@@ -14,7 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.test_tracker_id_hook import HOOKS, hook
+from tests.test_tracker_id_hook import HOOKS, copy_hook_repo, hook
 
 CRITERION = "no-criterion-labels-in-comments"
 REMOVE = "no-do-not-remove-comments"
@@ -99,7 +99,7 @@ class TryRepo(unittest.TestCase):
             for repo in (hooks_repo, work):
                 repo.mkdir()
                 subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-            shutil.copy(HOOKS, hooks_repo / HOOKS.name)
+            copy_hook_repo(hooks_repo)
             git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
             subprocess.run(["git", "add", "."], cwd=hooks_repo, check=True)
             subprocess.run([*git, "commit", "-qm", "hooks"], cwd=hooks_repo, check=True)

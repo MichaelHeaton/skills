@@ -71,8 +71,8 @@ unit test in `scripts/tests/` usually reads the same file, so keep the two in st
 ## Pre-commit hooks
 
 [.pre-commit-hooks.yaml](.pre-commit-hooks.yaml) makes this repo a pre-commit hooks repo. Its hooks are the
-checkable part of the [comment policy](skills/comment-check/policy.md), each a regex (`pygrep`) that fails a code or
-config comment:
+checkable part of the [comment policy](skills/comment-check/policy.md). Four are regexes (`pygrep`) that fail a code
+or config comment:
 
 - `no-tracker-ids-in-comments`: a tracker ID; why:
   [docs/decisions/tracker-ids-in-comments.md](docs/decisions/tracker-ids-in-comments.md).
@@ -80,25 +80,34 @@ config comment:
   "Criterion N" label, a "do not remove" label, or a date beside a decision word; why:
   [docs/decisions/comment-lint-hooks.md](docs/decisions/comment-lint-hooks.md).
 
+Two are Python hooks ([comment_lint/echo.py](comment_lint/echo.py), installed by pre-commit through
+[pyproject.toml](pyproject.toml)) that fail a comment saying only a name; why, and what they leave to the reviewer:
+the same decision record.
+
+- `no-name-echo-comments`: a whole-line comment whose words are the name on the next code line.
+- `no-name-echo-docstrings`: a function or class in a `.py` file whose single-line docstring says only its name.
+
 Another repo uses them from its `.pre-commit-config.yaml`, pinned to a tag of this repo (v0.1.0 has only the first
-hook; the other three are in v0.2.0 and later):
+hook; the other three regex hooks are in v0.2.0 and later; the two name-echo hooks are in v0.3.0 and later):
 
 ```yaml
 repos:
   - repo: https://github.com/MichaelHeaton/skills
-    rev: v0.2.0
+    rev: v0.3.0
     hooks:
       - id: no-tracker-ids-in-comments
       - id: no-criterion-labels-in-comments
       - id: no-do-not-remove-comments
       - id: no-dated-decisions-in-comments
+      - id: no-name-echo-comments
+      - id: no-name-echo-docstrings
 ```
 
 A Renovate bump of `rev` does not add hook ids: a repo adds the new ids in the same change, or later.
 
 Try one here with `pre-commit try-repo . <hook id> --all-files`. Tests:
-`python3 -m unittest tests.test_tracker_id_hook tests.test_comment_hooks` (the try-repo tests run only where
-pre-commit is installed).
+`python3 -m unittest tests.test_tracker_id_hook tests.test_comment_hooks tests.test_name_echo_hooks` (the try-repo
+tests run only where pre-commit is installed).
 
 The comment policy itself is one file, [skills/comment-check/policy.md](skills/comment-check/policy.md): what stays,
 what goes and where it moves. The coder and the PR reviewer (their routine prompts and roles) and the comment-check
@@ -109,8 +118,8 @@ skills runs the same hooks on itself: its own [.pre-commit-config.yaml](.pre-com
 every other repo does, so Renovate bumps it the same way, and [.woodpecker/lint.yaml](.woodpecker/lint.yaml) runs
 `pre-commit run --all-files` on each pull request and reports the commit status `ci/woodpecker/pr/lint` (not a
 required check). Run it locally with `pre-commit run --all-files`. Tests: `python3 -m unittest tests.test_self_lint`,
-which also applies every comment hook's regex to every tracked file without pre-commit installed, including hooks
-newer than the tag the config pins.
+which also applies every comment hook to every tracked file without pre-commit installed, including hooks newer
+than the tag the config pins.
 
 ## Claude Code Stop hook
 

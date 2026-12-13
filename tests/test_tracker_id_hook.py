@@ -35,6 +35,13 @@ def hook(hook_id=HOOK_ID):
     return out
 
 
+def copy_hook_repo(dest):
+    for src in (HOOKS, ROOT / "pyproject.toml", *sorted((ROOT / "comment_lint").glob("*.py"))):
+        target = dest / src.relative_to(ROOT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(src, target)
+
+
 def flagged(line):
     return re.search(hook()["entry"], line) is not None
 
@@ -125,7 +132,7 @@ class TryRepo(unittest.TestCase):
             for repo in (hooks_repo, work):
                 repo.mkdir()
                 subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-            shutil.copy(HOOKS, hooks_repo / HOOKS.name)
+            copy_hook_repo(hooks_repo)
             git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
             subprocess.run(["git", "add", "."], cwd=hooks_repo, check=True)
             subprocess.run([*git, "commit", "-qm", "hooks"], cwd=hooks_repo, check=True)
