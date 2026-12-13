@@ -199,8 +199,6 @@ class Registration(unittest.TestCase):
         self.assertNotIn("the coder and PR reviewer routines included", text)
 
     def test_coder_lints_committed_work_as_ci_does_before_building_a_patch(self):
-        # The hook sees only uncommitted files, so the coder's pre-push gate lints the committed patch, and with
-        # CI's --from-ref command rather than a hand-picked --files list.
         for rel in ("roles/coder.md", "profiles/routines/coder.md"):
             with self.subTest(file=rel):
                 text = " ".join((ROOT / rel).read_text().split())

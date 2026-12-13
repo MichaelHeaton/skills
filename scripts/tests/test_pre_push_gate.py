@@ -196,12 +196,58 @@ class ApiVersions(Repo):
         self.assertIn("API version 1.5.0", out)
         self.assertIn("api/openapi.yaml has 1.4.0", out)
 
-    def test_refuses_when_the_two_files_disagree(self):
-        self.write("service.yaml", "name: demo\nversion: 1.3.0\n")
-        self.commit("drift")
+    def test_refuses_the_old_version_after_a_fix_push_moved_it(self):
+        self.write("api/openapi.yaml", "openapi: 3.1.0\ninfo:\n  title: demo\n  version: 1.5.0\n")
+        self.write("service.yaml", "name: demo\nversion: 1.5.0\n")
+        self.commit("fix push")
         code, out = self.gate(body="API version 1.4.0 in `api/openapi.yaml` and `service.yaml`.\n")
         self.assertEqual(code, 1, out)
-        self.assertIn("service.yaml has 1.3.0", out)
+        self.assertIn("api/openapi.yaml has 1.5.0", out)
+
+    def test_each_spec_file_carries_its_own_version(self):
+        self.write("service.yaml", "name: demo\nversion: 0.1.0\n")
+        self.commit("deploy version")
+        code, out = self.gate(body="API version 1.4.0 in `api/openapi.yaml`, service version 0.1.0 in "
+                                   "`service.yaml`.\n")
+        self.assertEqual(code, 0, out)
+
+
+class ApiVersionsAcrossServices(Repo):
+    """Two services at different versions, as in nexus; the PR bumps only tickets."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir)
+        self.git("init", "-q", "-b", "main")
+        self.write("catalog/openapi.yaml", "info:\n  version: 1.11.0\n")
+        self.write("catalog/service.yaml", "version: 0.1.0\n")
+        self.write("tickets/openapi.yaml", "info:\n  version: 0.5.0\n")
+        self.commit("base")
+        self.git("checkout", "-qb", "pr")
+        self.write("tickets/openapi.yaml", "info:\n  version: 0.6.0\n")
+        self.commit("pr")
+
+    def test_the_changed_services_version_passes(self):
+        code, out = self.gate(body="Bumps the tickets API version to 0.6.0 in `tickets/openapi.yaml`.\n")
+        self.assertEqual(code, 0, out)
+
+    def test_refuses_a_version_no_changed_spec_file_has(self):
+        code, out = self.gate(body="Bumps the tickets API version to 0.7.0 in `tickets/openapi.yaml`.\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("tickets/openapi.yaml has 0.6.0", out)
+        self.assertNotIn("catalog", out)
+
+    def test_another_services_version_is_not_taken_for_this_one(self):
+        code, out = self.gate(body="Bumps the tickets API version to 1.11.0 in `tickets/openapi.yaml`.\n")
+        self.assertEqual(code, 1, out)
+
+    def test_no_spec_file_in_the_diff_skips_the_check(self):
+        self.git("checkout", "-q", "main")
+        self.git("checkout", "-qb", "docs-only")
+        self.write("README.md", "# demo\n")
+        self.commit("docs")
+        code, out = self.gate(body="Docs for pre-commit version 4.7.0.\n")
+        self.assertEqual(code, 0, out)
 
 
 class Merge(Repo):

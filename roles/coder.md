@@ -90,9 +90,9 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    file, so an old hit in a touched file is fixed in the pull request, never reported as pre-existing. The work
    leaves as a patch, not a `git commit`, so no git pre-commit hook fires, and the skills Stop hook
    (`hooks/pre_commit_stop.py`) checks only uncommitted files. It refuses a description that names a file or test
-   not in the diff (unchanged files go under a `## References` heading), an API version that does not match
-   `openapi.yaml` and `service.yaml` at the head, or `No doc impact:` while docs changed; and on a review round a
-   head behind main or a merge that dropped the pull request's own edits. Fix what it prints and rerun it until
+   not in the diff (unchanged files go under a `## References` heading), an API version that no `openapi.yaml` or
+   `service.yaml` the diff changes has at the head, or `No doc impact:` while docs changed; and on a review round
+   a head behind main or a merge that dropped the pull request's own edits. Fix what it prints and rerun it until
    its first line is `pre-push gate: PASS (...)`. If pre-commit is missing, install it with
    `python3 -m pip install --user pre-commit`; if that fails, push only if lint is the gate's one failure, and
    quote the FAIL line and the install error in the step 8 comment.

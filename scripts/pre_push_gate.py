@@ -7,8 +7,10 @@ It refuses the push (exit 1) and prints what to fix when any of these fail:
   a `.pre-commit-config.yaml`. Every hit in a touched file is the PR's to fix, old ones included.
 - description (with --body): the pull request description rebuilt from the final diff must agree with it. Every
   file path it names is in the diff, every test name it names is added in the diff, every API version it names
-  matches openapi.yaml and service.yaml at HEAD, and a `No doc impact:` line is refused when docs changed. Fenced
-  code blocks and a `## References` section are not checked, so unchanged files can be named there.
+  is the version of an openapi.yaml or service.yaml the diff changes, as it stands at HEAD, and a `No doc impact:`
+  line is refused when docs changed. Spec files the diff leaves alone are not compared, so other services in the
+  repository never fail it. Fenced code blocks and a `## References` section are not checked, so unchanged files
+  can be named there.
 - merge (with --review-round): HEAD contains the base, and with --before and --after, the merge from `before` to
   `after` kept every line the PR itself had added.
 
@@ -139,9 +141,9 @@ def named_tokens(text):
     return out
 
 
-def spec_versions(repo):
+def spec_versions(repo, paths):
     versions = {}
-    for path in tracked_files(repo):
+    for path in paths:
         if Path(path).name in SPEC_FILES:
             text = file_at(repo, "HEAD", path) or ""
             found = re.findall(r"(?m)^\s*version:\s*['\"]?v?(\d+\.\d+\.\d+)['\"]?\s*$", text)
@@ -167,17 +169,17 @@ def check_description(repo, base, body):
                                 "`## References` if it is named as unchanged context")
         elif TEST_TOKEN.match(token) and not re.search(r"\b%s\b" % re.escape(token), added):
             problems.append(f"description names test `{token}`, which the diff does not add")
-    versions = spec_versions(repo)
+    versions = spec_versions(repo, [p for p in diff if p in at_head])
     if versions:
         stated_old = set(VERSION_FROM.findall(text))
         for match in VERSION_NAMED.finditer(text):
             named = match.group(1) or match.group(2)
-            if named in stated_old:
+            if named in stated_old or any(named in found for found in versions.values()):
                 continue
-            wrong = sorted(p for p, found in versions.items() if named not in found)
-            if wrong:
-                have = ", ".join(f"{p} has {', '.join(sorted(versions[p])) or 'no version'}" for p in wrong)
-                problems.append(f"description names API version {named}, but at HEAD {have}")
+            have = ", ".join(f"{p} has {', '.join(sorted(found)) or 'no version'}"
+                             for p, found in sorted(versions.items()))
+            problems.append(f"description names API version {named}, but no spec file the diff changes has it: "
+                            f"at HEAD {have}")
     if NO_DOC_IMPACT.search(text):
         docs = [p for p in diff if is_doc(p)]
         if docs:

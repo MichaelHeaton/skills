@@ -167,9 +167,10 @@ prints what to fix when:
 
 - **lint** fails: `pre-commit run --from-ref <base> --to-ref HEAD`, the same files CI lints, whole files, so an old
   hit in a touched file is the pull request's to fix;
-- **the description** (`--body`) names a file or test that is not in the diff, an API version that does not match
-  `openapi.yaml` and `service.yaml` at HEAD, or says `No doc impact:` while docs changed. Fenced code blocks and a
-  `## References` section are not checked, so unchanged files can be named there;
+- **the description** (`--body`) names a file or test that is not in the diff, an API version that no
+  `openapi.yaml` or `service.yaml` the diff changes has at HEAD (spec files of other services are not compared), or
+  says `No doc impact:` while docs changed. Fenced code blocks and a `## References` section are not checked, so
+  unchanged files can be named there;
 - **a review round** (`--review-round`) is behind the base, or, with `--before <head before the merge> --after
   <merge commit>`, the merge dropped a line the pull request had added (`--accept-dropped <path>` for a deliberate
   one, with the reason in the description).
