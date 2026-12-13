@@ -1,5 +1,5 @@
-"""The comment hooks in .pre-commit-hooks.yaml besides the tracker-ID one: Criterion N labels, do-not-remove labels,
-and dates beside a decision word.
+"""The regex comment hooks in .pre-commit-hooks.yaml besides the tracker-ID one: Criterion N labels, do-not-remove
+labels, dates beside a decision word, and TODO or FIXME comments.
 
 Each regex is read from the hook file and applied as pre-commit's pygrep applies it (re.search on each line, as
 UTF-8 bytes). The phrases the hooks flag are built at run time, so this file holds none for the hooks to flag in skills
@@ -14,17 +14,19 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.test_tracker_id_hook import HOOKS, hook
+from tests.test_tracker_id_hook import HOOKS, copy_hook_repo, hook
 
 CRITERION = "no-criterion-labels-in-comments"
 REMOVE = "no-do-not-remove-comments"
 DATED = "no-dated-decisions-in-comments"
-ALL = (CRITERION, REMOVE, DATED)
+TODOS = "no-todo-comments"
+ALL = (CRITERION, REMOVE, DATED, TODOS)
 
 CRIT = "Crit" + "erion"
 DNR = "do not " + "remove"
 W_DECIDED = "deci" + "ded"
 W_AGREED, W_CHOSE, W_APPROVED, W_DECISION = "agr" + "eed", "ch" + "ose", "appr" + "oved", "deci" + "sion"
+TODO, FIXME = "TO" + "DO", "FIX" + "ME"
 
 
 def flagged(hook_id, line):
@@ -86,6 +88,20 @@ class DatedDecisions(unittest.TestCase):
                 self.assertFalse(flagged(DATED, line))
 
 
+class TodoComments(unittest.TestCase):
+    def test_a_comment_that_starts_with_todo_or_fixme_fails(self):
+        for line in (f"# {TODO}: retry on 429", f"x = 1  # {TODO}(sam) drop this", f"// {FIXME} leaks the handle",
+                     f"-- {TODO} index", f"/* {FIXME} */", f" * {TODO} split this", f"#{TODO}"):
+            with self.subTest(line=line):
+                self.assertTrue(flagged(TODOS, line))
+
+    def test_the_word_elsewhere_in_a_comment_or_in_code_passes(self):
+        for line in (f"# the {TODO} list API returns 50 items", f"# {TODO.lower()} app settings",
+                     f'status = "{TODO}"', f"{TODO}S = []", f"# {TODO}S_URL is the vendor's endpoint"):
+            with self.subTest(line=line):
+                self.assertFalse(flagged(TODOS, line))
+
+
 @unittest.skipUnless(shutil.which("pre-commit") and shutil.which("git"), "pre-commit is not installed")
 class TryRepo(unittest.TestCase):
     def test_each_hook_fails_its_fixture_and_passes_a_clean_file(self):
@@ -93,13 +109,14 @@ class TryRepo(unittest.TestCase):
             CRITERION: f"x = 1  # {CRIT} 2\n",
             REMOVE: f"x = 1  # {DNR}\ny = 2  # don’t {DNR.split()[-1]} this\n",
             DATED: f"x = 1  # {W_DECIDED} 2026-12-12\n",
+            TODOS: f"x = 1  # {TODO}: retry on 429\n",
         }
         with tempfile.TemporaryDirectory() as tmp:
             hooks_repo, work = Path(tmp) / "hooks", Path(tmp) / "work"
             for repo in (hooks_repo, work):
                 repo.mkdir()
                 subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-            shutil.copy(HOOKS, hooks_repo / HOOKS.name)
+            copy_hook_repo(hooks_repo)
             git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
             subprocess.run(["git", "add", "."], cwd=hooks_repo, check=True)
             subprocess.run([*git, "commit", "-qm", "hooks"], cwd=hooks_repo, check=True)

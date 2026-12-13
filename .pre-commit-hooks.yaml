@@ -29,3 +29,24 @@
   entry: '(?i)(?:(?:^|\s)(?:#|//|--\s|/\*)|^\s*\*)(?=.*\b(?:decided|decision|agreed|chose|chosen|approved)\b).*\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4})\b'
   files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
   exclude: '^docs/'
+- id: no-todo-comments
+  name: no TODO or FIXME comments
+  description: Flags a code or config comment that starts with TODO or FIXME; the work goes to a ticket.
+  language: pygrep
+  entry: '(?:(?:^|\s)(?:#|//|--\s|/\*)|^\s*\*)\s*(?:TODO|FIXME)\b'
+  files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
+  exclude: '^docs/'
+- id: no-name-echo-comments
+  name: no comments that only repeat the next line's name
+  description: Flags a whole-line comment whose words are the name defined or used on the next code line.
+  language: python
+  entry: no-name-echo-comments
+  files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
+  exclude: '^docs/'
+- id: no-name-echo-docstrings
+  name: no docstrings that only repeat the name
+  description: Flags a Python function or class whose one-line docstring is its name in words.
+  language: python
+  entry: no-name-echo-docstrings
+  files: '\.py$'
+  exclude: '^docs/'

@@ -7,7 +7,9 @@ import subprocess
 import unittest
 from pathlib import Path
 
+from comment_lint.echo import echo_comments, echo_docstrings
 from tests.test_comment_hooks import ALL
+from tests.test_name_echo_hooks import COMMENTS, DOCSTRINGS
 from tests.test_tracker_id_hook import HOOK_ID, hook
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,8 +49,9 @@ class Pipeline(unittest.TestCase):
 
 
 class RepoIsClean(unittest.TestCase):
-    """Each comment hook's regex over every tracked file it would check, as pre-commit's pygrep does (on bytes), so no
-    install is needed. It covers the hooks newer than the release tag .pre-commit-config.yaml pins, too."""
+    """Each comment hook over every tracked file it would check, without pre-commit: the regex hooks as pygrep applies
+    them (on bytes), the name-echo hooks by calling their checks. It covers the hooks newer than the release tag
+    .pre-commit-config.yaml pins, too."""
 
     def test_no_tracked_file_fails_a_comment_hook(self):
         files = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, text=True,
@@ -65,6 +68,20 @@ class RepoIsClean(unittest.TestCase):
                 for n, line in enumerate(path.read_bytes().splitlines(), 1):
                     if re.search(h["entry"].encode(), line):
                         hits.append(f"{hook_id}: {name}:{n}")
+        self.assertEqual(hits, [])
+
+    def test_no_tracked_file_fails_a_name_echo_hook(self):
+        files = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, text=True,
+                               check=True).stdout.split("\0")
+        hits = []
+        for hook_id, check in ((COMMENTS, lambda t, n: echo_comments(t.splitlines(), n)),
+                               (DOCSTRINGS, lambda t, _: echo_docstrings(t))):
+            h = hook(hook_id)
+            for name in files:
+                path = ROOT / name
+                if not name or not re.search(h["files"], name) or re.search(h["exclude"], name) or not path.is_file():
+                    continue
+                hits += [f"{hook_id}: {name}:{n}" for n, _ in check(path.read_text(encoding="utf-8"), name)]
         self.assertEqual(hits, [])
 
 

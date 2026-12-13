@@ -19,6 +19,11 @@ Give each comment one or more verdicts, from the policy's sections, for example 
   define the rule centrally first; when that needs a decision, file a ticket (below).
 - **Fix the code**: the comment explains a surprise in our own code.
 
+Start from the lint: run the repository's pre-commit hooks, or the shared hooks with `pre-commit try-repo
+https://github.com/MichaelHeaton/skills --files <files>` where the repository does not use them yet. A comment a hook
+flags is a Delete (or Trim) with the hook id as its reason, not judged again; spend the judgement on the rest. Most
+comments a hook passes still say nothing the code cannot, so the policy's Keep list, not the lint, decides them.
+
 ## When it can't be settled here
 
 When a comment needs a decision this check can't make (a reason that can't be found, a decision still pending, a rule nobody wrote down), file a ticket for it. Don't leave the question in a chat or in another ticket's comments. The ticket says what was found, where, and what decision is needed, so that whoever picks it up, a person or an agent, can settle it.
