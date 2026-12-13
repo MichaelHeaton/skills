@@ -238,6 +238,13 @@
     [
      1
     ]
+   ],
+   [
+    "g.go",
+    "// Hold the lock until the PR merges.\n",
+    [
+     1
+    ]
    ]
   ],
   "pass": [
@@ -252,6 +259,18 @@
    [
     "c.md",
     "This stays until the migration lands.\n"
+   ],
+   [
+    "d.py",
+    "# Poll until the pipeline is done.\n# Block until the pod is deployed, then read its logs.\n"
+   ],
+   [
+    "e.go",
+    "// Retry until the job merges or the budget runs out.\n// Cache the token and drop it when it expires.\n"
+   ],
+   [
+    "f.sh",
+    "# Objects expire after 30 days: a plan is only useful until its PR merges.\n"
    ]
   ]
  },

@@ -79,10 +79,11 @@ what pre-commit reports. Their fixtures are files of each type in `tests/fixture
   the end of the comment, `( )`, `( / )`, `(,` and `, )`.
 - `no-doubled-full-stops`: two full stops right after a letter or a closing bracket, in a code comment or in Markdown
   text. An ellipsis, `../`, a `1..5` range and an RST `.. _name:` target pass.
-- `no-until-workaround-comments`: a note that waits for other work: "until" followed by a finishing verb (lands,
-  merges, ships, moves, is fixed, is deployed, is retired, is done) or by "a change", "the migration" and the like;
-  "only until", "temporary until", "until then", "for now"; "remove this once". A loop that runs until a lock is free
-  passes.
+- `no-until-workaround-comments`: a note that waits for other work: "until it moves" (or lands, ships, is retired),
+  "until the PR merges", "until the migration is done", where "until" names a PR, ticket, change, migration, patch,
+  upgrade or cutover; "until a change", "only until", "temporary until", "until then", "for now"; "remove this once".
+  A comment about what the code waits for passes: "poll until the pipeline is done", "retry until the job merges",
+  "until its PR merges", "drop it when it expires".
 - `no-history-comments`: a past-tense story: "were refused ..., so", "so ... never shipped", "was once", "it used to",
   "before this fix", "fixes a bug", "formerly", "moved here from".
 - `no-literal-newline-in-markdown`: a backslash and `n` in Markdown text outside fences and code spans, where a line

@@ -26,14 +26,19 @@ BROKEN_PUNCTUATION = re.compile(r"\s\($|\(\s+\)|\(\s*[,;/]+\s*\)|\(\s*,|,\s+\)")
 # Only after a letter or a closing bracket: an ellipsis, `../`, `'..'`, a `1..5` range and an RST `.. _x:` pass.
 DOUBLED_FULL_STOP = re.compile(r"(?<=[A-Za-z)\]])\.\.(?![.\w/\\])")
 
-DONE_VERBS = (r"lands?|landed|merges|is\s+merged|ships|shipped|is\s+fixed|gets\s+fixed|is\s+deployed|moves|is\s+moved|"
-              r"is\s+retired|retires|is\s+migrated|migrates|goes\s+away|is\s+done")
+# A note waits on work when "until" names the work: `it`/`this`/`that` moving or landing, or a PR, ticket, change or
+# migration finishing. A job, pod, lock or pipeline finishing is what the code waits for, so those pass.
+STATUS_VERBS = (r"lands?|landed|ships|shipped|moves|is\s+moved|is\s+retired|retires|is\s+migrated|migrates|"
+                r"goes\s+away")
+DONE_VERBS = rf"{STATUS_VERBS}|merges|is\s+merged|is\s+fixed|gets\s+fixed|is\s+deployed|is\s+done"
+WORK = r"pr|pull\s+request|ticket|change|migration|fix|patch|upgrade|cutover|refactor|rewrite"
 WORKAROUND = re.compile(
-    rf"\buntil\b[^.;]*\b(?:{DONE_VERBS})\b"
+    rf"\buntil\s+(?:it|this|that)\s+(?:{STATUS_VERBS})\b"
+    rf"|\buntil\s+(?:the|a|this|that|our)\s+(?:[\w-]+\s+){{0,2}}?(?:{WORK})\b[^.;,:]*?\s(?:{DONE_VERBS})\b"
     r"|\buntil\s+(?:a|the|this|that|someone|we)\s+(?:change|pr|fix|patch|migration|upgrade|release|rollout|cutover"
     r"|ticket)\b"
     r"|\b(?:only|temporar(?:y|ily))\s+until\b|\buntil\s+then\b|\bfor\s+now\b"
-    r"|\b(?:remove|drop|delete|revert)\s+(?:this|it|these|me)\b[^.;]*\b(?:once|when|after)\b",
+    r"|\b(?:remove|drop|delete|revert)\s+(?:this|these|me)\b[^.;]*\bonce\b",
     re.I)
 
 HISTORY = re.compile(
