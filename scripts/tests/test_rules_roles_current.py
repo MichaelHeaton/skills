@@ -66,6 +66,13 @@ class RulesAndRolesCurrent(unittest.TestCase):
             with self.subTest(role=name):
                 self.assertNotIn("Scheduled coordinator", line)
 
+    def test_rule_4_covers_someone_elses_pr_behind_or_conflicted(self):
+        r4 = flat(rule(4))
+        self.assertIn("never merge the default branch into its branch yourself and never push a commit to it", r4)
+        self.assertIn("`PUT /repos/{owner}/{repo}/pulls/{n}/update-branch`", r4)
+        self.assertRegex(r4, r"\*\*Conflicts\*\*.*start the coder on the pull request.*merge-main mode")
+        self.assertIn("only commits by the App or the owner, so one commit pushed from a session locks the coder out", r4)
+
     def test_agent_writes_its_own_claim_comment(self):
         r12 = flat(rule(12))
         self.assertIn("you write the claim comment yourself", r12)
