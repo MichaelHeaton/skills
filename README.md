@@ -118,7 +118,9 @@ skill name it and copy none of it; `python3 -m unittest tests.test_comment_polic
 it appear in another instruction file. It lives in the comment-check skill's folder so it ships with the skill.
 
 skills runs the same hooks on itself: its own [.pre-commit-config.yaml](.pre-commit-config.yaml) pins its own tag, as
-every other repo does, so Renovate bumps it the same way, and [.woodpecker/lint.yaml](.woodpecker/lint.yaml) runs
+every other repo does, so Renovate bumps it the same way through [renovate.json](renovate.json). That config turns
+on only the `pre-commit` manager, which Renovate leaves off by default; other dependency bumps here are out of its
+scope until someone asks for them. [.woodpecker/lint.yaml](.woodpecker/lint.yaml) runs
 `pre-commit run --all-files` on each pull request and reports the commit status `ci/woodpecker/pr/lint` (not a
 required check). Run it locally with `pre-commit run --all-files`. Tests: `python3 -m unittest tests.test_self_lint`,
 which also applies every comment hook to every tracked file without pre-commit installed, including hooks newer
