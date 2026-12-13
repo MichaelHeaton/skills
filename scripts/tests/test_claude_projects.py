@@ -102,6 +102,15 @@ class KnownBad(Base):
         self.edit("_template.md", " in patch mode", "")
         self.assertFails("App PR rule")
 
+    def test_template_lets_session_merge_main_into_someone_elses_pr(self):
+        self.edit("_template.md", "never merge main into its branch here and never push to it",
+                  "merge main into its branch and push it")
+        self.assertFails("someone else's PR is brought up to date by update-branch or the coder")
+
+    def test_template_drops_update_branch_for_someone_elses_pr(self):
+        self.edit("_template.md", "Behind with no conflicts: call GitHub's update-branch on it.", "")
+        self.assertFails("someone else's PR is brought up to date by update-branch or the coder")
+
     def test_template_drops_coder_by_ref(self):
         self.edit("_template.md", "Tickets go to the coder by ref", "Give tickets to a sub-agent")
         self.assertFails("tickets go to the coder by ref")
