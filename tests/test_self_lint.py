@@ -7,6 +7,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
+from tests.test_comment_hooks import ALL
 from tests.test_tracker_id_hook import HOOK_ID, hook
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,22 +47,24 @@ class Pipeline(unittest.TestCase):
 
 
 class RepoIsClean(unittest.TestCase):
-    """The hook's regex over every tracked file it would check, as pre-commit's pygrep does, so no install is needed."""
+    """Each comment hook's regex over every tracked file it would check, as pre-commit's pygrep does (on bytes), so no
+    install is needed. It covers the hooks newer than the release tag .pre-commit-config.yaml pins, too."""
 
-    def test_no_tracked_file_has_a_tracker_id_in_a_comment(self):
-        h = hook()
+    def test_no_tracked_file_fails_a_comment_hook(self):
         files = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, text=True,
                                check=True).stdout.split("\0")
         hits = []
-        for name in files:
-            if not name or not re.search(h["files"], name) or re.search(h["exclude"], name):
-                continue
-            path = ROOT / name
-            if not path.is_file():
-                continue
-            for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-                if re.search(h["entry"], line):
-                    hits.append(f"{name}:{n}")
+        for hook_id in (HOOK_ID, *ALL):
+            h = hook(hook_id)
+            for name in files:
+                if not name or not re.search(h["files"], name) or re.search(h["exclude"], name):
+                    continue
+                path = ROOT / name
+                if not path.is_file():
+                    continue
+                for n, line in enumerate(path.read_bytes().splitlines(), 1):
+                    if re.search(h["entry"].encode(), line):
+                        hits.append(f"{hook_id}: {name}:{n}")
         self.assertEqual(hits, [])
 
 

@@ -46,9 +46,10 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    - **The repository's hard rules and obvious security problems.** Secrets, access checks, deleted history,
      tenant leaks, as the repository's `REVIEW.md` lists them.
    - **Comments.** Each code comment the diff adds or changes, checked with the `comment-check` skill
-     (`skills/comment-check/SKILL.md`) in its PR-diff mode. A comment that doesn't earn its place is a finding on
-     the line, class `comment-placement`, for the author to fix in this pull request. One that needs a decision says
-     so, so it can become a ticket.
+     (`skills/comment-check/SKILL.md`) in its PR-diff mode, against the comment policy
+     ([skills/comment-check/policy.md](../skills/comment-check/policy.md)). A comment that doesn't earn its place is
+     a finding on the line, class `comment-placement`, for the author to fix in this pull request. One that needs a
+     decision says so, so it can become a ticket.
    - **Removals** (Chesterton's fence). Anything the diff removes, deletes or replaces that already exists
      (a workflow, a gate, a script, a Vault path, a setting, a rule) must have a reason stated in the pull request or
      its ticket for why it was built and why that reason no longer holds. A removal with no stated reason is an
