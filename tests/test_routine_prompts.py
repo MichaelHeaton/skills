@@ -630,5 +630,46 @@ class ConflictPatchRecipe(unittest.TestCase):
         self.assertIn("If it prints `no path changed on both sides`", CODER_ROUTINE)
 
 
+class PrePushGate(unittest.TestCase):
+    """The coder runs scripts/pre_push_gate.py before every Agent Author PR call and quotes its first line. Every
+    test fails on the prompts as they were, which ran `pre-commit run --files` on a hand-picked list and named no
+    gate."""
+
+    def test_gate_runs_before_every_patch_and_dispatch(self):
+        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+            with self.subTest(name):
+                flat = " ".join(text.split())
+                gate = flat.index("scripts/pre_push_gate.py --repo . --base origin/<base>")
+                self.assertLess(gate, flat.index("git diff --full-index origin/main HEAD | gzip -9"))
+                self.assertIn("--review-round", flat)
+                self.assertIn("pre-commit run --from-ref origin/<base> --to-ref HEAD", flat)
+                self.assertIn("`pre-push gate: PASS (...)`", flat)
+        self.assertLess(CODER_ROUTINE.index("pre_push_gate.py"),
+                        CODER_ROUTINE.index("gh workflow run agent-author-pr.yml --repo"))
+
+    def test_description_is_rebuilt_not_patched(self):
+        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+            with self.subTest(name):
+                flat = " ".join(text.split())
+                self.assertIn("never patched", flat)
+                self.assertIn("`## References`", flat)
+
+    def test_merge_main_is_checked_for_dropped_edits(self):
+        self.assertIn("--review-round --before <old head sha> --after <new head sha>", CODER_ROUTINE)
+        self.assertIn("--review-round --before HEAD^1 --after HEAD", CODER_ROUTINE)
+        self.assertIn("--review-round --before <old head>", " ".join(CODER_ROLE.split()))
+
+    def test_evidence_comment_quotes_the_gate(self):
+        step6 = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("6. "))
+        self.assertIn("the pre-push gate's first line", step6)
+        step8 = re.search(r"\n8\. (.*?)\n9\. ", CODER_ROLE, re.S).group(1)
+        self.assertIn("pre-push gate: PASS (...)", step8)
+
+    def test_reason_is_recorded_next_to_the_prompt(self):
+        header = " ".join(read("profiles/routines/coder.md").split("## Prompt")[0].split())
+        self.assertIn("scripts/pre_push_gate.py", header)
+        self.assertIn("a patch fires no git hook", header)
+
+
 if __name__ == "__main__":
     unittest.main()

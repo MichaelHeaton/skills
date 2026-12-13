@@ -155,6 +155,26 @@ Registered in user settings, the hook runs in whatever repo the session's workin
 does, should write its own files (the review body, comments) outside any checked-out repo, or a PR's own hooks run.
 
 Agents push through Agent Author PR patches, not `git commit`, so a git pre-commit hook never fires for them, and a
-repo the coder clones next to skills is outside the hook's working directory. So the coder also runs
-`pre-commit run --files <changed files>` itself before building a patch ([roles/coder.md](roles/coder.md) step 6).
+repo the coder clones next to skills is outside the hook's working directory. So the coder lints the committed
+patch itself with the pre-push gate below before building it ([roles/coder.md](roles/coder.md) step 6).
 Tests: `python3 -m unittest tests.test_pre_commit_stop_hook`.
+
+## Pre-push gate
+
+[scripts/pre_push_gate.py](scripts/pre_push_gate.py) is the check the coder runs in the target repository's clone
+before every Agent Author PR call (a new pull request, a fix push or a merge-main). It refuses the push (exit 1) and
+prints what to fix when:
+
+- **lint** fails: `pre-commit run --from-ref <base> --to-ref HEAD`, the same files CI lints, whole files, so an old
+  hit in a touched file is the pull request's to fix;
+- **the description** (`--body`) names a file or test that is not in the diff, an API version that no
+  `openapi.yaml` or `service.yaml` the diff changes has at HEAD (spec files of other services are not compared), or
+  says `No doc impact:` while docs changed. Fenced code blocks and a `## References` section are not checked, so
+  unchanged files can be named there;
+- **a review round** (`--review-round`) is behind the base, or, with `--before <head before the merge> --after
+  <merge commit>`, the merge dropped a line the pull request had added (`--accept-dropped <path>` for a deliberate
+  one, with the reason in the description).
+
+Its first output line, `pre-push gate: PASS (...)` or `pre-push gate: FAIL (...)`, is the one the coder quotes in
+its ticket comment. Exit 2 means bad arguments or no such base. Tests:
+`python3 -m unittest scripts.tests.test_pre_push_gate`.
