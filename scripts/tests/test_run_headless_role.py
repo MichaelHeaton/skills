@@ -267,11 +267,18 @@ class HeadlessWrapper(unittest.TestCase):
         for name in ("homelab-infra", "iris", "nexus", "skills", "platform-bootstrap", "agent-terrarium",
                      "nexus-sandbox", "agentic-workspace", "homelab-dispatch", "nexus-infra", "nexus-edge",
                      "harness-mods", "my-workbench", "minecraft-modpack-cp-verdant"):
+            name = f"MichaelHeaton/{name}"
             with self.subTest(repo=name):
-                r = self.run_wrapper("--role", "pr-reviewer", "--repo", f"MichaelHeaton/{name}", "--pr", "7",
+                r = self.run_wrapper("--role", "pr-reviewer", "--repo", name, "--pr", "7",
                                      "--tool-set", str(self.tool_set), "--dry-run")
                 self.assertEqual(r.returncode, 0, r.stderr)
-        for name in ("MichaelHeaton/memory", "someone/homelab-infra", "someone/nexus-edge"):
+        for name in ("SpecterRealm/minecraft-packforge",):
+            with self.subTest(repo=name):
+                r = self.run_wrapper("--role", "pr-reviewer", "--pr", f"{name}#7",
+                                     "--tool-set", str(self.tool_set), "--dry-run")
+                self.assertEqual(r.returncode, 0, r.stderr)
+        for name in ("MichaelHeaton/memory", "someone/homelab-infra", "someone/nexus-edge",
+                     "MichaelHeaton/minecraft-packforge", "SpecterRealm/homelab-infra"):
             with self.subTest(repo=name):
                 r = self.run_wrapper("--role", "pr-reviewer", "--repo", name, "--pr", "7",
                                      "--tool-set", str(self.tool_set), "--dry-run")
@@ -283,7 +290,7 @@ class HeadlessWrapper(unittest.TestCase):
         prompt = (ROOT / "profiles/routines/pr-reviewer.md").read_text()
         named = re.search(r"PR reviewer agent for Michael's repositories \(([^)]*)\)", prompt)
         self.assertIsNotNone(named, "reviewer prompt no longer lists its repositories in the expected sentence")
-        prompt_repos = {f"MichaelHeaton/{n.strip()}" for n in named.group(1).split(",")}
+        prompt_repos = {n.strip() for n in named.group(1).split(",")}
         script = (ROOT / "scripts/run-headless-role.sh").read_text()
         scope = re.search(r'^REVIEWER_REPOS="([^"]*)"', script, re.M)
         self.assertIsNotNone(scope)
@@ -295,15 +302,19 @@ class HeadlessWrapper(unittest.TestCase):
         managed = (ROOT / "profiles/managed-agents/agents/pr-reviewer.md").read_text()
         script = (ROOT / "scripts/run-headless-role.sh").read_text()
         r = re.search(r"PR reviewer agent for Michael's repositories \(([^)]*)\)", routine)
-        m = re.search(r"For each repository in ([^()]*?) \(owner MichaelHeaton\)", managed)
+        m = re.search(r"For each repository in ([^()]*?) \(each named owner/name", managed)
         s = re.search(r'^REVIEWER_REPOS="([^"]*)"', script, re.M)
         self.assertTrue(r and m and s, "a reviewer repo list is missing or reworded")
         from_routine = {n.strip() for n in r.group(1).split(",")}
         from_managed = {n.strip() for n in m.group(1).split(",")}
-        from_script = {n.removeprefix("MichaelHeaton/") for n in s.group(1).split()}
+        from_script = set(s.group(1).split())
         self.assertEqual(from_routine, from_managed)
         self.assertEqual(from_routine, from_script)
-        self.assertTrue({"harness-mods", "nexus-infra", "nexus-edge", "minecraft-modpack-cp-verdant"} <= from_routine)
+        for name in from_routine:
+            self.assertRegex(name, r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "a reviewer repo is not named owner/name")
+        self.assertTrue({"MichaelHeaton/harness-mods", "MichaelHeaton/nexus-infra", "MichaelHeaton/nexus-edge",
+                         "MichaelHeaton/minecraft-modpack-cp-verdant", "SpecterRealm/minecraft-packforge"}
+                        <= from_routine)
 
     def test_other_roles_keep_the_demo_sandbox_fence(self):
         r = self.run_wrapper("--role", "coder", "--ticket", "EX-1632", "--repo", "MichaelHeaton/nexus-sandbox",
