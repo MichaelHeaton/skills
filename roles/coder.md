@@ -82,8 +82,8 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    comment.
    **Re-read the ticket** with `get_ticket` before every Agent Author PR call and read its status, waits, blockers,
    approval, comments since your claim comment and attachments. Stop under Stops on a hold, a block or an owner
-   direction nothing has answered; answer one with a ticket comment that quotes its first 40 characters, or
-   follow it. Post each
+   direction nothing has answered; answer one with a ticket comment that quotes its first 40 characters (a short
+   one in a `>` line), or follow it. Post each
    criterion's evidence as a ticket comment (`Criterion N`, the verify step's command and its output in a fenced
    block) before you tick it, and read the ticket again after that comment so the gate sees it.
    **Pre-push gate** before building the patch, for every Agent Author PR call (a new pull request, a fix push or

@@ -18,7 +18,8 @@ It refuses the push (exit 1) and prints what to fix when any of these fail:
   the old token stays with the reviewer.
 - ticket (with --ticket, the get_ticket JSON the coder saved just before the push): the ticket is not held, blocked,
   waiting or closed, and no owner comment after the run's claim comment is still unanswered (an answer is a
-  comment by someone else that quotes the first 40 characters of it); every criterion
+  comment by someone else that quotes the first 40 characters of it, a direction shorter than that in a `>` line);
+  every criterion
   ticked done has a comment after the claim that names it (`Criterion N`), quotes a backticked command from its
   verify step and has a fenced output block; the description names a ticket for every follow-up or later; and a
   diff that changes an approved file under docs/design/ has a `sign-off: approved` line in a comment by the
@@ -375,14 +376,21 @@ def claim_index(comments, run_id):
 
 
 def squash(text):
-    return re.sub(r"\s+", " ", text or "").strip().lower()
+    unquoted = re.sub(r"(?m)^[ \t]*>+[ \t]?", "", text or "")
+    return re.sub(r"\s+", " ", unquoted).strip().lower()
 
 
 def answers(candidate, direction, owner):
     if (candidate.get("author") or "").lower() == owner:
         return False
     quoted = squash(direction.get("body"))[:40]
-    return bool(quoted) and quoted in squash(candidate.get("body"))
+    if not quoted:
+        return False
+    body = candidate.get("body") or ""
+    if len(squash(direction.get("body"))) >= 40:
+        return quoted in squash(body)
+    lines = [line for line in body.splitlines() if line.lstrip().startswith(">")]
+    return bool(re.search(r"(?<!\w)" + re.escape(quoted) + r"(?!\w)", squash("\n".join(lines))))
 
 
 def check_ticket(repo, base, ticket_file, run_id, body):
@@ -416,7 +424,7 @@ def check_ticket(repo, base, ticket_file, run_id, body):
                 continue
             if not any(answers(c, comment, owner) for c in after[i + 1:]):
                 problems.append(f"owner comment of {comment.get('created_at', 'unknown time')} is unanswered since "
-                                f"the claim: answer it on the ticket or follow it, then stop if it says hold. "
+                                f"the claim: answer it with a ticket comment that quotes its first 40 characters (a short one in a `>` line), or follow it, then stop if it says hold. "
                                 f"\"{(comment.get('body') or '')[:100]}\"")
     problems += criteria_evidence(ticket, after)
     problems += bare_follow_ups(body)

@@ -512,6 +512,25 @@ class TicketChecks(Repo):
         quoted = {"author": "iris-agent-coder", "body": "> Hold this, do not push\nStopping.", "created_at": "t4"}
         self.assertEqual(self.run_ticket(ticket([hold, evidence, quoted], criteria=self.criteria()))[0], 0)
 
+    def test_short_owner_direction_needs_a_quote_line(self):
+        for word in ("Hold", "Stop"):
+            direction = {"author": "Michael", "body": word, "created_at": "t2"}
+            evidence = {"author": "iris-agent-coder", "body": EVIDENCE + "\nStopping rule not hit; threshold ok.",
+                        "created_at": "t3"}
+            code, out = self.run_ticket(ticket([direction, evidence], criteria=self.criteria()))
+            self.assertEqual(code, 1, word)
+            self.assertIn("owner comment", out)
+            self.assertIn("quotes its first 40 characters", out)
+            quoted = {"author": "iris-agent-coder", "body": f"> {word}\nAcknowledged, stopping.", "created_at": "t4"}
+            self.assertEqual(self.run_ticket(ticket([direction, evidence, quoted], criteria=self.criteria()))[0], 0)
+
+    def test_block_quote_of_multi_line_direction_answers(self):
+        direction = {"author": "Michael", "body": "Please hold.\nI want to look at the role text first before you push.",
+                     "created_at": "t2"}
+        answer = {"author": "iris-agent-coder", "body": "> Please hold.\n> I want to look at the role text first "
+                  "before you push.\nStopping.", "created_at": "t3"}
+        self.assertEqual(self.run_ticket(ticket([direction, answer]))[0], 0)
+
     def test_owner_comment_before_claim_is_ignored(self):
         data = ticket()
         data["ticket"]["comments"].insert(0, {"author": "Michael", "body": "old", "created_at": "t0"})
