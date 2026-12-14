@@ -137,7 +137,8 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    have the same cause when they have the same class and the same check would catch both. Search before filing:
    read the class ticket's links for open prevention tickets, and search for open `code-review` tickets whose title
    starts `Prevent (<repo>):`. An open ticket that earlier prevention tickets for this cause were closed into (as
-   duplicates) is the cause's ticket too. Never read an error as "not found"; if the lookup errors, file nothing and
+   duplicates) is the cause's ticket too: reach it by also reading the class ticket's closed prevention links and
+   following each one's `duplicate_of` to an open ticket. Never read an error as "not found"; if the lookup errors, file nothing and
    list the unfiled prevention tickets (cause and check) in the step 8 comment.
    - A known cause: file no new ticket. Add a comment `<repo>#<pr> @ <sha>: <path:line> <one line>` and a relates
      link to the pull request's ticket. Its repeat count is the number of pull requests the ticket now records in

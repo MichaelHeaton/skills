@@ -87,6 +87,11 @@ class OnePerCause(unittest.TestCase):
         self.assertIn("A known cause: file no new ticket", ROLE)
         self.assertIn("instead of a new ticket", MANAGED)
 
+    def test_merged_into_ticket_is_reachable(self):
+        self.assertIn("closed prevention links and following each one's `duplicate_of`", ROUTINE)
+        self.assertIn("closed prevention links and", " ".join(ROLE.split()))
+        self.assertIn("`duplicate_of`", MANAGED)
+
     def test_code_check_is_filed_as_a_code_ticket(self):
         self.assertIn("the ticket is type code, with origin the PR's ticket", ROUTINE)
         self.assertIn("criteria each with a verify line", ROUTINE)
