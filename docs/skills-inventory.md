@@ -30,7 +30,7 @@ Staleness flag: `OK` means nothing stale found by a text search for retired tool
 | `skills/retro` | User-invoked session retrospective → environment improvements via writing-for-agents. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
 | `skills/setup-matt-pocock-skills` | One-time scaffold: Iris tracker docs, domain layout, AGENTS block. | 2026-11-26 | CHECK. Adapted for Iris + `docs/design/` — read `references/adaptation.md`. |
 | `skills/teach` | User-invoked multi-session teaching workspace (lessons, learning records, mission). | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
-| `skills/update-risk-evaluation` | Evaluates one pending update (current to target version): what changes, mitigations, risk rating with reasons and a cook time worked out from `config.json`, posted as one ticket comment. | 2026-12-06 | OK. Native skill; `scripts/update_eval.py` computes the same cook time and checks the comment's fields, for people and tests; tests in `scripts/tests/test_skill_update_risk_evaluation.py`. |
+| `skills/update-risk-evaluation` | Evaluates one pending update (current to target version): what changes, mitigations, risk rating with reasons and a cook time worked out from `config.json`, posted as one ticket comment. | 2026-12-06 | OK. Native skill; `skills/update-risk-evaluation/scripts/update_eval.py` computes the same cook time and checks the comment's fields, for people and tests; tests in `scripts/tests/test_skill_update_risk_evaluation.py`. |
 | `skills/writing-for-agents` | Writing style for skills, AGENTS.md, and agent-facing docs. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
 
 Notes for the cleanup:

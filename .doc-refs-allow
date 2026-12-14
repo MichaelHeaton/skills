@@ -1,0 +1,25 @@
+# Paths and make targets that docs here name on purpose although this repository does not have them: files in other
+# repositories, and layouts a design describes before they exist. Read by the doc-paths-exist and
+# doc-make-targets-exist hooks.
+
+# homelab-infra, my-workbench and iris
+scripts/lint.sh
+scripts/post_pr_review.py
+scripts/agent_author_pr.py
+.github/workflows/static-checks.yml
+gitops/platform/headless-runner/*
+docs/design/agent-roles-and-sweep.md
+docs/design/tickets.md
+runner/tool-set-pr-reviewer.json
+make cloud-setup
+make install-system
+
+# Layouts the design docs propose
+answers/*
+references/iris-*.md
+references/workflow-status.md
+skills/start-ticket/SKILL.md
+
+# Files the skill-folder docs name relative to their skill
+references/provenance.md
+references/adaptation.md

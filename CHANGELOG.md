@@ -4,6 +4,15 @@ The pre-commit hooks other repos pin by tag. A Renovate bump of `rev` does not a
 tag brings when it moves to that tag. Why each hook exists, and what it leaves to the reviewer:
 [docs/decisions/comment-lint-hooks.md](docs/decisions/comment-lint-hooks.md).
 
+## v0.5.0
+
+- `doc-paths-exist`: new. Fails a Markdown relative link or backticked repo path that does not exist. Mark an example
+  with `<!-- doc-refs: ignore -->` on its line or the line above, or list it in `.doc-refs-allow`.
+- `doc-make-targets-exist`: new. Fails a `make <target>` in a Markdown code span or fenced block when the root Makefile
+  has no such target.
+- `check-scripts-wired-in`: new. Fails a `scripts/check_*.py` that no file in `.woodpecker/` or `.github/workflows/`
+  names. Override `files` to check another pattern.
+
 ## v0.4.0
 
 - `no-section-banner-comments`: new. Fails a whole-line comment that is a decoration rule, alone or around a few

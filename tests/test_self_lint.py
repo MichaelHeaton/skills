@@ -11,6 +11,7 @@ from pathlib import Path
 from comment_lint.echo import echo_comments, echo_docstrings
 from comment_lint.patterns import CHECKS, read_lines
 from tests.test_comment_hooks import ALL
+from tests.test_comment_policy import DOC_REFERENCE_HOOKS
 from tests.test_name_echo_hooks import COMMENTS, DOCSTRINGS
 from tests.test_pattern_hooks import reads
 from tests.test_tracker_id_hook import HOOK_ID, HOOKS, hook
@@ -76,6 +77,7 @@ class RepoIsClean(unittest.TestCase):
 
     def test_every_hook_in_the_hook_file_is_checked_here(self):
         ids = re.findall(r"(?m)^- id: (\S+)$", HOOKS.read_text(encoding="utf-8"))
+        ids = [i for i in ids if i not in DOC_REFERENCE_HOOKS]
         self.assertEqual(sorted(ids), sorted([HOOK_ID, *ALL, COMMENTS, DOCSTRINGS, *CHECKS]))
 
     def test_no_tracked_file_fails_a_comment_hook(self):

@@ -26,7 +26,7 @@
 
 ## Update risk evaluation
 
-[skills/update-risk-evaluation](skills/update-risk-evaluation/SKILL.md) evaluates one pending software update: what changes between the two versions, what to mitigate first, a risk rating with reasons and a recommended cook time, posted as one ticket comment. Cook times, risk multipliers and required mitigations are in its `config.json`; `scripts/update_eval.py` computes the same cook time and checks a comment's fields, for a person or a test. The role [roles/update-evaluator.md](roles/update-evaluator.md) runs the skill read-only (web fetch, ticket read, ticket comment, no shell): it works out the cook time from `config.json` by the rule in the skill's step 5, and puts friction under **Unknown** in its comment because it cannot create tickets. Tests: `python3 -m unittest scripts.tests.test_skill_update_risk_evaluation`.
+[skills/update-risk-evaluation](skills/update-risk-evaluation/SKILL.md) evaluates one pending software update: what changes between the two versions, what to mitigate first, a risk rating with reasons and a recommended cook time, posted as one ticket comment. Cook times, risk multipliers and required mitigations are in its `config.json`; `skills/update-risk-evaluation/scripts/update_eval.py` computes the same cook time and checks a comment's fields, for a person or a test. The role [roles/update-evaluator.md](roles/update-evaluator.md) runs the skill read-only (web fetch, ticket read, ticket comment, no shell): it works out the cook time from `config.json` by the rule in the skill's step 5, and puts friction under **Unknown** in its comment because it cannot create tickets. Tests: `python3 -m unittest scripts.tests.test_skill_update_risk_evaluation`.
 
 ## Morning brief
 
@@ -121,6 +121,9 @@ repos:
       - id: no-history-comments
       - id: no-literal-newline-in-markdown
 ```
+
+The doc reference hooks arrive with the next tag, v0.5.0 (`doc-paths-exist`, `doc-make-targets-exist`,
+`check-scripts-wired-in`).
 
 A Renovate bump of `rev` does not add hook ids: a repo adds the new ids in the same change, or later.
 
