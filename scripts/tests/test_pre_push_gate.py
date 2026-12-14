@@ -454,3 +454,111 @@ class Arguments(Repo):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+CLAIM = "claim: coder, run run-1, instructions: skills@abc"
+EVIDENCE = "Criterion 1: `python3 -m unittest`\n```\nOK\n```"
+
+
+def ticket(comments=(), **fields):
+    base = {"ref": "T-1", "status": "in_progress", "owner": "Michael", "waiting": False, "wait_kind": None,
+            "blocked_by": [], "criteria": [{"text": "c", "done": False, "verify": "run `python3 -m unittest`"}],
+            "comments": [{"author": "iris-agent-coder", "body": CLAIM, "created_at": "t1"}, *comments]}
+    base.update(fields)
+    return {"ticket": base}
+
+
+class TicketChecks(Repo):
+    def run_ticket(self, data, body="Fix.\n", extra=()):
+        import json
+        self.runs = getattr(self, "runs", 0) + 1
+        self.write("app/server.py", f"def serve():\n    return {self.runs + 1}\n")
+        self.commit("change")
+        self.write(".git/ticket.json", json.dumps(data))
+        return self.gate("--ticket", str(self.dir / ".git" / "ticket.json"), "--run-id", "run-1", *extra, body=body)
+
+    def test_clean_ticket_passes(self):
+        code, out = self.run_ticket(ticket())
+        self.assertEqual(code, 0, out)
+
+    def test_hold_block_and_wait_refuse(self):
+        for fields in ({"status": "backlog"}, {"blocked_by": ["T-2"]}, {"waiting": True, "wait_kind": "person"}):
+            code, out = self.run_ticket(ticket(**fields))
+            self.assertEqual(code, 1, fields)
+            self.assertIn("ticket failed", out)
+
+    def test_unanswered_owner_comment_refuses_and_answer_allows(self):
+        owner = {"author": "Michael", "body": "hold this", "created_at": "t2"}
+        code, out = self.run_ticket(ticket([owner]))
+        self.assertEqual(code, 1)
+        self.assertIn("owner comment", out)
+        answer = {"author": "iris-agent-coder", "body": "ack, following it", "created_at": "t3"}
+        self.assertEqual(self.run_ticket(ticket([owner, answer]))[0], 0)
+
+    def test_owner_comment_before_claim_is_ignored(self):
+        data = ticket()
+        data["ticket"]["comments"].insert(0, {"author": "Michael", "body": "old", "created_at": "t0"})
+        self.assertEqual(self.run_ticket(data)[0], 0)
+
+    def test_missing_claim_comment_refuses(self):
+        data = ticket()
+        data["ticket"]["comments"] = []
+        self.assertEqual(self.run_ticket(data)[0], 1)
+
+    def criteria(self, done=True):
+        return [{"text": "c", "done": done, "verify": "run `python3 -m unittest`"}]
+
+    def test_ticked_criterion_without_evidence_refuses(self):
+        code, out = self.run_ticket(ticket(criteria=self.criteria()))
+        self.assertEqual(code, 1)
+        self.assertIn("criterion 1 is ticked", out)
+
+    def test_ticked_criterion_with_evidence_allows(self):
+        comment = {"author": "iris-agent-coder", "body": EVIDENCE, "created_at": "t2"}
+        self.assertEqual(self.run_ticket(ticket([comment], criteria=self.criteria()))[0], 0)
+
+    def test_evidence_must_quote_verify_command_and_output(self):
+        for text in ("Criterion 1: done", "Criterion 1: `python3 -m unittest` passed",
+                     "Criterion 1: ```\nOK\n```", "```\nOK\n```\n`python3 -m unittest`\n```\nOK\n```"):
+            comment = {"author": "iris-agent-coder", "body": text, "created_at": "t2"}
+            self.assertEqual(self.run_ticket(ticket([comment], criteria=self.criteria()))[0], 1, text)
+
+    def test_unticked_criterion_needs_no_evidence(self):
+        self.assertEqual(self.run_ticket(ticket(criteria=self.criteria(False)))[0], 0)
+
+    def test_bare_follow_up_refuses_and_ticketed_allows(self):
+        code, out = self.run_ticket(ticket(), body="Fix.\nThe rest is a follow-up.\nDo it later.\n")
+        self.assertEqual(code, 1)
+        self.assertEqual(out.count("defers work"), 2)
+        self.assertEqual(self.run_ticket(ticket(), body="Fix.\nThe rest is a follow-up in SKILLS-9.\n")[0], 0)
+
+    def test_later_than_and_fenced_text_are_not_follow_ups(self):
+        body = "Fix, no later than now.\n```\nfollow-up\n```\n"
+        self.assertEqual(self.run_ticket(ticket(), body=body)[0], 0)
+
+    def design(self, status):
+        self.git("checkout", "-q", "main")
+        self.write("docs/design/x.md", f"# x\n\nStatus: {status}\n")
+        self.commit("design")
+        self.git("checkout", "-q", "pr")
+        self.git("merge", "-q", "--no-edit", "main")
+        self.write("docs/design/x.md", f"# x\n\nStatus: {status}\n\nmore\n")
+
+    def test_approved_design_change_needs_owner_sign_off(self):
+        self.design("approved")
+        code, out = self.run_ticket(ticket())
+        self.assertEqual(code, 1)
+        self.assertIn("approved design doc", out)
+        agent = {"author": "iris-agent-coder", "body": "design sign-off: ok", "created_at": "t2"}
+        self.assertEqual(self.run_ticket(ticket([agent]))[0], 1)
+        owner = {"author": "Michael", "body": "Design sign-off: approved", "created_at": "t3"}
+        answer = {"author": "iris-agent-coder", "body": "noted", "created_at": "t4"}
+        self.assertEqual(self.run_ticket(ticket([owner, answer]))[0], 0)
+
+    def test_draft_design_change_needs_no_sign_off(self):
+        self.design("draft")
+        self.assertEqual(self.run_ticket(ticket())[0], 0)
+
+    def test_run_id_needs_ticket(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            gate.main(["--repo", str(self.dir), "--run-id", "x"])

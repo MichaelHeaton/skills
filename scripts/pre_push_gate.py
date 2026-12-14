@@ -16,6 +16,11 @@ It refuses the push (exit 1) and prints what to fix when any of these fail:
   outside the changed lines. Each token is fixed in the pull request, or listed in the description under
   `## Old wording kept on purpose` as a bullet naming the token with a reason. Judging prose that does not carry
   the old token stays with the reviewer.
+- ticket (with --ticket, the get_ticket JSON the coder saved just before the push): the ticket is not held, blocked,
+  waiting or closed, and no owner comment after the run's claim comment is still unanswered; every criterion
+  ticked done has a comment after the claim that names it (`Criterion N`), quotes a backticked command from its
+  verify step and has a fenced output block; the description names a ticket for every follow-up or later; and a
+  diff that changes an approved file under docs/design/ has a sign-off comment by the ticket's owner.
 - merge (with --review-round): HEAD contains the base, and with --before and --after, the merge from `before` to
   `after` kept every line the PR itself had added.
 
@@ -23,11 +28,12 @@ The first output line is the one the coder quotes in its evidence: `pre-push gat
 `pre-push gate: FAIL (...)`. Exit 0 pass, 1 fail, 2 bad arguments or not a git repository.
 
 Usage:
-  python3 pre_push_gate.py [--repo DIR] [--base origin/main] [--body body.md]
+  python3 pre_push_gate.py [--repo DIR] [--base origin/main] [--body body.md] [--ticket ticket.json]
                            [--review-round [--before SHA --after SHA] [--accept-dropped PATH ...]]
 Tests: python3 -m unittest scripts.tests.test_pre_push_gate -v
 """
 import argparse
+import json
 import os
 import re
 import shutil
@@ -352,6 +358,100 @@ def check_old_wording(repo, base, body):
     summary = f"old wording ok ({len(tokens)} old value(s) searched)"
     return (summary if not problems else "old wording failed"), problems
 
+HOLD_STATUSES = {"closed", "backlog", "blocked", "on_hold", "hold"}
+FOLLOW_UP = re.compile(r"(?i)\bfollow[- ]?ups?\b|\blater\b(?!\s+than)")
+FENCE = re.compile(r"(?m)^\s*```")
+APPROVED = re.compile(r"(?im)^[\s>*_-]*status:?\**\s*approved\b")
+SIGN_OFF = re.compile(r"(?i)sign-?off")
+DESIGN_DIR = "docs/design/"
+
+
+def claim_index(comments, run_id):
+    marker = re.compile(r"(?i)^claim:.*\brun\s+" + re.escape(run_id) + r"\b")
+    found = [i for i, c in enumerate(comments) if marker.search((c.get("body") or "").strip())]
+    return found[-1] if found else None
+
+
+def check_ticket(repo, base, ticket_file, run_id, body):
+    ticket = json.loads(Path(ticket_file).read_text(encoding="utf-8"))
+    ticket = ticket.get("ticket", ticket)
+    ref = ticket.get("ref", "the ticket")
+    comments = ticket.get("comments") or []
+    problems = []
+    status = (ticket.get("status") or "").lower()
+    if status in HOLD_STATUSES:
+        problems.append(f"{ref} is `{status}`: a hold or close since the claim stops the push")
+    if ticket.get("waiting") or ticket.get("wait_kind"):
+        problems.append(f"{ref} has a wait ({ticket.get('wait_note') or ticket.get('wait_kind') or 'set'}): stop")
+    if ticket.get("blocked_by"):
+        problems.append(f"{ref} is blocked by {', '.join(map(str, ticket['blocked_by']))}: stop")
+    if ticket.get("no_access"):
+        problems.append(f"{ref} cannot be read: stop")
+    claim = claim_index(comments, run_id) if run_id else None
+    if run_id and claim is None:
+        problems.append(f"no `claim: coder, run {run_id}` comment on {ref}: re-read the ticket with get_ticket "
+                        "after the claim comment is posted")
+        claim = -1
+    after = comments[claim + 1:] if claim is not None else comments
+    owner = (ticket.get("owner") or "").lower()
+    if owner:
+        for i, comment in enumerate(after):
+            if (comment.get("author") or "").lower() != owner:
+                continue
+            if not any((c.get("author") or "").lower() != owner for c in after[i + 1:]):
+                problems.append(f"owner comment of {comment.get('created_at', 'unknown time')} is unanswered since "
+                                f"the claim: answer it on the ticket or follow it, then stop if it says hold. "
+                                f"\"{(comment.get('body') or '')[:100]}\"")
+    problems += criteria_evidence(ticket, after)
+    problems += bare_follow_ups(body)
+    problems += design_sign_off(repo, base, comments, owner)
+    return ("ticket ok" if not problems else "ticket failed"), problems
+
+
+def criteria_evidence(ticket, after):
+    problems = []
+    for number, criterion in enumerate(ticket.get("criteria") or [], 1):
+        if not criterion.get("done"):
+            continue
+        mention = re.compile(r"(?i)\bcriterion\s*#?%d\b" % number)
+        commands = CODE_SPAN.findall(criterion.get("verify") or "")
+        ok = False
+        for comment in after:
+            text = comment.get("body") or ""
+            if not mention.search(text) or len(FENCE.findall(text)) < 2:
+                continue
+            if commands and not any(c in text for c in commands):
+                continue
+            ok = True
+        if not ok:
+            need = f" quoting `{commands[0]}`" if commands else ""
+            problems.append(f"criterion {number} is ticked but no comment since the claim names `Criterion "
+                            f"{number}`{need} with its verify step's output in a fenced block: post the evidence "
+                            "first, or untick it")
+    return problems
+
+
+def bare_follow_ups(body):
+    problems = []
+    for line in checked_text(body or "").split("\n"):
+        if FOLLOW_UP.search(line) and not re.search(r"\b[A-Z][A-Z0-9]+-\d+\b", line):
+            problems.append(f"description defers work without a ticket: \"{line.strip()[:100]}\"; name the ticket "
+                            "that tracks it, or drop the deferral")
+    return problems
+
+
+def design_sign_off(repo, base, comments, owner):
+    touched = [p for p in changed_files(repo, base) if p.startswith(DESIGN_DIR)]
+    approved = [p for p in touched if APPROVED.search(file_at(repo, base, p) or "")]
+    if not approved:
+        return []
+    signed = any((c.get("author") or "").lower() == owner and SIGN_OFF.search(c.get("body") or "")
+                 for c in comments)
+    if signed:
+        return []
+    return ["the diff changes an approved design doc (" + ", ".join(approved) + ") and the ticket has no sign-off "
+            "comment by its owner: stop and ask for it (a merge is not the sign-off)"]
+
 
 def is_doc(path):
     name = Path(path).name.lower()
@@ -389,6 +489,8 @@ def main(argv=None):
     parser.add_argument("--repo", default=".")
     parser.add_argument("--base", default="origin/main")
     parser.add_argument("--body", help="the full pull request description this push sends")
+    parser.add_argument("--ticket", help="the get_ticket JSON saved just before this push")
+    parser.add_argument("--run-id", help="this run's session id, as in the claim comment (needs --ticket)")
     parser.add_argument("--review-round", action="store_true", help="the push updates an open PR")
     parser.add_argument("--before", help="the PR head before main was merged in")
     parser.add_argument("--after", help="the merge commit main was merged in with")
@@ -396,6 +498,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if bool(args.before) != bool(args.after):
         parser.error("--before and --after go together")
+    if args.run_id and not args.ticket:
+        parser.error("--run-id needs --ticket")
     if (args.before or args.accept_dropped) and not args.review_round:
         parser.error("--before, --after and --accept-dropped need --review-round")
     try:
@@ -408,9 +512,14 @@ def main(argv=None):
         else:
             results.append(("description not checked (no --body)", []))
             results.append(("old wording not checked (no --body)", []))
+        if args.ticket:
+            body_text = Path(args.body).read_text(encoding="utf-8") if args.body else ""
+            results.append(check_ticket(args.repo, args.base, args.ticket, args.run_id, body_text))
+        else:
+            results.append(("ticket not checked (no --ticket)", []))
         if args.review_round:
             results.append(check_merge(args.repo, args.base, args.before, args.after, set(args.accept_dropped)))
-    except (GateError, OSError) as err:
+    except (GateError, OSError, ValueError) as err:
         print(f"pre-push gate: ERROR ({err})")
         return 2
     problems = [p for _, found in results for p in found]
