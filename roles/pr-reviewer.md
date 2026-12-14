@@ -185,7 +185,7 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
 One review per head **and** description (a changed description counts as a new head). PR Review Post ends every review it posts with a hidden
 line `<!-- pr-description-sha256: <16 hex> -->`, the hash of the description that review saw. Take the reviews by
 `michaelheaton-pr-reviewer[bot]` whose `commit_id` is the current head (`gh api
-repos/MichaelHeaton/<repo>/pulls/<n>/reviews`), oldest first:
+repos/<owner>/<repo>/pulls/<n>/reviews`), oldest first:
 
 - None: review.
 - Any of them carries the current description's hash, or carries no hash line (posted before the hash was added, so it cannot

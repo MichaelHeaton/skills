@@ -72,6 +72,9 @@ Verdict: ready to merge
   minecraft-modpack-cp-verdant reports its gates only as the commit statuses `ci/woodpecker/pr/pack-validate` and
   `ci/woodpecker/pr/prettier` (no check run); each gets its own bullet (`- ✅ ci/woodpecker/pr/pack-validate`), and a
   failing, pending or missing one is a finding.
+  SpecterRealm/minecraft-packforge reports its one gate only as the commit status `ci/woodpecker/pr/checks` (no
+  check run); it gets its own bullet (`- ✅ ci/woodpecker/pr/checks`), and a failing, pending or missing one is a
+  finding.
 - `### Ticket`: one bullet per criterion.
 - `<details><summary>Details</summary>` ... `</details>`: the longer reasoning, one point per bullet.
 - Last, on its own line, exactly one of `Verdict: ready to merge` or `Verdict: changes needed`.

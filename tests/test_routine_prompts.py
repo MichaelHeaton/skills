@@ -61,6 +61,16 @@ class CoderPrompts(unittest.TestCase):
         self.assertIn("anyone else", CODER_ROUTINE)
         self.assertIn("target_branch", CODER_ROLE)
 
+    def test_coder_paths_use_the_items_own_owner(self):
+        # A fixed MichaelHeaton owner in a repo path would read the wrong repository for a SpecterRealm item.
+        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+            self.assertNotIn("MichaelHeaton/<repo>", text, f"{name} builds a path with a fixed owner")
+        self.assertIn("<owner> and <repo> in every path and command below are its own owner and name", CODER_ROUTINE)
+        self.assertIn("gh api repos/<owner>/<repo>/pulls/<n>", CODER_ROUTINE)
+        # A repo/<name> label or product carries no owner, so the prompt must say where a ticket's owner comes from.
+        self.assertIn("for a ticket, from the owner/name in its PR link", CODER_ROUTINE)
+        self.assertIn("the owner Agent Author PR's `repo` input description names", CODER_ROUTINE)
+
     def test_repo_scope_is_agent_author_prs_allowed_list(self):
         # No hard-coded repo list in step 2, so the prompt and Agent Author
         # PR's ALLOWED_REPOS cannot drift. Fails on the prompt as it was, which listed the repos by name.
@@ -133,12 +143,13 @@ class ReviewerPrompts(unittest.TestCase):
     def test_repo_list_matches_the_coder(self):
         # The reviewer must find agent PRs in every repo the coder can open them in.
         for name, text in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
-            self.assertIn("homelab-dispatch, nexus-infra, nexus-edge", text, f"{name} repo list lacks the nexus repos")
+            self.assertIn("MichaelHeaton/homelab-dispatch, MichaelHeaton/nexus-infra, MichaelHeaton/nexus-edge", text, f"{name} repo list lacks the nexus repos")
 
     def test_cp_verdant_is_reviewed(self):
         # cp-verdant's gates are Woodpecker commit statuses only (no check runs), so each prompt must read them.
         for name, prompt in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
-            self.assertIn("my-workbench, minecraft-modpack-cp-verdant", prompt, f"{name} repo list lacks cp-verdant")
+            self.assertIn("MichaelHeaton/my-workbench, MichaelHeaton/minecraft-modpack-cp-verdant", prompt,
+                          f"{name} repo list lacks cp-verdant")
             text = re.sub(r"\s+", " ", prompt).replace("`", "")
             self.assertIn("minecraft-modpack-cp-verdant: its gates are", text, f"{name} has no cp-verdant note")
             note = text[text.index("minecraft-modpack-cp-verdant: its gates are"):]
@@ -153,7 +164,8 @@ class ReviewerPrompts(unittest.TestCase):
     def test_my_workbench_is_reviewed_with_its_own_gate(self):
         # my-workbench PRs are reviewed; its one gate is a Woodpecker status, not a check run.
         for name, text in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
-            self.assertIn("harness-mods, my-workbench", text, f"{name} repo list lacks my-workbench")
+            self.assertIn("MichaelHeaton/harness-mods, MichaelHeaton/my-workbench", text,
+                          f"{name} repo list lacks my-workbench")
         self.assertIn("agentic-workspace", REVIEWER_ROUTINE)  # kept while it is folded in
         for name, prompt in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
             text = re.sub(r"\s+", " ", prompt).replace("`", "")
@@ -183,6 +195,27 @@ class ReviewerPrompts(unittest.TestCase):
         self.assertIn("skills reports its checks as the check run checks and as the commit status "
                       "ci/woodpecker/pr/checks", layout)
         self.assertIn("- ⚠️ ci/woodpecker/pr/checks: waiting for approval (<status link>)", layout)
+
+    def test_packforge_is_reviewed_with_its_woodpecker_status(self):
+        for name, prompt in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
+            text = re.sub(r"\s+", " ", prompt).replace("`", "")
+            self.assertIn("minecraft-modpack-cp-verdant, SpecterRealm/minecraft-packforge", text,
+                          f"{name} repo list lacks packforge")
+            self.assertIn("SpecterRealm/minecraft-packforge: its gate is", text, f"{name} has no packforge note")
+            note = text[text.index("SpecterRealm/minecraft-packforge: its gate is"):]
+            note = note[:note.index(". ", note.index("its own Checks bullet")) + 1]
+            for item in ("ci/woodpecker/pr/checks", "commits/<sha>/status", "its own Checks bullet",
+                         "failing, pending or missing is a finding"):
+                self.assertIn(item, note, f"{name}'s packforge note lacks {item!r}")
+
+    def test_reviewer_paths_use_the_prs_own_owner(self):
+        # A fixed MichaelHeaton owner in a repo path would read the wrong repository for a SpecterRealm PR.
+        for name, text in REVIEWER_FILES.items():
+            self.assertNotIn("MichaelHeaton/<repo>", text, f"{name} builds a path with a fixed owner")
+            self.assertNotIn("(owner MichaelHeaton)", text, f"{name} still assumes owner MichaelHeaton")
+        for name, text in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
+            self.assertIn("never a fixed owner", text, f"{name} does not say where <owner> comes from")
+            self.assertIn("repos/<owner>/<repo>/", text)
 
     def test_coder_start_is_on_changes_needed(self):
         self.assertNotIn("after an Important finding", REVIEWER_ROUTINE)
