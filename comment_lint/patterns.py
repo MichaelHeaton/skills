@@ -144,7 +144,7 @@ def histories(lines, path):
     return [(n, text) for n, text, _ in comments(lines, path) if HISTORY.search(text)]
 
 
-def literal_newlines(lines, path):
+def literal_newlines(lines, _path):
     return [(n, text.strip()) for n, text in markdown_prose(lines) if LITERAL_NEWLINE.search(text)]
 
 

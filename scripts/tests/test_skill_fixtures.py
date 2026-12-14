@@ -121,7 +121,7 @@ class Defaults(unittest.TestCase):
     def test_main_uses_the_closed_runner_and_three_runs_by_default(self):
         seen = {}
         real = sf.run
-        sf.run = lambda skills, runner, runs, timeout, dry_run: seen.update(runner=runner, runs=runs) or 0
+        sf.run = lambda _skills, runner, runs, _timeout, _dry_run: seen.update(runner=runner, runs=runs) or 0
         try:
             sf.main(["--skill", "morning"])
         finally:

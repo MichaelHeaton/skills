@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skills-comment-lint"
-version = "0.5.0"
+version = "0.6.0"
 requires-python = ">=3.9"
 
 [project.scripts]
@@ -26,3 +26,9 @@ runbook-template-headings = "comment_lint.mdstructure:main_runbook"
 
 [tool.setuptools]
 packages = ["comment_lint"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["F", "I", "ARG"]

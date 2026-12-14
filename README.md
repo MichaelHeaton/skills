@@ -126,6 +126,10 @@ The doc reference hooks arrive with the next tag, v0.5.0 (`doc-paths-exist`, `do
 `check-scripts-wired-in`), and so do the Markdown structure hooks (`changelog-date-order`, `markdown-list-structure`,
 `runbook-template-headings`; [why](docs/decisions/markdown-structure-hooks.md)).
 
+`ruff-python-lint` (from v0.6.0) runs ruff with the F, I and ARG rules on Python files: unused imports and arguments,
+import order. A repo turns it on by adding the id and landing one whole-tree cleanup pull request with it; the steps and
+why formatting is left out are in [docs/decisions/python-lint-hook.md](docs/decisions/python-lint-hook.md).
+
 A Renovate bump of `rev` does not add hook ids: a repo adds the new ids in the same change, or later.
 
 Try one here with `pre-commit try-repo . <hook id> --all-files`. Tests:

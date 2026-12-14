@@ -4,6 +4,13 @@ The pre-commit hooks other repos pin by tag. A Renovate bump of `rev` does not a
 tag brings when it moves to that tag. Why each hook exists, and what it leaves to the reviewer:
 [docs/decisions/comment-lint-hooks.md](docs/decisions/comment-lint-hooks.md).
 
+## v0.6.0
+
+- `ruff-python-lint`: new. Runs ruff 0.16.9 with the F (pyflakes), I (import order) and ARG (unused argument) rules and
+  a 120-column line length, all passed on the command line, so a repo needs no ruff config. Formatting is left out:
+  `ruff format` would rewrite large parts of an existing repo. Why and how to turn it on:
+  [docs/decisions/python-lint-hook.md](docs/decisions/python-lint-hook.md).
+
 ## v0.5.0
 
 - `doc-paths-exist`: new. Fails a Markdown relative link or backticked repo path that does not exist. Mark an example

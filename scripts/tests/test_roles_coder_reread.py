@@ -1,7 +1,6 @@
 """The coder re-reads its ticket before every push and passes the saved read to the pre-push gate (SKILLS-335).
 Run: python3 -m unittest scripts.tests.test_roles_coder_reread -v
 """
-import re
 import unittest
 from pathlib import Path
 

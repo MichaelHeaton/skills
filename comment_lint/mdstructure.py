@@ -158,7 +158,7 @@ def list_problems(lines):
                 if runs:
                     runs[-1].loose = True
         blank = False
-    pop_while(lambda r: True)
+    pop_while(lambda _: True)
     return sorted(found)
 
 

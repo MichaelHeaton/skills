@@ -126,3 +126,10 @@
   language: python
   entry: runbook-template-headings
   files: '^docs/runbooks/.+\.(md|markdown)$'
+- id: ruff-python-lint
+  name: ruff F, I and ARG rules
+  description: 'Fails an unused import or variable, an f-string with no placeholder, an unsorted import block and an unused function argument in Python files; the rules are passed on the command line, so a repo needs no ruff config.'
+  language: python
+  additional_dependencies: ['ruff==0.16.9']
+  entry: ruff check --force-exclude --no-cache --select F,I,ARG --line-length 120
+  types: [python]
