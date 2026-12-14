@@ -11,6 +11,11 @@ It refuses the push (exit 1) and prints what to fix when any of these fail:
   line is refused when docs changed. Spec files the diff leaves alone are not compared, so other services in the
   repository never fail it. Fenced code blocks and a `## References` section are not checked, so unchanged files
   can be named there.
+- old wording (with --body): a distinctive token or phrase the diff removed or replaced (a renamed identifier, path or
+  setting, a deleted file's path, a changed quoted string, a changed limit or default) that the head still contains
+  outside the changed lines. Each token is fixed in the pull request, or listed in the description under
+  `## Old wording kept on purpose` as a bullet naming the token with a reason. Judging prose that does not carry
+  the old token stays with the reviewer.
 - merge (with --review-round): HEAD contains the base, and with --before and --after, the merge from `before` to
   `after` kept every line the PR itself had added.
 
@@ -45,6 +50,30 @@ VERSION_NAMED = re.compile(
 VERSION_FROM = re.compile(r"(?i)\bfrom\s+`?v?(\d+\.\d+\.\d+)`?\s+to\b")
 NO_DOC_IMPACT = re.compile(r"(?im)^[\s>*_-]*No doc impact:")
 SPEC_FILES = ("openapi.yaml", "service.yaml")
+KEPT_HEADING = "old wording kept on purpose"
+MIN_TOKEN = 5
+MAX_TOKENS = 300
+MAX_HITS_SHOWN = 8
+WORDISH = re.compile(r"\w[\w./-]*\w")
+CAMEL = re.compile(r"[a-z][A-Z]")
+QUOTED = (
+    re.compile(r"(?<![\w`])`([^`\n]{3,})`(?!\w)"),
+    re.compile(r'(?<![\w"])"([^"\n]{5,})"(?![\w"])'),
+    re.compile(r"(?<![\w'])'([^'\n]{5,})'(?![\w'])"),
+)
+NUMBER_PHRASES = (
+    re.compile(r"[A-Za-z_][\w-]*\s*[:=]\s*\d+(?:\.\d+)?\b"),
+    re.compile(r"\b\d+(?:\.\d+)?\s*(?:seconds?|minutes?|hours?|days?|lines?|files?|bytes|KB|MB|GB|%|times|retries|"
+               r"attempts|rounds|characters|chars|findings|commits)\b"),
+    re.compile(r"(?i)\b(?:limit|max|min|timeout|default|cap|up to|at most|at least|after|within)\s+(?:of\s+)?"
+               r"\d+(?:\.\d+)?\b"),
+)
+TRACKER_REF = re.compile(r"^[A-Z][A-Z0-9]+-\d+$")
+DATE_TOKEN = re.compile(r"^\d{4}-\d{2}-\d{2}(?:[T ]\S*)?$")
+STOPLIST = {
+    "and/or", "input/output", "read-only", "built-in", "follow-up", "up-to-date", "non-empty", "pre-existing",
+    "e.g", "i.e", "etc", "yes/no", "true/false", "on/off", "client/server", "he/she",
+}
 
 
 class GateError(Exception):
@@ -109,7 +138,7 @@ def check_lint(repo, base):
 
 
 def checked_text(body):
-    """The description without fenced code blocks and without a `## References` section."""
+    """The description without fenced code blocks and without its `## References` and old-wording sections."""
     kept, fenced, skip_level = [], False, None
     for line in body.split("\n"):
         if line.lstrip().startswith("```"):
@@ -122,7 +151,7 @@ def checked_text(body):
             level = len(heading.group(1))
             if skip_level is not None and level <= skip_level:
                 skip_level = None
-            if heading.group(2).strip().lower() == "references":
+            if heading.group(2).strip().lower().rstrip(":") in ("references", KEPT_HEADING):
                 skip_level = level
                 continue
         if skip_level is None:
@@ -187,6 +216,143 @@ def check_description(repo, base, body):
     return ("description ok" if not problems else "description failed"), problems
 
 
+def diff_changes(repo, base):
+    """What the diff removed and added: removed lines by path, added line numbers by path, deleted paths.
+
+    Lines of a deleted file are not collected as removed text: only its path counts as an old value.
+    """
+    text = git(repo, "-c", "core.quotepath=false", "diff", "--no-renames", "-U0", f"{base}...HEAD")
+    removed, added_at, deleted, added_text = {}, {}, [], []
+    path, old_path, new_line = None, None, 0
+    for line in text.split("\n"):
+        if line.startswith("--- "):
+            old_path = None if line[4:] == "/dev/null" else line[6:].split("\t")[0]
+        elif line.startswith("+++ "):
+            if line[4:] == "/dev/null":
+                path = None
+                if old_path:
+                    deleted.append(old_path)
+            else:
+                path = line[6:].split("\t")[0]
+        elif line.startswith("@@"):
+            new_line = int(re.match(r"@@ -\S+ \+(\d+)", line).group(1))
+        elif path and line.startswith("-"):
+            removed.setdefault(path, []).append(line[1:])
+        elif path and line.startswith("+"):
+            added_at.setdefault(path, set()).add(new_line)
+            added_text.append(line[1:])
+            new_line += 1
+    return removed, added_at, deleted, "\n".join(added_text)
+
+
+def line_tokens(line):
+    """The distinctive values on one removed line, in order of appearance."""
+    found = []
+    for pattern in QUOTED:
+        found += [m.group(1).strip() for m in pattern.finditer(line)]
+    for match in WORDISH.finditer(line):
+        word = match.group(0)
+        parts = re.split(r"[./-]", word)
+        if TRACKER_REF.match(word) or DATE_TOKEN.match(word):
+            continue
+        if "." in word and "/" not in word and not PATH_TOKEN.match(word):
+            continue
+        if any(not part for part in parts) or word.replace(".", "").replace("-", "").replace("/", "").isdigit():
+            continue
+        if ("/" in word and all(len(part) >= 3 for part in parts)) or "_" in word or CAMEL.search(word) \
+                or PATH_TOKEN.match(word) or ("-" in word and len(word) >= 8 and all(len(p) >= 2 for p in parts)):
+            found.append(word)
+    for pattern in NUMBER_PHRASES:
+        found += [re.sub(r"\s+", " ", m.group(0)) for m in pattern.finditer(line)]
+    return found
+
+
+def boundary_pattern(token):
+    lead = r"(?<![\w./-])" if re.match(r"\w", token) else ""
+    tail = r"(?![\w-])" if re.search(r"\w$", token) else ""
+    return re.compile(lead + re.escape(token) + tail)
+
+
+def old_tokens(removed, deleted, added_text):
+    """Tokens the diff took out and put nowhere back, deleted file paths first."""
+    candidates = list(deleted)
+    for path in removed:
+        for line in removed[path]:
+            candidates += line_tokens(line)
+    tokens = []
+    for token in candidates:
+        if token in tokens or len(token) < MIN_TOKEN or token.lower() in STOPLIST:
+            continue
+        if TRACKER_REF.match(token) or DATE_TOKEN.match(token) or token.startswith("#"):
+            continue
+        if token in deleted or token not in added_text:
+            tokens.append(token)
+    return tokens[:MAX_TOKENS]
+
+
+def old_wording_hits(repo, tokens, added_at):
+    """{token: [(path, line, text)]} for every token the head still contains outside the changed lines."""
+    if not tokens:
+        return {}
+    run = subprocess.run(["git", "-C", str(repo), "grep", "-n", "-I", "-F", "-f", "-", "HEAD", "--"],
+                         input="\n".join(tokens) + "\n", capture_output=True, text=True)
+    if run.returncode not in (0, 1):
+        raise GateError(f"git grep: {run.stderr.strip()}")
+    patterns = [(token, boundary_pattern(token)) for token in tokens]
+    hits = {}
+    for row in run.stdout.split("\n"):
+        found = re.match(r"^HEAD:(.*?):(\d+):(.*)$", row)
+        if not found:
+            continue
+        path, number, text = found.group(1), int(found.group(2)), found.group(3)
+        if number in added_at.get(path, ()):
+            continue
+        for token, pattern in patterns:
+            if pattern.search(text):
+                hits.setdefault(token, []).append((path, number, text.strip()))
+    return hits
+
+
+def kept_on_purpose(body):
+    """The description lines under `## Old wording kept on purpose`."""
+    kept, level = [], None
+    for line in body.split("\n"):
+        heading = re.match(r"^(#+)\s+(.*)", line)
+        if heading:
+            if level is not None and len(heading.group(1)) <= level:
+                break
+            if heading.group(2).strip().lower().rstrip(":") == KEPT_HEADING:
+                level = len(heading.group(1))
+            continue
+        if level is not None and line.strip():
+            kept.append(line)
+    return kept
+
+
+def has_reason(line, token):
+    rest = CODE_SPAN.sub(" ", line.replace(token, " "))
+    return len(re.findall(r"[A-Za-z]{2,}", rest)) >= 3
+
+
+def check_old_wording(repo, base, body):
+    removed, added_at, deleted, added_text = diff_changes(repo, base)
+    tokens = old_tokens(removed, deleted, added_text)
+    hits = old_wording_hits(repo, tokens, added_at)
+    kept = kept_on_purpose(body)
+    problems = []
+    for token, found in hits.items():
+        if any(token in line and has_reason(line, token) for line in kept):
+            continue
+        shown = "\n".join(f"    {path}:{number}: {text[:100]}" for path, number, text in found[:MAX_HITS_SHOWN])
+        more = f"\n    and {len(found) - MAX_HITS_SHOWN} more" if len(found) > MAX_HITS_SHOWN else ""
+        problems.append(f"`{token}` was removed or replaced by the diff but the head still has it outside the "
+                        f"changed lines; fix each hit, or list it in the description under "
+                        f"`## Old wording kept on purpose` as a bullet naming `{token}` with the reason:\n"
+                        f"{shown}{more}")
+    summary = f"old wording ok ({len(tokens)} old value(s) searched)"
+    return (summary if not problems else "old wording failed"), problems
+
+
 def is_doc(path):
     name = Path(path).name.lower()
     return (path.startswith("docs/") or "/docs/" in path or name.endswith((".md", ".rst", ".adoc"))
@@ -236,9 +402,12 @@ def main(argv=None):
         git(args.repo, "rev-parse", "--verify", "--quiet", f"{args.base}^{{commit}}")
         results = [check_lint(args.repo, args.base)]
         if args.body:
-            results.append(check_description(args.repo, args.base, Path(args.body).read_text(encoding="utf-8")))
+            body = Path(args.body).read_text(encoding="utf-8")
+            results.append(check_description(args.repo, args.base, body))
+            results.append(check_old_wording(args.repo, args.base, body))
         else:
             results.append(("description not checked (no --body)", []))
+            results.append(("old wording not checked (no --body)", []))
         if args.review_round:
             results.append(check_merge(args.repo, args.base, args.before, args.after, set(args.accept_dropped)))
     except (GateError, OSError) as err:

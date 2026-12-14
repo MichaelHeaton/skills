@@ -188,6 +188,13 @@ prints what to fix when:
   `openapi.yaml` or `service.yaml` the diff changes has at HEAD (spec files of other services are not compared), or
   says `No doc impact:` while docs changed. Fenced code blocks and a `## References` section are not checked, so
   unchanged files can be named there;
+- **old wording** survives: a distinctive value the diff removed or replaced (a renamed identifier, path or setting,
+  a deleted file's path, a changed quoted string, limit or default) that the head still contains outside the changed
+  lines. The gate takes the values from the removed lines with fixed rules and a stoplist, drops any that the
+  added lines still carry, and runs one `git grep` at HEAD. It prints each hit as file:line grouped by token. Fix
+  the hit, or list the token in the description under `## Old wording kept on purpose` as a bullet naming it with
+  a reason of a few words; the section is not checked as a description of the diff. It runs only with `--body`.
+  Prose that no longer holds but does not carry the old token stays with the reviewer;
 - **a review round** (`--review-round`) is behind the base, or, with `--before <head before the merge> --after
   <merge commit>`, the merge dropped a line the pull request had added (`--accept-dropped <path>` for a deliberate
   one, with the reason in the description).
