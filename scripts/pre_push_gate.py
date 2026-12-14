@@ -68,6 +68,8 @@ NUMBER_PHRASES = (
     re.compile(r"(?i)\b(?:limit|max|min|timeout|default|cap|up to|at most|at least|after|within)\s+(?:of\s+)?"
                r"\d+(?:\.\d+)?\b"),
 )
+TRACKER_REF = re.compile(r"^[A-Z][A-Z0-9]+-\d+$")
+DATE_TOKEN = re.compile(r"^\d{4}-\d{2}-\d{2}(?:[T ]\S*)?$")
 STOPLIST = {
     "and/or", "input/output", "read-only", "built-in", "follow-up", "up-to-date", "non-empty", "pre-existing",
     "e.g", "i.e", "etc", "yes/no", "true/false", "on/off", "client/server", "he/she",
@@ -251,6 +253,10 @@ def line_tokens(line):
     for match in WORDISH.finditer(line):
         word = match.group(0)
         parts = re.split(r"[./-]", word)
+        if TRACKER_REF.match(word) or DATE_TOKEN.match(word):
+            continue
+        if "." in word and "/" not in word and not PATH_TOKEN.match(word):
+            continue
         if any(not part for part in parts) or word.replace(".", "").replace("-", "").replace("/", "").isdigit():
             continue
         if ("/" in word and all(len(part) >= 3 for part in parts)) or "_" in word or CAMEL.search(word) \
@@ -276,6 +282,8 @@ def old_tokens(removed, deleted, added_text):
     tokens = []
     for token in candidates:
         if token in tokens or len(token) < MIN_TOKEN or token.lower() in STOPLIST:
+            continue
+        if TRACKER_REF.match(token) or DATE_TOKEN.match(token) or token.startswith("#"):
             continue
         if token in deleted or token not in added_text:
             tokens.append(token)

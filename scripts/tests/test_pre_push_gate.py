@@ -314,6 +314,28 @@ class OldWording(Repo):
         self.assertIn("`state/old_cache.json`", out)
         self.assertIn("docs/notes.md:1:", out)
 
+    def start_from_base_with(self, text):
+        self.git("checkout", "-q", "main")
+        self.write("docs/guide.md", (self.dir / "docs/guide.md").read_text() + text)
+        self.write("docs/extra.md", text)
+        self.commit("base mentions")
+        self.git("checkout", "-q", "pr")
+        self.git("reset", "-q", "--hard", "main")
+
+    def test_a_tracker_ref_or_date_on_a_removed_line_is_not_old_wording(self):
+        self.start_from_base_with("See LAB-1468, `PRJ-67` and `SKILLS-72` on 2026-12-10.\n")
+        self.write("docs/extra.md", "No refs now.\n")
+        self.commit("remove refs")
+        code, out = self.gate(body="Removes refs.\n")
+        self.assertEqual(code, 0, out)
+
+    def test_a_plain_method_call_or_heading_on_a_removed_line_is_not_old_wording(self):
+        self.start_from_base_with("Uses self.assertEqual and `## Stops` here.\n")
+        self.write("docs/extra.md", "Nothing.\n")
+        self.commit("remove calls")
+        code, out = self.gate(body="Removes calls.\n")
+        self.assertEqual(code, 0, out)
+
     def test_fixing_every_hit_passes(self):
         self.write("app/config.py", (self.dir / "app/config.py").read_text().replace("load_settings", "read_settings"))
         self.write("docs/guide.md", (self.dir / "docs/guide.md").read_text().replace("load_settings",
