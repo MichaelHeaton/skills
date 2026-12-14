@@ -108,3 +108,21 @@
   language: python
   entry: check-scripts-wired-in
   files: '^scripts/check_[^/]*\.py$'
+- id: changelog-date-order
+  name: change-log bullets are in date order
+  description: 'Fails a dated bullet under a "Change log" or "Changelog" heading that breaks the order the section''s other entries follow.'
+  language: python
+  entry: changelog-date-order
+  files: '\.(md|markdown)$'
+- id: markdown-list-structure
+  name: Markdown lists are not split or broken
+  description: 'Fails a blank line inside an otherwise tight list, and a numbered list that starts past 1 or skips or repeats a number.'
+  language: python
+  entry: markdown-list-structure
+  files: '\.(md|markdown)$'
+- id: runbook-template-headings
+  name: runbooks carry their folder's TEMPLATE.md headings
+  description: 'Fails a file under docs/runbooks/ that lacks a heading its nearest TEMPLATE.md has; override `files` for another folder.'
+  language: python
+  entry: runbook-template-headings
+  files: '^docs/runbooks/.+\.(md|markdown)$'

@@ -123,7 +123,8 @@ repos:
 ```
 
 The doc reference hooks arrive with the next tag, v0.5.0 (`doc-paths-exist`, `doc-make-targets-exist`,
-`check-scripts-wired-in`).
+`check-scripts-wired-in`), and so do the Markdown structure hooks (`changelog-date-order`, `markdown-list-structure`,
+`runbook-template-headings`; [why](docs/decisions/markdown-structure-hooks.md)).
 
 A Renovate bump of `rev` does not add hook ids: a repo adds the new ids in the same change, or later.
 

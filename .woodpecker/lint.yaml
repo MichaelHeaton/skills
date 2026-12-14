@@ -29,4 +29,4 @@ steps:
       - python3 -m venv /tmp/pre-commit-venv
       - /tmp/pre-commit-venv/bin/pip install --quiet --no-cache-dir pre-commit==4.7.0
       - /tmp/pre-commit-venv/bin/python -m pre_commit run --all-files --show-diff-on-failure
-      - PATH="/tmp/pre-commit-venv/bin:$PATH" python3 -m unittest tests.test_tracker_id_hook tests.test_comment_hooks tests.test_name_echo_hooks tests.test_pattern_hooks tests.test_doc_refs -v
+      - PATH="/tmp/pre-commit-venv/bin:$PATH" python3 -m unittest tests.test_tracker_id_hook tests.test_comment_hooks tests.test_name_echo_hooks tests.test_pattern_hooks tests.test_doc_refs tests.test_md_structure -v
