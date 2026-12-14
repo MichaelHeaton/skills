@@ -2,6 +2,7 @@
 it; a repeat of a known kind gets a comment and a link on the existing ticket. Each test fails on the prompts as they
 were before prevention tickets, which counted findings by class only and named no check.
 Run: python3 -m unittest scripts.tests.test_roles_review_prevention -v"""
+import json
 import re
 import unittest
 from pathlib import Path
@@ -43,7 +44,7 @@ class PreventionTicket(unittest.TestCase):
     def test_repeat_gets_a_comment_and_a_link_not_a_new_ticket(self):
         for name, text in ALL.items():
             with self.subTest(name):
-                self.assertIn("<repo>#<pr> @ <sha>: <one line>", text)
+                self.assertIn("<repo>#<pr> @ <sha>: <path:line> <one line>", text)
                 self.assertIn("one prevention ticket per cause and repo", text)
 
     def test_review_body_names_each_findings_prevention_ticket(self):
@@ -74,6 +75,60 @@ class PreventionTicket(unittest.TestCase):
         # Chesterton's fence: the class count stays; prevention tickets sit under it.
         self.assertIn("Review finding class: <class> (<repo>)", ROLE)
         self.assertIn("relates link to its class ticket", ROLE)
+
+
+class OnePerCause(unittest.TestCase):
+    def test_search_then_link_path(self):
+        for name, text in ALL.items():
+            with self.subTest(name):
+                self.assertIn("same class and the same check would catch both", text)
+                self.assertIn("Search before filing", text)
+        self.assertIn("A known cause gets no new ticket", ROUTINE)
+        self.assertIn("A known cause: file no new ticket", ROLE)
+        self.assertIn("instead of a new ticket", MANAGED)
+
+    def test_merged_into_ticket_is_reachable(self):
+        self.assertIn("closed prevention links and following each one's `duplicate_of`", ROUTINE)
+        self.assertIn("closed prevention links and", " ".join(ROLE.split()))
+        self.assertIn("`duplicate_of`", MANAGED)
+
+    def test_code_check_is_filed_as_a_code_ticket(self):
+        self.assertIn("the ticket is type code, with origin the PR's ticket", ROUTINE)
+        self.assertIn("criteria each with a verify line", ROUTINE)
+        self.assertIn("it is type task", ROUTINE)
+        self.assertIn("type `code`, so the coder can take it", ROLE)
+        self.assertIn("origin is the pull request's ticket", ROLE)
+        self.assertIn("criteria, each with a verify line", ROLE)
+        self.assertIn("**Rule or wording only**", ROLE)
+        for name, text in (("role", ROLE), ("managed", MANAGED)):
+            with self.subTest(name):
+                self.assertIn("type `code` with origin the pull request's ticket and criteria with verify lines when "
+                              "its check is code, otherwise type `task`", text)
+
+    def test_rows_and_comment_carry_the_repeat_count(self):
+        for name, text in ALL.items():
+            with self.subTest(name):
+                self.assertIn("prevent: <REF> (new)", text)
+                self.assertIn("prevent: <REF> (repeat <N>)", text)
+        self.assertIn("prevention <each ref filed or linked with (new) or (repeat <N>) as on its row", ROUTINE)
+        self.assertIn("with `(new)` or `(repeat <N>)` as on its finding row", ROLE)
+        self.assertIn("pr-review-layout.md#prevention-line", ROLE)
+
+    def test_layout_rows_with_the_suffix_still_count(self):
+        layout = (ROOT / "roles" / "pr-review-layout.md").read_text()
+        section = layout.split("## Prevention line")[1].split("\n## ")[0]
+        block = re.search(r"```json\n(.*?)\n```", layout, re.S).group(1)
+        regexes = [re.compile(row["regex"]) for row in json.loads(block)["rows"]]
+        rows = [line for line in section.splitlines() if line.startswith("| ")]
+        self.assertEqual(len(rows), 2)
+        for row in rows:
+            with self.subTest(row):
+                self.assertRegex(row, r"prevent: [A-Z]+-\d+ \((new|repeat \d+)\)")
+                self.assertTrue(any(rx.search(row) for rx in regexes))
+
+    def test_reason_is_recorded_next_to_the_prompt(self):
+        header = flat("profiles/routines/pr-reviewer.md").split("## Prompt")[0]
+        self.assertIn("The coder takes only code and bug tickets", header)
 
 
 if __name__ == "__main__":
