@@ -90,3 +90,21 @@
   language: python
   entry: no-literal-newline-in-markdown
   files: '\.(md|markdown)$'
+- id: doc-paths-exist
+  name: Markdown names only repo paths that exist
+  description: 'Fails a Markdown relative link or backticked repo path that is missing at the head; `<!-- doc-refs: ignore -->` or `.doc-refs-allow` marks an example.'
+  language: python
+  entry: doc-paths-exist
+  files: '\.(md|markdown)$'
+- id: doc-make-targets-exist
+  name: Markdown names only make targets the root Makefile has
+  description: 'Fails a `make <target>` in a Markdown code span or fenced block when the root Makefile has no such target.'
+  language: python
+  entry: doc-make-targets-exist
+  files: '\.(md|markdown)$'
+- id: check-scripts-wired-in
+  name: check scripts are run by a pipeline
+  description: 'Fails a scripts/check_*.py that no file in .woodpecker/ or .github/workflows/ names; override `files` for another pattern.'
+  language: python
+  entry: check-scripts-wired-in
+  files: '^scripts/check_[^/]*\.py$'
