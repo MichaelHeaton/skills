@@ -102,8 +102,9 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    file's path, a changed quoted string, limit or default) and prints each hit as file:line grouped by token: fix
    every hit, or list the token under `## Old wording kept on purpose` in the description as a bullet with the
    reason; for the ticket (`ticket.json` is a `get_ticket` read saved just before the gate, so it holds the comments
-   since your claim), a hold, close, wait or block, an owner comment since the claim that nothing answers, a criterion
-   ticked without a comment since the claim that names `Criterion N`, quotes a backticked command from its verify
+   since your claim), a hold, close, wait (not the automatic `pr` wait) or block, an owner comment since the claim
+   that nothing answers, a criterion ticked
+   without a comment since the claim that names `Criterion N`, quotes a backticked command from its verify
    step and shows its output in a fenced block, a follow-up or "later" in the description with no ticket ref, and a
    change to an approved file under `docs/design/` with no sign-off comment by the ticket's owner (a merge is not the
    sign-off); and on a review round a head behind main or a merge that dropped the pull request's own edits. Fix

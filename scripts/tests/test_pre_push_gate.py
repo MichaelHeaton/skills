@@ -452,10 +452,6 @@ class Arguments(Repo):
         self.assertTrue(out.getvalue().startswith("pre-push gate: ERROR"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 CLAIM = "claim: coder, run run-1, instructions: skills@abc"
 EVIDENCE = "Criterion 1: `python3 -m unittest`\n```\nOK\n```"
 
@@ -486,6 +482,18 @@ class TicketChecks(Repo):
             code, out = self.run_ticket(ticket(**fields))
             self.assertEqual(code, 1, fields)
             self.assertIn("ticket failed", out)
+
+    def test_pr_open_read_with_automatic_pr_wait_allows(self):
+        pr_open = {"status": "pr_open", "waiting": True, "waits": ["pr"], "wait_kind": None, "wait_note": None,
+                   "pr_state": "open", "blocked_by": []}
+        code, out = self.run_ticket(ticket(**pr_open))
+        self.assertEqual(code, 0, out)
+
+    def test_other_wait_beside_the_pr_wait_refuses(self):
+        for fields in ({"waits": ["pr", "person"]}, {"waits": ["pr"], "wait_kind": "person"}):
+            code, out = self.run_ticket(ticket(status="pr_open", waiting=True, **fields))
+            self.assertEqual(code, 1, fields)
+            self.assertIn("has a wait", out)
 
     def test_unanswered_owner_comment_refuses_and_answer_allows(self):
         owner = {"author": "Michael", "body": "hold this", "created_at": "t2"}
@@ -562,3 +570,7 @@ class TicketChecks(Repo):
     def test_run_id_needs_ticket(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             gate.main(["--repo", str(self.dir), "--run-id", "x"])
+
+
+if __name__ == "__main__":
+    unittest.main()

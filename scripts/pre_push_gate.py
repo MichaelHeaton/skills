@@ -28,7 +28,7 @@ The first output line is the one the coder quotes in its evidence: `pre-push gat
 `pre-push gate: FAIL (...)`. Exit 0 pass, 1 fail, 2 bad arguments or not a git repository.
 
 Usage:
-  python3 pre_push_gate.py [--repo DIR] [--base origin/main] [--body body.md] [--ticket ticket.json]
+  python3 pre_push_gate.py [--repo DIR] [--base origin/main] [--body body.md] [--ticket ticket.json [--run-id ID]]
                            [--review-round [--before SHA --after SHA] [--accept-dropped PATH ...]]
 Tests: python3 -m unittest scripts.tests.test_pre_push_gate -v
 """
@@ -381,8 +381,11 @@ def check_ticket(repo, base, ticket_file, run_id, body):
     status = (ticket.get("status") or "").lower()
     if status in HOLD_STATUSES:
         problems.append(f"{ref} is `{status}`: a hold or close since the claim stops the push")
-    if ticket.get("waiting") or ticket.get("wait_kind"):
-        problems.append(f"{ref} has a wait ({ticket.get('wait_note') or ticket.get('wait_kind') or 'set'}): stop")
+    waits = [w for w in ticket.get("waits") or [] if w != "pr"]
+    kind = ticket.get("wait_kind")
+    unexplained = ticket.get("waiting") and not ticket.get("waits") and not kind
+    if waits or (kind and kind != "pr") or unexplained:
+        problems.append(f"{ref} has a wait ({ticket.get('wait_note') or kind or ', '.join(waits) or 'set'}): stop")
     if ticket.get("blocked_by"):
         problems.append(f"{ref} is blocked by {', '.join(map(str, ticket['blocked_by']))}: stop")
     if ticket.get("no_access"):
