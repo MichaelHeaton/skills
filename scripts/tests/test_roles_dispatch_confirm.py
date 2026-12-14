@@ -2,7 +2,6 @@
 A dispatch call only says 'accepted'; a newer dispatch can cancel a pending run before it starts.
 Run: python3 -m unittest scripts.tests.test_roles_dispatch_confirm -v
 """
-import re
 import unittest
 from pathlib import Path
 

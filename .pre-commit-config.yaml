@@ -5,3 +5,11 @@ repos:
     rev: v0.1.0
     hooks:
       - id: no-tracker-ids-in-comments
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff F, I and ARG rules
+        language: python
+        additional_dependencies: ['ruff==0.16.9']
+        entry: ruff check --force-exclude --no-cache
+        types: [python]
