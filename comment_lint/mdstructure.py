@@ -177,9 +177,10 @@ def find_template(path, root="."):
         candidate = os.path.join(root, here, TEMPLATE)
         if os.path.isfile(candidate):
             return candidate
-        if not here:
+        parent = os.path.dirname(here)
+        if not here or parent == here:
             return None
-        here = os.path.dirname(here)
+        here = parent
 
 
 def missing_headings(lines, path, root="."):

@@ -168,6 +168,9 @@ class Runbooks(unittest.TestCase):
         self.assertEqual(run(md.run_runbook, {"docs/runbooks/a.md": "# x\n"}, "docs/runbooks/a.md"), (0, []))
         self.assertEqual(self.check(self.TEMPLATE, name="docs/runbooks/TEMPLATE.md"), (0, []))
 
+    def test_an_absolute_path_ends_the_search(self):
+        self.assertIsNone(md.find_template("/nonexistent-md-structure/docs/runbooks/a.md", root="."))
+
     def test_the_nearest_template_up_the_tree_applies(self):
         sub = "docs/runbooks/sub/TEMPLATE.md"
         self.assertEqual(self.check("## Only\n", "docs/runbooks/sub/b.md", **{sub: "## Only\n"}), (0, []))

@@ -22,7 +22,7 @@ a new runbook that skipped the template headings. A script can decide each of th
   several blocks, is a loose list and passes. An ordered list must start at 0 or 1 and count up by one, or repeat its
   first number (`1.` on every item); a number that skips or restarts, or a list that starts at 2 or more because a
   paragraph split it off, is reported at that item.
-- `runbook-template-headings` reads files under `docs/runbooks/` (override `files` for another folder). It finds the
+- `runbook-template-headings` reads files under `docs/runbooks/` <!-- doc-refs: ignore --> (override `files` for another folder). It finds the
   nearest `TEMPLATE.md` in the file's folder or above, and fails each template heading the runbook lacks at the same
   level and text, ignoring case and emphasis. Template headings with a `<placeholder>` or `{placeholder}` are not
   required, so a title line such as `# <Runbook title>` is free. With no `TEMPLATE.md`, nothing is checked.
