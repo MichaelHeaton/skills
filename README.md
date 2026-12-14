@@ -199,10 +199,10 @@ prints what to fix when:
   a reason of a few words; the section is not checked as a description of the diff. It runs only with `--body`.
   Prose that no longer holds but does not carry the old token stays with the reviewer;
 - **the ticket** (`--ticket ticket.json --run-id <session id>`, the coder's fresh `get_ticket` read) shows a hold,
-  a close, a block or a wait other than Iris's automatic `pr` wait; an owner comment since the claim that nothing
-  answers; a ticked criterion with no comment since the claim that names `Criterion N`, quotes its verify command
+  a close, a block or a wait other than Iris's automatic `pr` wait; an owner comment since the claim that no comment
+  quotes; a ticked criterion with no comment since the claim that names `Criterion N`, quotes its verify command
   and has a fenced output block; a follow-up or "later" in the description with no ticket ref; or a change to an
-  approved file under `docs/design/` with no sign-off comment by the ticket's owner;
+  approved file under `docs/design/` with no `sign-off: approved` line in an owner comment;
 - **a review round** (`--review-round`) is behind the base, or, with `--before <head before the merge> --after
   <merge commit>`, the merge dropped a line the pull request had added (`--accept-dropped <path>` for a deliberate
   one, with the reason in the description).

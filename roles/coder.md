@@ -82,7 +82,8 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    comment.
    **Re-read the ticket** with `get_ticket` before every Agent Author PR call and read its status, waits, blockers,
    approval, comments since your claim comment and attachments. Stop under Stops on a hold, a block or an owner
-   direction nothing has answered; an answered direction is followed, or answered in the pull request. Post each
+   direction nothing has answered; answer one with a ticket comment that quotes its first 40 characters, or
+   follow it. Post each
    criterion's evidence as a ticket comment (`Criterion N`, the verify step's command and its output in a fenced
    block) before you tick it, and read the ticket again after that comment so the gate sees it.
    **Pre-push gate** before building the patch, for every Agent Author PR call (a new pull request, a fix push or
@@ -103,11 +104,12 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    every hit, or list the token under `## Old wording kept on purpose` in the description as a bullet with the
    reason; for the ticket (`ticket.json` is a `get_ticket` read saved just before the gate, so it holds the comments
    since your claim), a hold, close, wait (not the automatic `pr` wait) or block, an owner comment since the claim
-   that nothing answers, a criterion ticked
+   that no comment quotes, a criterion ticked
    without a comment since the claim that names `Criterion N`, quotes a backticked command from its verify
    step and shows its output in a fenced block, a follow-up or "later" in the description with no ticket ref, and a
-   change to an approved file under `docs/design/` with no sign-off comment by the ticket's owner (a merge is not the
-   sign-off); and on a review round a head behind main or a merge that dropped the pull request's own edits. Fix
+   change to an approved file under `docs/design/` with no `sign-off: approved` line in an owner comment (a merge is
+   not the sign-off); and on a review round a head behind main or a merge that dropped the pull request's own
+   edits. Fix
    what it prints and rerun it until its first line is `pre-push gate: PASS (...)`. If pre-commit is missing,
    install it with `python3 -m pip install --user pre-commit`; if that fails, push only if lint is the gate's one
    failure, and quote the FAIL line and the install error in the step 8 comment.

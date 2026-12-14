@@ -500,8 +500,17 @@ class TicketChecks(Repo):
         code, out = self.run_ticket(ticket([owner]))
         self.assertEqual(code, 1)
         self.assertIn("owner comment", out)
-        answer = {"author": "iris-agent-coder", "body": "ack, following it", "created_at": "t3"}
+        answer = {"author": "iris-agent-coder", "body": "> hold this\nack, following it", "created_at": "t3"}
         self.assertEqual(self.run_ticket(ticket([owner, answer]))[0], 0)
+
+    def test_evidence_comment_does_not_answer_an_owner_hold(self):
+        hold = {"author": "Michael", "body": "Hold this, do not push", "created_at": "t2"}
+        evidence = {"author": "iris-agent-coder", "body": EVIDENCE, "created_at": "t3"}
+        code, out = self.run_ticket(ticket([hold, evidence], criteria=self.criteria()))
+        self.assertEqual(code, 1)
+        self.assertIn("owner comment", out)
+        quoted = {"author": "iris-agent-coder", "body": "> Hold this, do not push\nStopping.", "created_at": "t4"}
+        self.assertEqual(self.run_ticket(ticket([hold, evidence, quoted], criteria=self.criteria()))[0], 0)
 
     def test_owner_comment_before_claim_is_ignored(self):
         data = ticket()
@@ -559,8 +568,12 @@ class TicketChecks(Repo):
         self.assertIn("approved design doc", out)
         agent = {"author": "iris-agent-coder", "body": "design sign-off: ok", "created_at": "t2"}
         self.assertEqual(self.run_ticket(ticket([agent]))[0], 1)
+        for text in ("No sign-off yet: wait for me", "Not sure about the sign-off: approved later?"):
+            negated = {"author": "Michael", "body": text, "created_at": "t3"}
+            answer = {"author": "iris-agent-coder", "body": f"> {text}\nok", "created_at": "t4"}
+            self.assertEqual(self.run_ticket(ticket([negated, answer]))[0], 1, text)
         owner = {"author": "Michael", "body": "Design sign-off: approved", "created_at": "t3"}
-        answer = {"author": "iris-agent-coder", "body": "noted", "created_at": "t4"}
+        answer = {"author": "iris-agent-coder", "body": "> Design sign-off: approved\nnoted", "created_at": "t4"}
         self.assertEqual(self.run_ticket(ticket([owner, answer]))[0], 0)
 
     def test_draft_design_change_needs_no_sign_off(self):

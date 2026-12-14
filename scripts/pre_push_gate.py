@@ -17,10 +17,12 @@ It refuses the push (exit 1) and prints what to fix when any of these fail:
   `## Old wording kept on purpose` as a bullet naming the token with a reason. Judging prose that does not carry
   the old token stays with the reviewer.
 - ticket (with --ticket, the get_ticket JSON the coder saved just before the push): the ticket is not held, blocked,
-  waiting or closed, and no owner comment after the run's claim comment is still unanswered; every criterion
+  waiting or closed, and no owner comment after the run's claim comment is still unanswered (an answer is a
+  comment by someone else that quotes the first 40 characters of it); every criterion
   ticked done has a comment after the claim that names it (`Criterion N`), quotes a backticked command from its
   verify step and has a fenced output block; the description names a ticket for every follow-up or later; and a
-  diff that changes an approved file under docs/design/ has a sign-off comment by the ticket's owner.
+  diff that changes an approved file under docs/design/ has a `sign-off: approved` line in a comment by the
+  ticket's owner.
 - merge (with --review-round): HEAD contains the base, and with --before and --after, the merge from `before` to
   `after` kept every line the PR itself had added.
 
@@ -362,7 +364,7 @@ HOLD_STATUSES = {"closed", "backlog", "blocked", "on_hold", "hold"}
 FOLLOW_UP = re.compile(r"(?i)\bfollow[- ]?ups?\b|\blater\b(?!\s+than)")
 FENCE = re.compile(r"(?m)^\s*```")
 APPROVED = re.compile(r"(?im)^[\s>*_-]*status:?\**\s*approved\b")
-SIGN_OFF = re.compile(r"(?i)sign-?off")
+SIGN_OFF = re.compile(r"(?im)^[\s>*_-]*(?:design\s+)?sign-?off\s*:\s*\**\s*(?:approved|granted|yes)\b")
 DESIGN_DIR = "docs/design/"
 
 
@@ -370,6 +372,17 @@ def claim_index(comments, run_id):
     marker = re.compile(r"(?i)^claim:.*\brun\s+" + re.escape(run_id) + r"\b")
     found = [i for i, c in enumerate(comments) if marker.search((c.get("body") or "").strip())]
     return found[-1] if found else None
+
+
+def squash(text):
+    return re.sub(r"\s+", " ", text or "").strip().lower()
+
+
+def answers(candidate, direction, owner):
+    if (candidate.get("author") or "").lower() == owner:
+        return False
+    quoted = squash(direction.get("body"))[:40]
+    return bool(quoted) and quoted in squash(candidate.get("body"))
 
 
 def check_ticket(repo, base, ticket_file, run_id, body):
@@ -401,7 +414,7 @@ def check_ticket(repo, base, ticket_file, run_id, body):
         for i, comment in enumerate(after):
             if (comment.get("author") or "").lower() != owner:
                 continue
-            if not any((c.get("author") or "").lower() != owner for c in after[i + 1:]):
+            if not any(answers(c, comment, owner) for c in after[i + 1:]):
                 problems.append(f"owner comment of {comment.get('created_at', 'unknown time')} is unanswered since "
                                 f"the claim: answer it on the ticket or follow it, then stop if it says hold. "
                                 f"\"{(comment.get('body') or '')[:100]}\"")
