@@ -67,6 +67,9 @@ class CoderPrompts(unittest.TestCase):
             self.assertNotIn("MichaelHeaton/<repo>", text, f"{name} builds a path with a fixed owner")
         self.assertIn("<owner> and <repo> in every path and command below are its own owner and name", CODER_ROUTINE)
         self.assertIn("gh api repos/<owner>/<repo>/pulls/<n>", CODER_ROUTINE)
+        # A repo/<name> label or product carries no owner, so the prompt must say where a ticket's owner comes from.
+        self.assertIn("for a ticket, from the owner/name in its PR link", CODER_ROUTINE)
+        self.assertIn("the owner Agent Author PR's `repo` input description names", CODER_ROUTINE)
 
     def test_repo_scope_is_agent_author_prs_allowed_list(self):
         # No hard-coded repo list in step 2, so the prompt and Agent Author
