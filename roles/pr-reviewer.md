@@ -134,18 +134,28 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    that would have caught this one: a test, a lint rule, an AGENTS.md line, a role-file line or a CI check, with the
    file, rule or command it would live in (for example "a step that runs the extracted binary right after unpacking
    it, in `.github/workflows/static-checks.yml`"). There is one prevention ticket per cause and repo: two findings
-   have the same cause when the same check would catch both. Look first: read the class ticket's links for open
-   tickets titled `Prevent (<repo>): <cause>`, and search for open `code-review` tickets with that title start.
-   Never read an error as "not found"; if the lookup errors, file nothing and list the unfiled prevention tickets
-   (cause and check) in the step 8 comment.
-   - A known cause: add a comment `<repo>#<pr> @ <sha>: <one line>` and a relates link to the pull request's ticket.
+   have the same cause when they have the same class and the same check would catch both. Search before filing:
+   read the class ticket's links for open prevention tickets, and search for open `code-review` tickets whose title
+   starts `Prevent (<repo>):`. An open ticket that earlier prevention tickets for this cause were closed into (as
+   duplicates) is the cause's ticket too. Never read an error as "not found"; if the lookup errors, file nothing and
+   list the unfiled prevention tickets (cause and check) in the step 8 comment.
+   - A known cause: file no new ticket. Add a comment `<repo>#<pr> @ <sha>: <path:line> <one line>` and a relates
+     link to the pull request's ticket. Its repeat count is the number of pull requests the ticket now records in
+     its description and comments, this one included.
    - A new cause: create it: title `Prevent (<repo>): <cause>`, a description that names the specific check that
      would have caught the finding, where it would live and the finding that showed it (`<repo>#<pr> @ <sha>`,
-     `path:line`), labels `friction` and `code-review`, work type `unplanned_work`, the project the routine prompt names, priority low,
-     product where the check lives (the repository, or skills for a role-file line). Add a relates link to its class
-     ticket and one to the pull request's ticket.
+     `path:line`), labels `friction` and `code-review`, work type `unplanned_work`, the project the routine prompt
+     names, priority low, product where the check lives (the repository, or skills for a role-file line). Add a
+     relates link to its class ticket and one to the pull request's ticket. Its type follows the check:
+     - **Code check** (a test, a lint rule or pre-commit hook, a coder-hook script or a CI check): type `code`, so
+       the coder can take it once it is groomed and approved. Iris refuses a `code` ticket without an origin, so its
+       origin is the pull request's ticket. It also gets criteria, each with a verify line: the check exists where
+       the description says, and it fails on the finding that showed it (the command or test that proves each).
+     - **Rule or wording only** (an AGENTS.md, REVIEW.md or role-file line, or a template's wording): type `task`.
 
-   Put the prevention ticket's ref on the finding as `prevent: <REF>`. Do not groom or fix the check here.
+   Put the prevention ticket's ref and its repeat count on the finding as `prevent: <REF> (new)` for a ticket filed
+   in this round, or `prevent: <REF> (repeat <N>)` for a known cause, so the owner sees which causes recur most.
+   The [layout file](pr-review-layout.md#prevention-line) shows both. Do not groom or fix the check here.
 
    Then lint rules, so a problem a shared pre-commit hook could catch is caught by a script in every repository,
    not by a reviewer in each one. Do this for each finding new in this round whose fix-at is `linter`, and each
@@ -176,9 +186,10 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
 
    Do not groom, approve for the coder, change the priority of or close a `Lint rule:` ticket: it waits in backlog
    for the owner. Why: [review findings need checks](../docs/decisions/review-findings-need-checks.md).
-8. Write one comment on the ticket: the pull request link, the verdict, the count, the prevention tickets filed or
-   linked, and the lint rules (hooks named as covering a finding, `Lint rule:` tickets filed or linked, unfiled
-   rules and any `repo not on shared lint` line). Then log effort and stop.
+8. Write one comment on the ticket: the pull request link, the verdict, the count, the prevention line (each
+   prevention ticket filed or linked, with `(new)` or `(repeat <N>)` as on its finding row), and the lint rules
+   (hooks named as covering a finding, `Lint rule:` tickets filed or linked, unfiled rules and any `repo not on
+   shared lint` line). Then log effort and stop.
 
 ## Re-review at the same head
 
@@ -221,8 +232,9 @@ decided by the owner on 12 Dec 2026):
   product);
 - comment on a class ticket;
 - add a relates link between the class ticket and the pull request's ticket;
-- create a prevention ticket (title `Prevent (<repo>): <cause>`, labels `friction` and `code-review`, the project the routine prompt names,
-  priority low, product);
+- create a prevention ticket (title `Prevent (<repo>): <cause>`, labels `friction` and `code-review`, the project the
+  routine prompt names, priority low, product; type `code` with origin the pull request's ticket and criteria with
+  verify lines when its check is code, otherwise type `task`);
 - comment on a prevention ticket;
 - add a relates link between a prevention ticket and its class ticket or the pull request's ticket;
 - create a lint-rule ticket in SKILLS (title `Lint rule: <cause>`, type `code`, origin the pull request's ticket,

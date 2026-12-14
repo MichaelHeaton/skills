@@ -96,6 +96,24 @@ The Source cell is exactly one of these forms, and the finding's line comment na
 A `✅ Fixed` row keeps the Source the finding had. PR Review Post matches finding rows by their prefix only and does
 not read `findings_table_header` or `source_forms`, so the fourth column needs no change there and no new `version`.
 
+## Prevention line
+
+A finding row with a prevention ticket ends with the ticket and how often its cause has come back, so the owner
+sees which causes recur most:
+
+```text
+| 🟡 Nit | ... `[missing-test / coder-hook]` prevent: ABC-12 (new) | `path:line` | judgement |
+| 🔴 Important | ... `[doc-drift / coder-hook]` prevent: ABC-7 (repeat 4) | `path:line` | REVIEW.md: <rule> |
+```
+
+- `(new)`: the reviewer filed the ticket in this round, because no open ticket had the same class and check.
+- `(repeat <N>)`: the cause already had a ticket, so the reviewer commented on it and linked it instead of filing
+  another. `<N>` is the number of pull requests that ticket records, this one included.
+
+The reviewer's ticket comment carries the same entries on its prevention line, for example
+`prevention ABC-12 (new), ABC-7 (repeat 4)`. PR Review Post does not read this suffix, so it needs no new
+`version`.
+
 ## Door and blast radius
 
 Every review says how reversible the change is, on the `**Door:**` line under the TL;DR. The two kinds map
