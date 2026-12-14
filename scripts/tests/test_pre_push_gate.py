@@ -250,6 +250,125 @@ class ApiVersionsAcrossServices(Repo):
         self.assertEqual(code, 0, out)
 
 
+class OldWording(Repo):
+    """Each test changes a value in the pull request and leaves its old statement elsewhere at the head."""
+
+    KEPT = "## Old wording kept on purpose\n\n- `{token}`: {reason}\n"
+
+    def setUp(self):
+        super().setUp()
+        self.git("checkout", "-q", "main")
+        self.write("app/config.py", "RETRY_LIMIT = 3\nSTATE_FILE = 'state/old_cache.json'\n"
+                   "def load_settings():\n    return RETRY_LIMIT\n")
+        self.write("docs/guide.md", "Call `load_settings` to read the retry_limit.\n"
+                   "The timeout: 30 applies. Runs on the nightly-sweep trigger.\n"
+                   "Specs live in specs/old-spec.yaml.\n")
+        self.write("specs/old-spec.yaml", "name: demo\n")
+        self.write("app/limits.py", "timeout: 30\n")
+        self.write("docs/notes.md", "The cache sits at state/old_cache.json.\n")
+        self.write(".github/workflows/ci.yml", "on:\n  nightly-sweep:\n")
+        self.commit("more base")
+        self.git("checkout", "-q", "pr")
+        self.git("reset", "-q", "--hard", "main")
+
+    def test_a_renamed_identifier_still_named_in_a_doc_is_listed_by_file_and_line(self):
+        self.write("app/config.py", (self.dir / "app/config.py").read_text().replace("load_settings", "read_settings"))
+        self.commit("rename")
+        code, out = self.gate(body="Renames the loader.\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("`load_settings`", out)
+        self.assertIn("docs/guide.md:1:", out)
+        self.assertNotIn("app/config.py:3", out)
+        self.assertIn("old wording failed", out.splitlines()[0])
+
+    def test_a_changed_default_leaves_its_old_phrase_listed(self):
+        self.write("app/limits.py", "timeout: 60\n")
+        self.commit("raise")
+        code, out = self.gate(body="Raises the timeout.\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("`timeout: 30`", out)
+        self.assertIn("docs/guide.md:2:", out)
+
+    def test_a_removed_trigger_still_named_elsewhere_is_listed(self):
+        self.write(".github/workflows/ci.yml", "on:\n  push:\n")
+        self.commit("drop trigger")
+        code, out = self.gate(body="Drops the nightly trigger.\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("`nightly-sweep`", out)
+        self.assertIn("docs/guide.md:2:", out)
+
+    def test_a_moved_spec_leaves_its_old_path_listed(self):
+        self.git("mv", "specs/old-spec.yaml", "specs/new-spec.yaml")
+        self.commit("move spec")
+        code, out = self.gate(body="Moves the spec.\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("`specs/old-spec.yaml`", out)
+        self.assertIn("docs/guide.md:3:", out)
+
+    def test_a_changed_quoted_string_is_listed(self):
+        self.write("app/config.py", (self.dir / "app/config.py").read_text().replace("state/old_cache.json",
+                                                                                      "state/cache.json"))
+        self.commit("move the state file")
+        code, out = self.gate(body="Moves the state file.\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("`state/old_cache.json`", out)
+        self.assertIn("docs/notes.md:1:", out)
+
+    def test_fixing_every_hit_passes(self):
+        self.write("app/config.py", (self.dir / "app/config.py").read_text().replace("load_settings", "read_settings"))
+        self.write("docs/guide.md", (self.dir / "docs/guide.md").read_text().replace("load_settings",
+                                                                                      "read_settings"))
+        self.commit("rename everywhere")
+        code, out = self.gate(body="Renames the loader.\n")
+        self.assertEqual(code, 0, out)
+        self.assertIn("old wording ok", out.splitlines()[0])
+
+    def test_a_token_that_is_still_in_the_new_text_is_not_old(self):
+        self.write("docs/guide.md", (self.dir / "docs/guide.md").read_text().replace(
+            "Call `load_settings` to read", "Call `load_settings` to load"))
+        self.commit("reword")
+        code, out = self.gate(body="Rewords the guide.\n")
+        self.assertEqual(code, 0, out)
+
+    def test_a_listed_hit_with_a_reason_is_allowed(self):
+        self.write("app/config.py", (self.dir / "app/config.py").read_text().replace("load_settings", "read_settings"))
+        self.commit("rename")
+        body = "Renames the loader.\n\n" + self.KEPT.format(
+            token="load_settings", reason="the guide describes the release that still ships the old name")
+        code, out = self.gate(body=body)
+        self.assertEqual(code, 0, out)
+
+    def test_a_listed_hit_without_a_reason_is_refused(self):
+        self.write("app/config.py", (self.dir / "app/config.py").read_text().replace("load_settings", "read_settings"))
+        self.commit("rename")
+        code, out = self.gate(body="Renames.\n\n## Old wording kept on purpose\n\n- `load_settings`\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("`load_settings`", out)
+
+    def test_the_section_is_not_checked_as_a_description_of_the_diff(self):
+        self.git("mv", "specs/old-spec.yaml", "specs/new-spec.yaml")
+        self.write("docs/guide.md", (self.dir / "docs/guide.md").read_text())
+        self.commit("move spec")
+        body = "Moves `specs/new-spec.yaml`.\n\n" + self.KEPT.format(
+            token="specs/old-spec.yaml", reason="the guide names the path of the previous release")
+        code, out = self.gate(body=body)
+        self.assertEqual(code, 0, out)
+
+    def test_without_a_body_the_check_is_not_run(self):
+        self.write("app/config.py", (self.dir / "app/config.py").read_text().replace("load_settings", "read_settings"))
+        self.commit("rename")
+        code, out = self.gate()
+        self.assertEqual(code, 0, out)
+        self.assertIn("old wording not checked (no --body)", out)
+
+    def test_a_deleted_files_own_text_is_not_searched(self):
+        self.git("rm", "-q", "specs/old-spec.yaml")
+        self.commit("delete")
+        code, out = self.gate(body="Deletes the spec.\n")
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("`name: demo`", out)
+
+
 class Merge(Repo):
     def setUp(self):
         super().setUp()

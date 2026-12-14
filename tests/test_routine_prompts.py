@@ -698,6 +698,14 @@ class PrePushGate(unittest.TestCase):
         step8 = re.search(r"\n8\. (.*?)\n9\. ", CODER_ROLE, re.S).group(1)
         self.assertIn("pre-push gate: PASS (...)", step8)
 
+    def test_old_wording_step_is_documented_and_quoted(self):
+        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+            with self.subTest(name):
+                flat = " ".join(text.split())
+                self.assertIn("old wording of anything the diff removed or replaced", flat)
+                self.assertIn("`## Old wording kept on purpose`", flat)
+                self.assertIn("old-wording hits it printed", flat)
+
     def test_reason_is_recorded_next_to_the_prompt(self):
         header = " ".join(read("profiles/routines/coder.md").split("## Prompt")[0].split())
         self.assertIn("scripts/pre_push_gate.py", header)

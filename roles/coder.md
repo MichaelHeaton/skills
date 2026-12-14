@@ -91,11 +91,14 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    leaves as a patch, not a `git commit`, so no git pre-commit hook fires, and the skills Stop hook
    (`hooks/pre_commit_stop.py`) checks only uncommitted files. It refuses a description that names a file or test
    not in the diff (unchanged files go under a `## References` heading), an API version that no `openapi.yaml` or
-   `service.yaml` the diff changes has at the head, or `No doc impact:` while docs changed; and on a review round
-   a head behind main or a merge that dropped the pull request's own edits. Fix what it prints and rerun it until
-   its first line is `pre-push gate: PASS (...)`. If pre-commit is missing, install it with
-   `python3 -m pip install --user pre-commit`; if that fails, push only if lint is the gate's one failure, and
-   quote the FAIL line and the install error in the step 8 comment.
+   `service.yaml` the diff changes has at the head, or `No doc impact:` while docs changed; it sweeps the head for
+   the old wording of anything the diff removed or replaced (a renamed identifier, path or setting, a deleted
+   file's path, a changed quoted string, limit or default) and prints each hit as file:line grouped by token: fix
+   every hit, or list the token under `## Old wording kept on purpose` in the description as a bullet with the
+   reason; and on a review round a head behind main or a merge that dropped the pull request's own edits. Fix
+   what it prints and rerun it until its first line is `pre-push gate: PASS (...)`. If pre-commit is missing,
+   install it with `python3 -m pip install --user pre-commit`; if that fails, push only if lint is the gate's one
+   failure, and quote the FAIL line and the install error in the step 8 comment.
 7. Send the work through the Agent Author PR job (rule 4) in patch mode: commit locally with the default branch
    merged in, make the patch (`git diff --full-index origin/main HEAD | gzip -9 | base64 -w0`), and dispatch with
    the pull request description the repository asks for and the ticket reference in the title; an update sends the
@@ -128,7 +131,8 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    on its thread as the coding agents App and never as the owner. Never resolve a thread; the reviewer or the owner
    does, after reading your reply. Comment on GitHub only through those replies.
 8. Write one comment on the ticket: the pull request link, the commands you ran and their output, the pre-push
-   gate's first line from the last push (`pre-push gate: PASS (...)`), each criterion with met or not met and the
+   gate's first line from the last push (`pre-push gate: PASS (...)`), the old-wording hits it printed and how each
+   was handled (fixed, or listed under `## Old wording kept on purpose`), each criterion with met or not met and the
    evidence, the line `self-review: <N> findings fixed before push` (0 when it found
    none), a link to each Hand step ticket you created (never the steps themselves), and anything you could not do.
    Tick only the criteria you proved. When you fixed review findings, end the comment with the tally
