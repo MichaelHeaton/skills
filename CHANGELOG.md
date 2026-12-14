@@ -12,6 +12,12 @@ tag brings when it moves to that tag. Why each hook exists, and what it leaves t
   has no such target.
 - `check-scripts-wired-in`: new. Fails a `scripts/check_*.py` that no file in `.woodpecker/` or `.github/workflows/`
   names. Override `files` to check another pattern.
+- `changelog-date-order`: new. Fails a dated bullet under a Change log heading that breaks the order its section's other
+  entries follow.
+- `markdown-list-structure`: new. Fails a blank line inside an otherwise tight list, and a numbered list that starts past
+  1 or skips or repeats a number.
+- `runbook-template-headings`: new. Fails a runbook, by default a file in the runbooks folder under docs, that lacks a
+  heading its nearest `TEMPLATE.md` has. Override `files` for another folder.
 
 ## v0.4.0
 

@@ -17,6 +17,7 @@ DECISION = ROOT / "docs" / "decisions" / "comment-lint-hooks.md"
 HOOKS = ROOT / ".pre-commit-hooks.yaml"
 COPY_WORDS = 8
 DOC_REFERENCE_HOOKS = ("doc-paths-exist", "doc-make-targets-exist", "check-scripts-wired-in")
+MARKDOWN_STRUCTURE_HOOKS = ("changelog-date-order", "markdown-list-structure", "runbook-template-headings")
 READERS = ("profiles/routines/coder.md", "roles/coder.md", "profiles/routines/pr-reviewer.md", "roles/pr-reviewer.md")
 
 
@@ -84,7 +85,7 @@ class RuleMap(unittest.TestCase):
         self.policy = POLICY.read_text(encoding="utf-8")
         self.decision = DECISION.read_text(encoding="utf-8")
         self.hook_ids = [h for h in re.findall(r"(?m)^- id: (\S+)$", HOOKS.read_text(encoding="utf-8"))
-                         if h not in DOC_REFERENCE_HOOKS]
+                         if h not in DOC_REFERENCE_HOOKS + MARKDOWN_STRUCTURE_HOOKS]
 
     def test_every_delete_rule_maps_to_a_hook_or_a_judgement(self):
         self.assertTrue(delete_rules(self.policy))

@@ -155,6 +155,7 @@ Agents' own scheduled deployments are not used: the scheduler and events decide 
 
 ## Decided (Michael, 22 Nov 2026)
 
+<!-- md-structure: ignore -->
 2. Cap (7:51 AM): one item at a time while testing, so a bad run cannot burn the monthly credits in a day. Raised only on his approval.
 3. Notes, lease and start (7:55 AM): agents write their own notes on the ticket and hold a lease with a heartbeat (part 3), and runs are
    started per ticket by webhook, with a simple scheduler handing out work (part 2).

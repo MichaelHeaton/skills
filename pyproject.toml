@@ -20,6 +20,9 @@ no-literal-newline-in-markdown = "comment_lint.patterns:main_literal_newlines"
 doc-paths-exist = "comment_lint.docrefs:main_paths"
 doc-make-targets-exist = "comment_lint.docrefs:main_make_targets"
 check-scripts-wired-in = "comment_lint.docrefs:main_wired_in"
+changelog-date-order = "comment_lint.mdstructure:main_changelog"
+markdown-list-structure = "comment_lint.mdstructure:main_lists"
+runbook-template-headings = "comment_lint.mdstructure:main_runbook"
 
 [tool.setuptools]
 packages = ["comment_lint"]
