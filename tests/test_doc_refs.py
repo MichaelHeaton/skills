@@ -88,9 +88,13 @@ class Paths(unittest.TestCase):
         self.assertEqual(missing({"README.md": "See [a](docs/a.md).\n"}), (1, [("1", "docs/a.md")]))
         self.assertEqual(missing({"README.md": "See [a](docs/a.md#part).\n", "docs/a.md": "x\n"}), (0, []))
 
-    def test_a_link_resolves_from_the_docs_folder_and_each_folder_above_it(self):
+    def test_a_link_resolves_from_the_docs_folder_only_but_a_backticked_path_also_from_above(self):
         tree = {"skills/s/SKILL.md": "[r](references/r.md) `references/r.md`\n", "skills/s/references/r.md": "x\n"}
         self.assertEqual(missing(tree, "skills/s/SKILL.md"), (0, []))
+        tree = {"docs/decisions/x.md": "[a](lib/a.py)\n", "lib/a.py": "x\n"}
+        self.assertEqual(missing(tree, "docs/decisions/x.md"), (1, [("1", "lib/a.py")]))
+        tree = {"docs/decisions/x.md": "[a](/lib/a.py) `lib/a.py`\n", "lib/a.py": "x\n"}
+        self.assertEqual(missing(tree, "docs/decisions/x.md"), (0, []))
         tree = {"docs/a.md": "[b](b.md) [c](../c.md)\n", "docs/b.md": "x\n", "c.md": "x\n"}
         self.assertEqual(missing(tree, "docs/a.md"), (0, []))
 
@@ -180,7 +184,10 @@ class WiredIn(unittest.TestCase):
         self.assertEqual(self.check({"scripts/check_a.py": "x\n"}, ["scripts/check_a.py"])[0], 1)
 
     def test_a_longer_name_is_not_a_match(self):
-        tree = {"scripts/check_a.py": "x\n", ".woodpecker/ci.yaml": "  - python3 scripts/check_a.pyc\n"}
+        for named in ("scripts/check_a.pyc", "scripts/pre_check_a.py", "scripts/check_a.py.bak"):
+            tree = {"scripts/check_a.py": "x\n", ".woodpecker/ci.yaml": f"  - python3 {named}\n"}
+            self.assertEqual(self.check(tree, ["scripts/check_a.py"])[0], 1, named)
+        tree = {"scripts/check_a.py": "x\n", ".woodpecker/ci.yaml": "  - python3 scripts/check_a.py --x\n"}
         self.assertEqual(self.check(tree, ["scripts/check_a.py"])[0], 0)
 
 

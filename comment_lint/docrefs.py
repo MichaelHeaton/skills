@@ -2,9 +2,9 @@
 relative link or repo path that is missing, a `make` target the root Makefile lacks, and a check script no pipeline runs.
 
 Run from the repository root, as pre-commit does. Files are read as bytes and decoded as UTF-8; a file that is not
-UTF-8 is skipped. Mark an intentional example with `doc-refs: ignore` in an HTML comment on its line or the line above, or name what
-it points at in `.doc-refs-allow` at the repository root: one path or fnmatch pattern per line, or `make <target>`,
-with `#` comments.
+UTF-8 is skipped. Mark an intentional example with `doc-refs: ignore` in an HTML comment on its line or the line
+above, or name what it points at in `.doc-refs-allow` at the repository root: one path or fnmatch pattern per line,
+or `make <target>`, with `#` comments.
 """
 import fnmatch
 import os
@@ -62,6 +62,9 @@ def scan(lines):
     return out
 
 
+NAME_BOUNDARY = r"(?<![A-Za-z0-9_.-])%s(?![A-Za-z0-9_-]|\.[A-Za-z0-9])"
+
+
 def top_level(root="."):
     try:
         return {e for e in os.listdir(root) if not e.startswith(".")}
@@ -77,9 +80,11 @@ def looks_like_path(token, tops):
     return ext in PATH_EXTENSIONS or token.split("/")[0] in tops
 
 
-def exists(target, doc, root="."):
+def exists(target, doc, root=".", link=False):
     if target.startswith("/"):
         candidates = [os.path.join(root, target.lstrip("/"))]
+    elif link:
+        candidates = [os.path.join(os.path.dirname(doc), target)]
     else:
         candidates, here = [], os.path.dirname(doc)
         while True:
@@ -101,7 +106,8 @@ def missing_paths(lines, doc, root="."):
         plain = CODE_SPAN.sub("", line)
         for m in [*LINK.finditer(plain), *IMAGE.finditer(plain)]:
             target = m.group(1).split("#", 1)[0].split("?", 1)[0]
-            if (target and not SCHEME.match(target) and not target.startswith("//") and not exists(target, doc, root)
+            if (target and not SCHEME.match(target) and not target.startswith("//")
+                    and not exists(target, doc, root, link=True)
                     and not any(fnmatch.fnmatchcase(target, p) for p in patterns)):
                 found.append((n, target))
         for span in spans:
@@ -135,7 +141,9 @@ def missing_make_targets(lines, root="."):
             for m in MAKE_WORDS.finditer(text):
                 words = [w for w in m.group(1).split() if not w.startswith("-") and "=" not in w]
                 for word in words[:1]:
-                    if re.match(r"^[A-Za-z0-9_.-][A-Za-z0-9_./-]*$", word) and (targets is None or word not in targets) and word not in extra and word not in PROSE_WORDS:
+                    is_name = re.match(r"^[A-Za-z0-9_.-][A-Za-z0-9_./-]*$", word)
+                    if (is_name and (targets is None or word not in targets)
+                            and word not in extra and word not in PROSE_WORDS):
                         found.append((n, word))
     return found
 
@@ -155,10 +163,10 @@ def pipeline_text(root="."):
 
 def unwired(paths, root="."):
     text = pipeline_text(root)
-    return [p for p in paths if os.path.basename(p) not in text and p.lstrip("./") not in text]
+    return [p for p in paths if not re.search(NAME_BOUNDARY % re.escape(os.path.basename(p)), text)]
 
 
-def report(hook_id, rows, what):
+def report(rows, what):
     for path, n, target in rows:
         print(f"{path}:{n}: {what}: {target}")
     return 1 if rows else 0
@@ -169,7 +177,7 @@ def run_paths(paths):
     for path in paths:
         lines = read_lines(path)
         rows += [(path, n, t) for n, t in missing_paths(lines, path)] if lines is not None else []
-    return report("doc-paths-exist", rows, "no such path (mark an example with <!-- doc-refs: ignore -->)")
+    return report(rows, "no such path (mark an example with <!-- doc-refs: ignore -->)")
 
 
 def run_make_targets(paths):
@@ -177,12 +185,12 @@ def run_make_targets(paths):
     for path in paths:
         lines = read_lines(path)
         rows += [(path, n, t) for n, t in missing_make_targets(lines)] if lines is not None else []
-    return report("doc-make-targets-exist", rows, "no such target in the root Makefile")
+    return report(rows, "no such target in the root Makefile")
 
 
 def run_wired_in(paths):
     rows = [(p, 1, os.path.basename(p)) for p in unwired(paths)]
-    return report("check-scripts-wired-in", rows, "named by no file in .woodpecker/ or .github/workflows/")
+    return report(rows, "named by no file in .woodpecker/ or .github/workflows/")
 
 
 def main_paths(argv=None):
