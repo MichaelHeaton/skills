@@ -6,7 +6,7 @@ definition: [.pre-commit-hooks.yaml](../../.pre-commit-hooks.yaml). Tests:
 
 ## Why
 
-The LAB-2611 retro showed repos with no Python style lint, so each of these came back as a review Nit and cost a coder
+A review retro showed repos with no Python style lint, so each of these came back as a review Nit and cost a coder
 round: an unused import or an f-string with no placeholder, import order, PEP 8 spacing, and a function parameter that
 nothing reads after a code path was removed.
 
@@ -33,7 +33,7 @@ Formatting is left out. `ruff format` would rewrite large parts of an existing r
 2. Run `pre-commit run ruff-python-lint --all-files` and `ruff check --fix` (same rules, `--select F,I,ARG
    --line-length 120`) and fix the rest by hand.
 3. Land the whole-tree cleanup in one pull request together with the hook. A hook that runs only on changed files
-   makes every later PR clean up old hits in the files it touches, which is the cost LAB-2599 showed.
+   makes every later PR clean up old hits in the files it touches, which is the cost a repo-wide cleanup of tracker ids showed.
 
 Each repo does this in its own ticket and its own pull request.
 
