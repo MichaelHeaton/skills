@@ -103,7 +103,7 @@ id is not in `.pre-commit-hooks.yaml`, or a judgement label is not in the list b
 | --- | --- | --- |
 | Name echoes | `no-name-echo-comments`, `no-name-echo-docstrings` | restates the code |
 | Comments that narrate the code | `no-section-banner-comments` | restates the code, restates a test |
-| Tracker IDs, dates | `no-tracker-ids-in-comments`, `no-dated-decisions-in-comments`, `no-broken-punctuation-in-comments`, `no-doubled-full-stops` | history |
+| Tracker IDs, dates | `no-tracker-ids-in-comments`, `no-tracker-ids-in-docstrings`, `no-dated-decisions-in-comments`, `no-broken-punctuation-in-comments`, `no-doubled-full-stops` | history |
 | History and changelog notes | `no-history-comments` | history |
 | "Do not remove", "do not change" | `no-do-not-remove-comments`, `no-criterion-labels-in-comments` | rule in a doc |
 | Anything that grants an exception | `no-until-workaround-comments` | workaround |

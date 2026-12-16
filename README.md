@@ -76,6 +76,8 @@ or config comment:
 
 - `no-tracker-ids-in-comments`: a tracker ID; why:
   [docs/decisions/tracker-ids-in-comments.md](docs/decisions/tracker-ids-in-comments.md).
+  `no-tracker-ids-in-docstrings` (from v0.7.0) is its Python docstring partner, a regex too: it fails a tracker ID on
+  the line that opens a triple-quoted string in a `.py` file; same decision record.
 - `no-criterion-labels-in-comments`, `no-do-not-remove-comments`, `no-dated-decisions-in-comments` and
   `no-todo-comments`: a "Criterion N" label, a "do not remove" label, a date beside a decision word, or a comment
   that starts with TODO or FIXME; why:
