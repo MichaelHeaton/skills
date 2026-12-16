@@ -14,7 +14,7 @@ from tests.test_comment_hooks import ALL
 from tests.test_comment_policy import DOC_REFERENCE_HOOKS, MARKDOWN_STRUCTURE_HOOKS, PYTHON_LINT_HOOKS
 from tests.test_name_echo_hooks import COMMENTS, DOCSTRINGS
 from tests.test_pattern_hooks import reads
-from tests.test_tracker_id_hook import HOOK_ID, HOOKS, hook
+from tests.test_tracker_id_hook import DOCSTRING_HOOK_ID, HOOK_ID, HOOKS, hook
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / ".pre-commit-config.yaml"
@@ -78,13 +78,13 @@ class RepoIsClean(unittest.TestCase):
     def test_every_hook_in_the_hook_file_is_checked_here(self):
         ids = re.findall(r"(?m)^- id: (\S+)$", HOOKS.read_text(encoding="utf-8"))
         ids = [i for i in ids if i not in DOC_REFERENCE_HOOKS + MARKDOWN_STRUCTURE_HOOKS + PYTHON_LINT_HOOKS]
-        self.assertEqual(sorted(ids), sorted([HOOK_ID, *ALL, COMMENTS, DOCSTRINGS, *CHECKS]))
+        self.assertEqual(sorted(ids), sorted([HOOK_ID, DOCSTRING_HOOK_ID, *ALL, COMMENTS, DOCSTRINGS, *CHECKS]))
 
     def test_no_tracked_file_fails_a_comment_hook(self):
         files = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, text=True,
                                check=True).stdout.split("\0")
         hits = []
-        for hook_id in (HOOK_ID, *ALL):
+        for hook_id in (HOOK_ID, DOCSTRING_HOOK_ID, *ALL):
             h = hook(hook_id)
             for name in files:
                 if not name or not re.search(h["files"], name) or re.search(h["exclude"], name):

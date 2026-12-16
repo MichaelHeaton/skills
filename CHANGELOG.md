@@ -4,6 +4,13 @@ The pre-commit hooks other repos pin by tag. A Renovate bump of `rev` does not a
 tag brings when it moves to that tag. Why each hook exists, and what it leaves to the reviewer:
 [docs/decisions/comment-lint-hooks.md](docs/decisions/comment-lint-hooks.md).
 
+## v0.7.0
+
+- `no-tracker-ids-in-docstrings`: new. Fails a tracker ID on the line that opens a triple-quoted string in a `.py`
+  file, the first line of a docstring, which `no-tracker-ids-in-comments` does not read. Same tracker prefixes; `docs/`
+  and protobuf `_pb2.py` files are skipped. Why and its limits:
+  [docs/decisions/tracker-ids-in-comments.md](docs/decisions/tracker-ids-in-comments.md).
+
 ## v0.6.0
 
 - `ruff-python-lint`: new. Runs ruff 0.16.9 with the F (pyflakes), I (import order) and ARG (unused argument) rules and
