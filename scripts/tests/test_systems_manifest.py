@@ -20,6 +20,15 @@ def no_duplicate_keys(pairs):
     return seen
 
 
+def gateway_served(skill):
+    """A skill whose front matter has `roles` is served by the gateway, so its row is `[]` (manifests/README.md)."""
+    path = SKILLS / skill / "SKILL.md"
+    if not path.is_file():
+        return False
+    head = path.read_text(encoding="utf-8").split("\n---", 1)[0]
+    return any(line.startswith("roles:") for line in head.splitlines())
+
+
 def load(path=MANIFEST):
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicate_keys)
 
@@ -55,7 +64,8 @@ class SystemsManifestTest(unittest.TestCase):
         for skill, assigned in self.skills.items():
             with self.subTest(skill=skill):
                 self.assertIsInstance(assigned, list)
-                self.assertTrue(assigned, f"{skill} is listed but goes to no system")
+                if not gateway_served(skill):
+                    self.assertTrue(assigned, f"{skill} is listed but goes to no system")
                 unknown = sorted(set(assigned) - set(self.systems))
                 self.assertEqual(unknown, [], f"{skill} names unknown systems: {', '.join(unknown)}")
 

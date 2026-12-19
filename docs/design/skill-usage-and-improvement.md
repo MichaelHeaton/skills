@@ -13,7 +13,7 @@ The companion [inventory](../skills-inventory.md) is the starting list: 4 skills
 - Agents load a role file by commit SHA of `main`; the coder role says every claim comment records that SHA. So **role and rule versions are already logged**, in the claim comment.
 - Iris holds, per ticket: criteria ticked, status moves, comments, links, PR links, effort entries (minutes, tokens in and out, note), waits, leases with `run_id`.
 - The reviewer posts one review per PR with a verdict and classifies each finding using the fixed list in [review-finding-classes](../../roles/review-finding-classes.md).
-- Skills (`skills/*/SKILL.md`) have no version in frontmatter. A skill's version is the SHA of the repo it was loaded from, the same rule as roles.
+- Skills (`skills/*/SKILL.md`) have no version in frontmatter. A skill's version is the SHA of the repo it was loaded from, the same rule as roles. Gateway-served skills are the exception: they carry a whole-number `version` ([decision](../decisions/gateway-skill-front-matter.md)).
 - Nothing records that a skill was loaded. That is the gap.
 
 ## 1. Logging a skill invocation

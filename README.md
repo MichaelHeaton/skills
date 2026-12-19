@@ -16,6 +16,16 @@
 
 [manifests/systems.json](manifests/systems.json) flags every skill for `personal`, `work` or both. A deploy reads it and installs only the skills flagged for the machine's system, so a skill reaches a machine because someone put it there, not because it was in the repo. Format and the editing rule: [manifests/README.md](manifests/README.md). Checked by `python3 -m unittest scripts.tests.test_systems_manifest`.
 
+## Gateway-served skills
+
+A skill with `roles` in its front matter is served to people beyond the admins through the gateway's skill tools. It
+is named `iris-<name>`, lists its groups as `roles: [group-a, group-b]` (no `roles` means admin-only), carries a
+whole-number `version` that goes up on every change, installs on no machine (its `manifests/systems.json` row is
+`[]`, it is not in the Claude plugin's `skills` list, and other copies are removed), and names only tools every group
+in its `roles` may call. The rules and why: [docs/decisions/gateway-skill-front-matter.md](docs/decisions/gateway-skill-front-matter.md).
+The first one is [skills/iris-basics](skills/iris-basics/SKILL.md): create, find, comment on and link Iris tickets.
+Tests: `python3 -m unittest scripts.tests.test_gateway_skills scripts.tests.test_skill_iris_basics`.
+
 ## Claude plugin
 
 [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) makes this repo a Claude Code plugin marketplace with one plugin, `skills`, whose root is the repo itself. Its `skills` list names the skills it serves, read in place from `skills/`, so there is no second copy to drift; a skill missing from the list is not served. It has no `version`, so each commit's SHA is the version and every merge reaches the next session. Claude surfaces get it through the claude.ai organization plugin catalog, synced from this repo; skills appear as `skills:<name>`. Check with `claude plugin validate ./`.
