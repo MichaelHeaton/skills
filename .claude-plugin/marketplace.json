@@ -1,0 +1,17 @@
+{
+  "name": "michaelheaton-skills",
+  "owner": {
+    "name": "Michael Heaton"
+  },
+  "description": "Michael's skills, built from this repository.",
+  "plugins": [
+    {
+      "name": "skills",
+      "description": "Skills from this repository, served as one plugin.",
+      "source": "./",
+      "skills": [
+        "./skills/retro"
+      ]
+    }
+  ]
+}
