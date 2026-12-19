@@ -17,11 +17,11 @@ BASIC_TOOLS = {"create_ticket", "get_ticket", "triage_tickets", "update_ticket",
 # Backticked snake_case words in the body that are field values, not tools.
 NON_TOOL_WORDS = {"blocked_by"}
 SNAKE = re.compile(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`")
+QUERY_WORDS = {"AND", "OR", "NOT", "IN", "IS"}
 
 
 def unexpected_names(body):
     return set(SNAKE.findall(body)) - BASIC_TOOLS - NON_TOOL_WORDS
-QUERY_WORDS = {"AND", "OR", "NOT", "IN", "IS"}
 
 
 class IrisBasicsSkill(unittest.TestCase):

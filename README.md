@@ -21,10 +21,10 @@
 A skill with `roles` in its front matter is served to people beyond the admins through the gateway's skill tools. It
 is named `iris-<name>`, lists its groups as `roles: [group-a, group-b]` (no `roles` means admin-only), carries a
 whole-number `version` that goes up on every change, installs on no machine (its `manifests/systems.json` row is
-`[]`, and other copies are removed), and names only tools every group in its `roles` may call. The rules and why:
-[docs/decisions/gateway-skill-front-matter.md](docs/decisions/gateway-skill-front-matter.md). The first one is
-[skills/iris-basics](skills/iris-basics/SKILL.md): create, find, comment on and link Iris tickets. Tests:
-`python3 -m unittest scripts.tests.test_gateway_skills scripts.tests.test_skill_iris_basics`.
+`[]`, it is not in the Claude plugin's `skills` list, and other copies are removed), and names only tools every group
+in its `roles` may call. The rules and why: [docs/decisions/gateway-skill-front-matter.md](docs/decisions/gateway-skill-front-matter.md).
+The first one is [skills/iris-basics](skills/iris-basics/SKILL.md): create, find, comment on and link Iris tickets.
+Tests: `python3 -m unittest scripts.tests.test_gateway_skills scripts.tests.test_skill_iris_basics`.
 
 ## Claude plugin
 

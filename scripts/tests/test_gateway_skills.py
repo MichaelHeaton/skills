@@ -1,6 +1,7 @@
 """Gateway-served skills follow the front matter convention in docs/decisions/gateway-skill-front-matter.md.
 A skill is gateway-served when its front matter has `roles`. Such a skill is named `iris-...`, lists its roles in the
-one-line form the gateway reads, carries a whole-number `version`, and installs on no machine (systems.json `[]`).
+one-line form the gateway reads, carries a whole-number `version`, installs on no machine (systems.json `[]`) and is
+not served by the Claude plugin (.claude-plugin/marketplace.json).
 Run: python3 -m unittest scripts.tests.test_gateway_skills -v
 """
 import json
@@ -11,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "skills"
 MANIFEST = ROOT / "manifests" / "systems.json"
+MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
 # The gateway's own pattern for one group name; a name it refuses hides the skill from everyone.
 GROUP = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,99}$")
 VERSION = re.compile(r"^[1-9][0-9]*$")
@@ -76,6 +78,13 @@ class GatewaySkillsTest(unittest.TestCase):
         for name in gateway_skills():
             with self.subTest(skill=name):
                 self.assertEqual(manifest.get(name), [], "a gateway-served skill has no local copy")
+
+    def test_gateway_skills_are_not_in_the_plugin(self):
+        plugins = json.loads(MARKETPLACE.read_text(encoding="utf-8"))["plugins"]
+        served = {Path(entry).name for plugin in plugins for entry in plugin.get("skills", [])}
+        for name in gateway_skills():
+            with self.subTest(skill=name):
+                self.assertNotIn(name, served, "a gateway-served skill is not also served by the Claude plugin")
 
 
 if __name__ == "__main__":
