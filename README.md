@@ -26,6 +26,10 @@ whole-number `version` that goes up on every change, installs on no machine (its
 [skills/iris-basics](skills/iris-basics/SKILL.md): create, find, comment on and link Iris tickets. Tests:
 `python3 -m unittest scripts.tests.test_gateway_skills scripts.tests.test_skill_iris_basics`.
 
+## Claude plugin
+
+[.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) makes this repo a Claude Code plugin marketplace with one plugin, `skills`, whose root is the repo itself. Its `skills` list names the skills it serves, read in place from `skills/`, so there is no second copy to drift; a skill missing from the list is not served. It has no `version`, so each commit's SHA is the version and every merge reaches the next session. Claude surfaces get it through the claude.ai organization plugin catalog, synced from this repo; skills appear as `skills:<name>`. Check with `claude plugin validate ./`.
+
 ## Claude project profiles
 
 `profiles/claude-projects/` holds the shared project-instruction template and one file per Claude project (name, icon, colour, scope, repos, models, instructions), plus the [UI checklist](profiles/claude-projects/_ui-checklist.md). Check with `python3 scripts/claude_projects.py lint`; tests: `python3 -m unittest scripts.tests.test_claude_projects`.

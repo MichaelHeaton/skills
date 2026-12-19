@@ -1,0 +1,35 @@
+{
+  "name": "michaelheaton-skills",
+  "owner": {
+    "name": "Michael Heaton"
+  },
+  "description": "Michael's skills, built from this repository.",
+  "plugins": [
+    {
+      "name": "skills",
+      "description": "Skills from this repository, served as one plugin.",
+      "source": "./",
+      "skills": [
+        "./skills/ask-matt",
+        "./skills/code-review",
+        "./skills/codebase-design",
+        "./skills/comment-check",
+        "./skills/domain-modeling",
+        "./skills/encode-corrections",
+        "./skills/formal-verification",
+        "./skills/grill-me",
+        "./skills/grill-with-docs",
+        "./skills/grilling",
+        "./skills/implement",
+        "./skills/improve-codebase-architecture",
+        "./skills/iris-tickets",
+        "./skills/morning",
+        "./skills/retro",
+        "./skills/setup-matt-pocock-skills",
+        "./skills/teach",
+        "./skills/update-risk-evaluation",
+        "./skills/writing-for-agents"
+      ]
+    }
+  ]
+}
