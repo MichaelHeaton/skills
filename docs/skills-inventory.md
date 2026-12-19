@@ -4,12 +4,12 @@ Taken 26 Nov 2026 (Mountain) from `main` of `MichaelHeaton/skills`, with grill-s
 
 The repo holds two kinds of agent-facing instruction files. Both are listed, because agents load both and both go stale the same way.
 
-- **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 19 skills and 19 `SKILL.md` files.
+- **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 20 skills and 20 `SKILL.md` files.
 - **Part B: roles and rules.** `roles/*.md` and `rules/*.md`, plus the one Managed Agents definition. There are 11 files (5 roles, 1 finding-class list, 1 review layout, 3 rules files, 1 agent definition).
 
 Staleness flag: `OK` means nothing stale found by a text search for retired tools and flows (Plane, Kong, the old kill-switch label, sub-agent handoff, Cursor-only steps) and a read of the head of the file. `STALE` and `CHECK` say why. The bodies were not all read line by line; verdicts on `CHECK` rows need a read.
 
-## Part A: skills (19)
+## Part A: skills (20)
 
 | Skill | Purpose | Last changed | Flag |
 | --- | --- | --- | --- |
@@ -25,6 +25,7 @@ Staleness flag: `OK` means nothing stale found by a text search for retired tool
 | `skills/grilling` | Model-invoked interview rounds (design-tree frontier). | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`; neutral ticketing grounding. |
 | `skills/implement` | User-invoked build loop: ticket → test first (the coder role's TDD reference) → code-review → commit. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`; Iris tickets. |
 | `skills/improve-codebase-architecture` | User-invoked scan → HTML architecture report → grill on chosen deepening candidate. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`; chains to `codebase-design`, `grilling`, `domain-modeling`. |
+| `skills/iris-basics` | Creates, finds, comments on and links Iris tickets with the five basic ticket tools; first gateway-served skill (`roles: [homelab-admins, homelab-family]`, `version: 1`). | 2026-12-19 | OK. Native skill; served only by the gateway (manifest row `[]`); eval scenarios in `evals/iris-basics/scenarios.json`, tests in `scripts/tests/test_skill_iris_basics.py` and `scripts/tests/test_gateway_skills.py`. |
 | `skills/iris-tickets` | Files or updates Iris tickets with the correct `work_type`; friction and interrupts as `unplanned_work`. | 2026-11-26 | OK. Native skill (no `provenance.yaml`). |
 | `skills/morning` | Morning brief from Iris: tickets waiting on Michael, then the shared report `due-next-30-days` (overdue first, link, Mountain due date, days left; one line when empty, another when unreadable); and, when a mail becomes a ticket, reading its PDF attachment into the ticket and attaching the file or linking the mail. | 2026-12-10 | OK. Native skill; meant to replace the stock claude.ai `morning` account skill, deployed outside this repo; eval scenarios in `evals/morning/scenarios.json` and `evals/morning/mail-attachments.json`, tests in `scripts/tests/test_skill_morning.py`. |
 | `skills/retro` | User-invoked session retrospective → environment improvements via writing-for-agents. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
