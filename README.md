@@ -16,6 +16,16 @@
 
 [manifests/systems.json](manifests/systems.json) flags every skill for `personal`, `work` or both. A deploy reads it and installs only the skills flagged for the machine's system, so a skill reaches a machine because someone put it there, not because it was in the repo. Format and the editing rule: [manifests/README.md](manifests/README.md). Checked by `python3 -m unittest scripts.tests.test_systems_manifest`.
 
+## Gateway-served skills
+
+A skill with `roles` in its front matter is served to people beyond the admins through the gateway's skill tools. It
+is named `iris-<name>`, lists its groups as `roles: [group-a, group-b]` (no `roles` means admin-only), carries a
+whole-number `version` that goes up on every change, installs on no machine (its `manifests/systems.json` row is
+`[]`, and other copies are removed), and names only tools every group in its `roles` may call. The rules and why:
+[docs/decisions/gateway-skill-front-matter.md](docs/decisions/gateway-skill-front-matter.md). The first one is
+[skills/iris-basics](skills/iris-basics/SKILL.md): create, find, comment on and link Iris tickets. Tests:
+`python3 -m unittest scripts.tests.test_gateway_skills scripts.tests.test_skill_iris_basics`.
+
 ## Claude project profiles
 
 `profiles/claude-projects/` holds the shared project-instruction template and one file per Claude project (name, icon, colour, scope, repos, models, instructions), plus the [UI checklist](profiles/claude-projects/_ui-checklist.md). Check with `python3 scripts/claude_projects.py lint`; tests: `python3 -m unittest scripts.tests.test_claude_projects`.

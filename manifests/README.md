@@ -15,6 +15,11 @@ Both lists are checked by `scripts/tests/test_systems_manifest.py`, which also
 fails when a `skills/<id>/` folder is missing from the map. A new skill is
 therefore a deliberate row, not a silent install on every machine.
 
+A gateway-served skill (one with `roles` in its front matter) has the row `[]`:
+the gateway serves it, so no machine gets a local copy
+([why](../docs/decisions/gateway-skill-front-matter.md)). Every other skill
+names at least one system.
+
 ## Changing the split
 
 Edit the skill's line and open a pull request. Nothing else reads the file, and
