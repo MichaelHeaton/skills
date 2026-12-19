@@ -10,9 +10,17 @@ ROOT = Path(__file__).resolve().parents[2]
 RAW = (ROOT / "skills" / "iris-basics" / "SKILL.md").read_text(encoding="utf-8")
 HEAD, BODY = RAW.split("\n---\n", 1)
 SCENARIOS = json.loads((ROOT / "evals" / "iris-basics" / "scenarios.json").read_text(encoding="utf-8"))
-# The ticket tools every group in `roles` may call on the gateway path (homelab-infra docs/runbooks/agentgateway.md,
-# the homelab-family rule). A tool outside this set would fail for the family group.
+# The ticket tools this skill uses. Every group in `roles` may call them on the gateway path (homelab-infra
+# docs/runbooks/agentgateway.md, the homelab-family rule); the family may also call the Home Assistant and skill tools,
+# which this skill does not need.
 BASIC_TOOLS = {"create_ticket", "get_ticket", "triage_tickets", "update_ticket", "link_tickets"}
+# Backticked snake_case words in the body that are field values, not tools.
+NON_TOOL_WORDS = {"blocked_by"}
+SNAKE = re.compile(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`")
+
+
+def unexpected_names(body):
+    return set(SNAKE.findall(body)) - BASIC_TOOLS - NON_TOOL_WORDS
 QUERY_WORDS = {"AND", "OR", "NOT", "IN", "IS"}
 
 
@@ -28,9 +36,13 @@ class IrisBasicsSkill(unittest.TestCase):
         self.assertLessEqual(len(line.split(":", 1)[1].strip().strip('"')), 300)
 
     def test_names_only_the_five_basic_tools(self):
-        named = set(re.findall(r"`([a-z]+_[a-z_]+)`", BODY))
-        tools = {n for n in named if n.endswith(("_ticket", "_tickets", "_effort", "_file", "_person", "_lease"))}
-        self.assertEqual(tools, BASIC_TOOLS)
+        self.assertEqual(unexpected_names(BODY), set())
+        self.assertTrue(BASIC_TOOLS <= set(SNAKE.findall(BODY)))
+
+    def test_an_admin_only_tool_would_fail(self):
+        for name in ("update_contact", "ci_error_log", "woodpecker_step_log"):
+            with self.subTest(name=name):
+                self.assertEqual(unexpected_names(BODY + f"\nUse `{name}`.\n"), {name})
 
     def test_no_space_keys_or_ids(self):
         caps = set(re.findall(r"\b[A-Z]{2,}\b", BODY)) - QUERY_WORDS
