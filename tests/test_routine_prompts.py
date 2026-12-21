@@ -176,13 +176,12 @@ class ReviewerPrompts(unittest.TestCase):
         self.assertIn("ci/woodpecker/pr/checks", layout)
 
     def test_skills_woodpecker_status_is_read(self):
-        # skills' checks also report the Woodpecker commit status ci/woodpecker/pr/checks. Fails on the
-        # prompts as they were, which read only check runs for skills.
+        # skills reports its gates only as Woodpecker commit statuses, so the reviewer must read them.
         for name, prompt in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
             text = re.sub(r"\s+", " ", prompt).replace("`", "")
-            self.assertIn("skills: its checks also run on Woodpecker", text, f"{name} has no skills note")
-            note = text[text.index("skills: its checks also run on Woodpecker"):]
-            for item in ("ci/woodpecker/pr/checks", "commits/<sha>/status", "its own Checks bullet"):
+            self.assertIn("skills: its gates are Woodpecker's lint and checks", text, f"{name} has no skills note")
+            note = text[text.index("skills: its gates are Woodpecker's lint and checks"):]
+            for item in ("ci/woodpecker/pr/lint", "ci/woodpecker/pr/checks", "commits/<sha>/status", "its own Checks bullet"):
                 self.assertIn(item, note, f"{name}'s skills note lacks {item!r}")
             # skills asks for approval on every pull request, so the status is usually pending approval when the
             # reviewer runs; that must not be a finding.
@@ -192,7 +191,7 @@ class ReviewerPrompts(unittest.TestCase):
                          "not a finding"):
                 self.assertIn(item, note, f"{name}'s skills note lacks {item!r}")
         layout = re.sub(r"\s+", " ", read("roles/pr-review-layout.md")).replace("`", "")
-        self.assertIn("skills reports its checks as the check run checks and as the commit status "
+        self.assertIn("skills reports its gates only as the commit statuses ci/woodpecker/pr/lint and "
                       "ci/woodpecker/pr/checks", layout)
         self.assertIn("- ⚠️ ci/woodpecker/pr/checks: waiting for approval (<status link>)", layout)
 

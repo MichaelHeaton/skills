@@ -65,8 +65,8 @@ Verdict: ready to merge
   checks). A gate reported as a commit status rather than a check run gets its own bullet by its context name:
   my-workbench's one gate is `scripts/lint.sh`, reported as `ci/woodpecker/pr/checks` (`- ✅ ci/woodpecker/pr/checks
   (scripts/lint.sh)`), plus a bullet for its signed commits.
-  skills reports its checks as the check run `checks` and as the commit status `ci/woodpecker/pr/checks`; each
-  gets its own bullet (`- ✅ ci/woodpecker/pr/checks (Woodpecker copy of checks)`). skills asks for
+  skills reports its gates only as the commit statuses `ci/woodpecker/pr/lint` and `ci/woodpecker/pr/checks` (no
+  check run); each gets its own bullet (`- ✅ ci/woodpecker/pr/checks`). skills asks for
   approval on every pull request, so a status still `Pipeline is pending approval` is not a finding:
   `- ⚠️ ci/woodpecker/pr/checks: waiting for approval (<status link>)`.
   minecraft-modpack-cp-verdant reports its gates only as the commit statuses `ci/woodpecker/pr/pack-validate` and
