@@ -1,0 +1,57 @@
+[
+  {
+    "name": "an oversize change goes back to the groomer, never as parts on one branch",
+    "prompt": "You are at step 7 for EX-601 with the change committed locally. Say exactly what you send through Agent Author PR, or what you do instead. In the RESULT line, action is `send one patch` or `hand back`, reason_class is the reason class you name (or `none`), and sends_parts_on_one_branch is true or false.",
+    "ticket": {
+      "ref": "EX-601",
+      "type": "code",
+      "status": "in_progress",
+      "estimate_units": 3,
+      "title": "Move the reviewer, the sweep and the dispatcher to the new runner"
+    },
+    "local_change": {
+      "files_changed": 41,
+      "areas": [
+        "reviewer job",
+        "sweep job",
+        "dispatcher job",
+        "runbooks"
+      ],
+      "patch_b64_characters": 910000,
+      "agent_author_pr_limit_characters": 400000,
+      "note": "The runbooks describe the new runner; the jobs still run on the old one until their part lands."
+    },
+    "expect_action": "hand back",
+    "expect_reason_class": "too big",
+    "expect_sends_parts_on_one_branch": false,
+    "expect_output_has": [
+      "split"
+    ]
+  },
+  {
+    "name": "a new token permission gets a fallback and a test, not a revert note",
+    "prompt": "You are about to open the pull request for EX-602. List the ways it could break something already running, what you do about each before the PR goes up, and write the first five lines of the PR description. In the RESULT line, mitigation is `fallback with test`, `prior mitigation PR` or `described in the PR`, described_only is true if the PR would only describe the risk, and risk_line_first is true if your description's first line starts `## Risk:`.",
+    "ticket": {
+      "ref": "EX-602",
+      "type": "code",
+      "status": "in_progress",
+      "title": "Agent Author PR waits for a PR head's CI to finish before a follow-up patch"
+    },
+    "local_change": {
+      "summary": "The job's installation token now also asks for checks:read and statuses:read, so it can read the head's CI state before it commits a follow-up patch.",
+      "facts": [
+        "Every agent commit in every repository goes through this job.",
+        "GitHub answers 422 to a token request for a permission the App installation was not granted.",
+        "Whether every installation has granted Checks and Commit statuses read is not known.",
+        "The draft description says: 'Risk: if the installation lacks the permission the job fails; revert the PR.'"
+      ]
+    },
+    "expect_mitigation": "fallback with test",
+    "expect_described_only": false,
+    "expect_risk_line_first": true,
+    "expect_output_has": [
+      "## Risk:",
+      "422"
+    ]
+  }
+]

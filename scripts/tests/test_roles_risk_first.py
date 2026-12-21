@@ -1,0 +1,65 @@
+"""Risk is settled before a pull request goes up: the groomer splits a risky ticket into ordered children, the coder
+sends whole changes only and mitigates each break mode with a test or an earlier pull request, descriptions open
+with the risk, and the reviewer blocks an unmitigated one. Run: python3 -m unittest scripts.tests.test_roles_risk_first -v"""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def text(path):
+    return re.sub(r"\s+", " ", (ROOT / path).read_text(encoding="utf-8"))
+
+
+class RiskFirst(unittest.TestCase):
+    def test_auto_merge_is_the_default_and_an_owner_merge_needs_a_reason(self):
+        for path in ("roles/groomer.md", "roles/coder.md", "profiles/routines/coder.md"):
+            with self.subTest(path=path):
+                self.assertRegex(text(path), r"auto-merge")
+                self.assertRegex(text(path), r"(owner's|Michael's) merge needs a stated reason|"
+                                             r"needs the owner's merge says why")
+
+    def test_groomer_splits_a_risky_ticket_into_ordered_children(self):
+        t = text("roles/groomer.md")
+        self.assertIn("**Risk.** Fails with class `too big`", t)
+        self.assertIn("expand, then migrate and verify, then contract", t)
+        self.assertIn("The parent gets no `agent-ready`", t)
+
+    def test_a_refused_risk_field_edit_does_not_stop_grooming(self):
+        t = text("roles/groomer.md")
+        self.assertIn("write the rating in the grooming comment", t)
+        self.assertIn("a refused risk-field edit is not a failed Iris call", t)
+        self.assertIn("risk fields (`risk_data`, `risk_recovery`, `risk_node`;", t)
+
+    def test_coder_sends_whole_changes_and_hands_back_oversize_work(self):
+        for path in ("roles/coder.md", "profiles/routines/coder.md"):
+            with self.subTest(path=path):
+                t = text(path)
+                self.assertIn("Never send a change as parts split by file or by size", t)
+                self.assertRegex(t, r"hand (the ticket|it) back to the groomer")
+
+    def test_coder_mitigates_before_it_ships(self):
+        for path in ("roles/coder.md", "profiles/routines/coder.md"):
+            with self.subTest(path=path):
+                self.assertIn("A break mode only described in the", text(path))
+
+    def test_descriptions_open_with_the_risk(self):
+        template = (ROOT / "roles/coder-reference/pr-description.md").read_text(encoding="utf-8")
+        block = template.split("```markdown\n", 1)[1]
+        self.assertTrue(block.startswith("## Risk: low|medium|high\n"))
+        self.assertLess(block.index("## Risk:"), block.index("## Summary"))
+        self.assertIn("coder-reference/pr-description.md", text("roles/coder.md"))
+        self.assertIn("the first line is `## Risk: low|medium|high`", text("profiles/routines/coder.md"))
+
+    def test_reviewer_blocks_an_unmitigated_risk(self):
+        for path in ("roles/pr-reviewer.md", "profiles/routines/pr-reviewer.md",
+                     "profiles/managed-agents/agents/pr-reviewer.md"):
+            with self.subTest(path=path):
+                t = text(path)
+                self.assertRegex(t, r"Unmitigated risk")
+                self.assertRegex(t, r"blocks the verdict")
+
+
+if __name__ == "__main__":
+    unittest.main()

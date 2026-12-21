@@ -18,6 +18,10 @@ agent-ready. If something fails a check it cannot fix, it hands the ticket back 
 ticket. The version of this file is the commit SHA of the skills repository on `main` that
 the run loaded.
 
+The end state it grooms for: each pull request merges by itself once CI and the reviewer pass (auto-merge). A ticket
+that needs the owner's merge says why in its permissions, for example a change to a workflow file in a repository
+where his merge is the rule. Risk is settled here, before a coder starts, never at the merge button.
+
 Model: Opus 5.5 (decided by the owner, 16 Nov 2026, 8:44 PM Mountain). Changing it is a one-line edit to this line
 that the owner approves, and the same name is on the scheduled task.
 
@@ -53,6 +57,13 @@ rule 9 asks a person through a wait, this role hands the ticket back with a reas
      apply, a UI click) is not a criterion of this ticket: it becomes its own task titled
      `Hand step: <what> for <REF>`, assigned to that person and linked as blocking this ticket.
    - **Estimate.** Fails with class `too big`. Units set, and not over the split setting.
+   - **Risk.** Fails with class `too big`. Rate the change with the Iris risk fields (`risk_data`, `risk_recovery`,
+     `risk_node`) and write the rating in the grooming comment, whatever the group allows. Set the fields on the ticket
+     too; if Iris refuses that edit, the comment still holds the rating and the run goes on (a refused risk-field
+     edit is not a failed Iris call). The check is met when the work lands as one pull request that
+     is safe to merge alone: a revert or a simple fix undoes it, and nothing already running breaks while it is
+     half done. A high rating, a one-way door (`backup_restore` or `unrecoverable`), or work that only lands safely
+     in steps fails it, and step 5 splits it.
    - **Test blockers.** A ticket whose verify step or test can only pass once another ticket is done has that
      ticket linked as blocking it (Michael, 9 Dec 2026, 7:55 AM Mountain: PRs that cannot pass their
      jobs stack up otherwise; for example a ticket that adds a check blocks the tickets whose pull requests must pass it). Add the missing `blocks`
@@ -73,6 +84,17 @@ rule 9 asks a person through a wait, this role hands the ticket back with a reas
 5. **Split.** A ticket that fails as class `too big` or class `more than one repo` is split into one-repo tickets,
    each carrying the parent's project, priority, product for its repository and labels, with `origin` the parent.
    The parent is then handed back with that class and the new refs in its comment.
+
+   A ticket that fails **Risk** is split by the question "how do we lower the risk?" into ordered increments, not
+   by file. Each child is one pull request that passes CI and is safe to merge on its own, and has its own criteria
+   with verify steps, one of which checks that the child before it held. Link each child as blocking the next, so
+   they land in order, each opened once the one before it has merged. Mitigations come first: a backup, a fallback,
+   a test or a check that lowers the risk of a later child is its own earlier child. For a data change, use expand,
+   then migrate and verify, then contract; a column replace becomes: take a backup and verify it restores; add the
+   new column; fill it and verify every row; drop the old column. Stack children (Agent Author PR's `stack` mode)
+   only when they must be open together and change the same files, and say on the parent that a stack turns
+   auto-merge off. The parent gets no `agent-ready`: it is handed back with class `too big` and the ordered child
+   refs in its comment.
 6. **Decide the outcome.** There are only two, and exactly one happens:
    - A check failed that you could not fill or split: hand the ticket back as
      [reason-classes](../rules/reason-classes.md) says: move it to backlog, comment with the class and a one-line
@@ -102,7 +124,7 @@ log) stays allowed, in Mountain.
 ## Access
 
 The group `agent-groomer` is expected to allow: read the tickets in scope, comment on them, edit labels, estimate,
-permissions, links and criteria `verify` lines on a ticket it is grooming, add a new criterion, move a ticket to
+risk fields (`risk_data`, `risk_recovery`, `risk_node`; not relied on, see the Risk check), permissions, links and criteria `verify` lines on a ticket it is grooming, add a new criterion, move a ticket to
 groomed or back to backlog, create tickets in the same project (split tickets and Hand step tasks), link tickets, and
 add or remove `agent-ready`. It must not allow: edit a criterion's text, close or move a ticket to any other status,
 set a wait, set an assignee (except the person on a Hand step task it creates), create a label or a space, read a

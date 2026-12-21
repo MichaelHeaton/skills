@@ -34,6 +34,28 @@ def make_repo(tmp, skill="demo", scenarios=None):
 
 
 class Paths(unittest.TestCase):
+    def test_a_role_with_evals_maps_and_runs_from_its_role_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "roles").mkdir()
+            (root / "roles" / "groomer.md").write_text("Role: groomer. Say split.\n")
+            (root / "roles" / "qa.md").write_text("Role: qa.\n")
+            (root / "evals" / "groomer").mkdir(parents=True)
+            (root / "evals" / "groomer" / "scenarios.json").write_text(
+                json.dumps([{"name": "s", "expect_lines": ["split"]}]))
+            self.assertEqual(sf.skills_from_paths(["roles/groomer.md", "roles/qa.md"], root), ["groomer"])
+            self.assertEqual(sf.source_file("groomer", root), root / "roles" / "groomer.md")
+            out = io.StringIO()
+            code = sf.run(["groomer"], runner=fake_runner(tmp, "assert 'Say split.' in prompt\nprint('split')"),
+                          runs=1, root=root, out=out)
+            self.assertEqual(code, 0, out.getvalue())
+            self.assertIn("PASS groomer/scenarios.json: s", out.getvalue())
+
+    def test_role_evals_in_this_repo_have_their_role_file(self):
+        for d in sorted((ROOT / "evals").iterdir()):
+            with self.subTest(evals=d.name):
+                self.assertIsNotNone(sf.source_file(d.name, ROOT), f"evals/{d.name} has no skill or role file")
+
     def test_changed_paths_map_to_skills_once(self):
         paths = ["skills/morning/SKILL.md", "evals/morning/scenarios.json", "evals/iris-tickets/scenarios.json",
                  "roles/qa.md", "README.md"]
