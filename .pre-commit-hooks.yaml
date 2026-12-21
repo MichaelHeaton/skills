@@ -1,6 +1,5 @@
 # Hooks other repos run through the pre-commit framework. Why each rule exists: docs/decisions/. Which comments stay
 # at all: skills/comment-check/policy.md.
-# To add a tracker space, add its prefix to the alternation in `entry`, kept sorted.
 - id: no-tracker-ids-in-comments
   name: no tracker IDs in code comments
   description: Flags tracker IDs (such as the LAB or NEXUS spaces) in code and config comments.
@@ -8,6 +7,13 @@
   entry: '(?:(?:^|\s)(?:#|//|--\s|/\*)|^\s*\*).*\b(?:CP|DEMO|IRIS|LAB|NEXUS|OPS|PRJ|RCV|SKILLS)-[0-9]+\b'
   files: '(\.(bash|c|cc|cfg|cjs|conf|cpp|cs|go|h|hcl|hpp|ini|j2|java|js|jsx|kt|lua|mjs|mk|php|ps1|py|rb|rs|sh|snbt|sql|tf|tfvars|tmpl|toml|ts|tsx|yaml|yml|zs|zsh)|(^|/|\.)Dockerfile(\.[\w.-]+)?|(^|/)(GNUmakefile|[Mm]akefile))$'
   exclude: '^docs/'
+- id: no-tracker-ids-in-docstrings
+  name: no tracker IDs in Python docstrings
+  description: Flags a tracker ID on a line that opens a triple-quoted string, the first line of a Python docstring.
+  language: pygrep
+  entry: '^\s*[rRuUbB]?("""|'''''').*\b(?:CP|DEMO|IRIS|LAB|NEXUS|OPS|PRJ|RCV|SKILLS)-[0-9]+\b'
+  files: '\.py$'
+  exclude: '^docs/|_pb2(_grpc)?\.py$'
 - id: no-criterion-labels-in-comments
   name: no Criterion N labels in code comments
   description: Flags "Criterion N" labels, pointers to a ticket's acceptance criteria, in code and config comments.

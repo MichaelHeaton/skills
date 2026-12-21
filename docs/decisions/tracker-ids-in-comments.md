@@ -31,3 +31,20 @@ one. To add a tracker space, add its prefix to the regex.
 
 Known limit: the hook reads lines, not syntax, so a comment marker inside a string literal (`"see # <ID>"`) is
 flagged too. Reword the string, or build the ID at run time in tests.
+
+## Python docstrings
+
+A docstring is not a `#` comment, so the hook above never reads it, and agents kept writing tracker IDs there
+(`"""<ID>: centre-out patterns ..."""`) in test and script modules. `no-tracker-ids-in-docstrings`, beside it in
+the hook file, is the same rule for `.py` files: a `pygrep` regex that fails a line that opens a triple-quoted string
+(optional leading whitespace, an optional one-letter `r`, `u` or `b` prefix, then three quotes) and has a tracker ID
+after it. It uses the same prefix list, so a new tracker space goes into both regexes. `docs/` and generated protobuf
+modules (`_pb2.py`, `_pb2_grpc.py`) are not checked.
+
+It reads the first line of each docstring only, which is where every reviewer finding of this kind has been. An ID on
+a later docstring line passes; the PR reviewer's comment check still flags it.
+
+Known limits: a triple-quoted string that is data, not a docstring, and opens its own line (a fixture, or a message
+that must name a ticket) is flagged too; build the ID at run time, or start the string on the line before. A repo
+whose existing docstrings already cite IDs fails on the files a change touches, since pre-commit checks whole files:
+clean those docstrings in the pull request that turns the hook on.
