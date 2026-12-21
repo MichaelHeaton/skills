@@ -26,6 +26,12 @@ class RiskFirst(unittest.TestCase):
         self.assertIn("expand, then migrate and verify, then contract", t)
         self.assertIn("The parent gets no `agent-ready`", t)
 
+    def test_a_refused_risk_field_edit_does_not_stop_grooming(self):
+        t = text("roles/groomer.md")
+        self.assertIn("write the rating in the grooming comment", t)
+        self.assertIn("a refused risk-field edit is not a failed Iris call", t)
+        self.assertIn("risk fields (`risk_data`, `risk_recovery`, `risk_node`;", t)
+
     def test_coder_sends_whole_changes_and_hands_back_oversize_work(self):
         for path in ("roles/coder.md", "profiles/routines/coder.md"):
             with self.subTest(path=path):

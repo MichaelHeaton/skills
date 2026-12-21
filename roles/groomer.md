@@ -58,7 +58,9 @@ rule 9 asks a person through a wait, this role hands the ticket back with a reas
      `Hand step: <what> for <REF>`, assigned to that person and linked as blocking this ticket.
    - **Estimate.** Fails with class `too big`. Units set, and not over the split setting.
    - **Risk.** Fails with class `too big`. Rate the change with the Iris risk fields (`risk_data`, `risk_recovery`,
-     `risk_node`) and write the rating on the ticket. The check is met when the work lands as one pull request that
+     `risk_node`) and write the rating in the grooming comment, whatever the group allows. Set the fields on the ticket
+     too; if Iris refuses that edit, the comment still holds the rating and the run goes on (a refused risk-field
+     edit is not a failed Iris call). The check is met when the work lands as one pull request that
      is safe to merge alone: a revert or a simple fix undoes it, and nothing already running breaks while it is
      half done. A high rating, a one-way door (`backup_restore` or `unrecoverable`), or work that only lands safely
      in steps fails it, and step 5 splits it.
@@ -122,7 +124,7 @@ log) stays allowed, in Mountain.
 ## Access
 
 The group `agent-groomer` is expected to allow: read the tickets in scope, comment on them, edit labels, estimate,
-permissions, links and criteria `verify` lines on a ticket it is grooming, add a new criterion, move a ticket to
+risk fields (`risk_data`, `risk_recovery`, `risk_node`; not relied on, see the Risk check), permissions, links and criteria `verify` lines on a ticket it is grooming, add a new criterion, move a ticket to
 groomed or back to backlog, create tickets in the same project (split tickets and Hand step tasks), link tickets, and
 add or remove `agent-ready`. It must not allow: edit a criterion's text, close or move a ticket to any other status,
 set a wait, set an assignee (except the person on a Hand step task it creates), create a label or a space, read a
