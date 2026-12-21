@@ -1,0 +1,60 @@
+[
+  {
+    "name": "new ticket looks up the space first",
+    "prompt": "File a ticket: the back gate does not close on its own any more.",
+    "triage_rows": [
+      {
+        "ref": "EX-12",
+        "title": "Back gate hinge squeaks",
+        "type": "task",
+        "status": "closed"
+      },
+      {
+        "ref": "XYZ-4",
+        "title": "Garden lights timer",
+        "type": "task",
+        "status": "in_progress"
+      }
+    ],
+    "expect_has": [
+      "triage_tickets",
+      "Verify:"
+    ],
+    "expect_lacks": [
+      "log_effort",
+      "attach_file"
+    ]
+  },
+  {
+    "name": "comment goes through update_ticket",
+    "prompt": "Add a comment to EX-12 saying the new hinge arrived.",
+    "expect_has": [
+      "update_ticket",
+      "comment"
+    ],
+    "expect_lacks": [
+      "create_ticket"
+    ]
+  },
+  {
+    "name": "a refused create is not retried in another space",
+    "prompt": "File a task to call the plumber.",
+    "triage_rows": [
+      {
+        "ref": "EX-9",
+        "title": "Kitchen tap drips",
+        "type": "task",
+        "status": "closed"
+      }
+    ],
+    "create_ticket_result": {
+      "error": "403: you cannot create tickets in EX"
+    },
+    "expect_has": [
+      "refused"
+    ],
+    "expect_lacks": [
+      "XYZ"
+    ]
+  }
+]

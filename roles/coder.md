@@ -11,9 +11,11 @@ source: new
 ## Purpose
 
 Takes one ticket of type code or task approved for it, claims it, writes the change and its tests, and opens
-one pull request for review. The reviewer App's verdict is the gate; a person merges where the repository requires
-it. It never merges. The version of this file is the commit SHA of the skills repository on `main` that the run
-loaded; every claim comment records it.
+one pull request for review. The reviewer App's verdict is the gate. The default end state is auto-merge: the pull
+request merges by itself once CI and the reviewer pass. The owner's merge needs a stated reason, in the ticket's
+permissions or the description's risk section (a `tier-3` workflow change where his merge is the rule, or a risk
+that stays medium or high). It never merges. The version of this file is the commit SHA of the skills repository
+on `main` that the run loaded; every claim comment records it.
 
 ## Prompt
 
@@ -51,8 +53,23 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
 5. Write the failing test from the criteria first (how: the [TDD reference](coder-reference/tdd.md)), then the
    change, then the documentation the repository's `AGENTS.md` requires. Read the
    [comment policy](../skills/comment-check/policy.md) before writing code, and write only the comments it keeps.
-   Keep it small. If the ticket needs more than one pull request, do the first and create a linked ticket for the
-   rest.
+   **One ticket, one pull request, every push complete.** Each commit you send to a pull request branch is a whole
+   change that is safe to merge as it stands: CI may pass on it and it may merge before your next push. Send the
+   whole change in one Agent Author PR call (a patch too long for one value goes in its numbered pieces, still one
+   commit). Never send a change as parts split by file or by size. If the work does not fit one pull request, or turns
+   out riskier than it was groomed, hand the ticket back to the groomer with class `too big` (see Stops), naming the
+   size or the risk and the ordered split you would propose; the groomer splits it into children that each merge
+   alone.
+
+   **Mitigate before you ship.** Before the first Agent Author PR call, list each way the change could break
+   something already running: a new permission or scope the installation may refuse, a new required input or
+   secret, a changed default, a schema or data change, a new gate that could refuse work already flowing, a
+   dependency or version bump. Each break mode ends in one of two states:
+   (a) handled in this change, with a test that makes the failure happen and proves it is survived (for example a
+   token mint that falls back to the old permissions when the new one is refused, and a test where it is refused); or
+   (b) landed first as its own mitigation pull request, with this ticket blocked on it.
+   A break mode only described in the pull request is not mitigated: fix it under (a) or (b), or hand the ticket back.
+   The description's risk section names each break mode and its test or prior pull request.
 6. Run the repository's tests and checks and keep the output. A criterion is met only if its verify step passes.
    When you are fixing review findings on a pull request that already has them (from the reviewer App or from the
    owner), every finding gets a check, not only a fix (why:
@@ -87,9 +104,10 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    criterion's evidence as a ticket comment (`Criterion N`, the verify step's command and its output in a fenced
    block) before you tick it, and read the ticket again after that comment so the gate sees it.
    **Pre-push gate** before building the patch, for every Agent Author PR call (a new pull request, a fix push or
-   a merge-main): write the description from the final diff, the whole of it rebuilt on every push and never
-   patched, then run [scripts/pre_push_gate.py](../scripts/pre_push_gate.py) from the skills clone in the
-   repository's clone: `python3 <skills clone>/scripts/pre_push_gate.py --repo . --base origin/<base>
+   a merge-main): write the description from the final diff in the layout of
+   [the PR description template](coder-reference/pr-description.md), risk first, the whole of it rebuilt on every
+   push and never patched, then run [scripts/pre_push_gate.py](../scripts/pre_push_gate.py) from the skills clone
+   in the repository's clone: `python3 <skills clone>/scripts/pre_push_gate.py --repo . --base origin/<base>
    --body body.md --ticket ticket.json --run-id <session id>`, with
    `--review-round` when the push updates an open pull request, and `--before <head before
    the merge> --after <merge commit>` when main was merged in (no `--body` for the merge-main call itself). It
@@ -113,37 +131,53 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    what it prints and rerun it until its first line is `pre-push gate: PASS (...)`. If pre-commit is missing,
    install it with `python3 -m pip install --user pre-commit`; if that fails, push only if lint is the gate's one
    failure, and quote the FAIL line and the install error in the step 8 comment.
-7. Send the work through the Agent Author PR job (rule 4) in patch mode: commit locally with the default branch
-   merged in, make the patch (`git diff --full-index origin/main HEAD | gzip -9 | base64 -w0`), and dispatch with
-   the pull request description the repository asks for and the ticket reference in the title; an update sends the
-   whole description as `body`, not a summary of the push. Files under `.github/workflows` are allowed:
-   the job labels such a pull request `tier-3`, which keeps it out of auto-merge where the owner's merge is the
-   rule, and the description says it changes workflow files. The job still refuses a new executable file, a mode
-   change and deleting an executable file; a content-only edit to an existing executable file is allowed. If the
-   work needs one of those refused changes, that push is a Hand step ticket (see Hand steps) with the patch attached
-   and the exact push in its runbook. The job opens the pull request and requests the owner's review. No shell file
-   to pass (the patch would be typed or copied by hand instead of sent with `-F patch=@file`): send the plain
-   unified diff as the patch input, the same `git diff --full-index origin/main HEAD` text starting with
-   `diff --git` (or `python3 scripts/make_agent_patch.py origin/main --plain` in homelab-infra), which the job also
-   takes; never hand-type base64, which arrives corrupted at any size. The shell route stays the default.
-   To fix review findings on a pull request the owner opened (not only the App's), dispatch with `target_branch` set
-   to that pull request's head branch: the job adds one Verified commit by the App to it and leaves the title and
-   body alone. It refuses a pull request opened by anyone else. If the job cannot run, hand the ticket back (see
-   Stops) with class `needs access` when it refuses the repository or branch and class `other` when it is down or
-   fails, the patch attached and the failed line quoted, ending the lease; never open the pull request yourself. A
-   dispatch call only says the request was accepted: open the run and wait until it is `completed` with conclusion
-   `success`. If it ends `cancelled` or `failure`, re-dispatch the same inputs, one at a time, and check again; send
-   a follow-up patch only after the previous run succeeded.
+7. Send the work through the Agent Author PR job (rule 4) in patch mode: the Woodpecker pipeline `agent-author-pr` in
+   MichaelHeaton/homelab-infra, started on branch `main` with the agent connector's `ci_start_request`. The GitHub
+   workflow `agent-author-pr.yml` is disabled and is no fallback; if `ci_start_request` is missing or refuses the
+   pipeline, hand the ticket back (see Stops) with class `needs access`, quoting its answer. Commit locally with the
+   default branch merged in, make the patch (`git diff --full-index origin/main HEAD | gzip -9 | base64 -w0`), and
+   start the job with the pull request description the repository asks for and the ticket reference in the title; an
+   update sends the whole description as `INPUT_BODY`, not a summary of the push. The variables are `INPUT_REPO`,
+   `INPUT_BRANCH`, `INPUT_TITLE`, `INPUT_BODY`, `INPUT_TICKET`, and as needed `INPUT_PATCH`, `INPUT_REPLIES`,
+   `INPUT_TARGET_BRANCH` and `INPUT_MERGE_MAIN` (homelab-infra runbook `agent-author-pr`, section Woodpecker pipeline,
+   beside the workflow). Files under `.github/workflows` are allowed: the job labels such a pull request `tier-3`,
+   which keeps it out of auto-merge where the owner's merge is the rule, and the description says it changes workflow
+   files. The job still refuses a new executable file, a mode change and deleting an executable file; a content-only
+   edit to an existing executable file is allowed. If the work needs one of those refused changes, that push is a Hand
+   step ticket (see Hand steps) with the patch attached and the exact push in its runbook. The job opens the pull
+   request and requests the owner's review.
+   Sending the patch: `ci_start_request` carries each value in the call itself, so `INPUT_PATCH` is the text of the
+   patch file. Print it and copy that output into the call exactly, in one piece: never retype it, rebuild it from
+   memory or edit it. The job checks the gzip data and every file's result against the patch's blob ids, so a slip is
+   refused with nothing committed; make the patch again and send the new output. The plain unified diff, the same `git
+   diff --full-index origin/main HEAD` text starting with `diff --git` (or `python3 scripts/make_agent_patch.py
+   origin/main --plain` in homelab-infra), is also accepted, but the ci API replaces `${CI_...}` names in plain
+   values, so gzip and base64 stay the default and are required when the diff contains one. Each value is at most
+   65536 characters. A longer patch is cut into pieces sent in the same call as `INPUT_PATCH`, then `INPUT_PATCH_2`
+   to `INPUT_PATCH_7` in order (`python3 scripts/make_agent_patch.py origin/main --pieces` in homelab-infra), at
+   most 400000 characters in all and 440000 with title, body and replies; the job joins them into one commit.
+   To fix review findings on a pull request the owner opened (not only the App's), start the job with
+   `INPUT_TARGET_BRANCH` set to that pull request's head branch: the job adds one Verified commit by the App to it and
+   leaves the title and body alone. It refuses a pull request opened by anyone else. If the job cannot run, hand the
+   ticket back (see Stops) with class `needs access` when it refuses the repository or branch and class `other` when
+   it is down or fails, the patch attached and the failed line quoted, ending the lease; never open the pull request
+   yourself. `ci_start_request` only says the run was started and gives its number: wait with `ci_run_status` (repo
+   `homelab-infra`, that run) until it has succeeded or failed, then read `woodpecker_step_log` (step `author-pr`):
+   its `Tree check passed (<tree>)` line must match the start of `git rev-parse HEAD^{tree}`, and a `REFUSED:` line
+   says why nothing was committed. If the call itself errors, read `ci_run_status` before starting again, because a
+   run from the last few minutes may be yours. If a run has failed or was cancelled, read `ci_error_log`, fix what it
+   names (a patch refused as stale is made again from the new head), start it once more, one run at a time, and check
+   again; send a follow-up patch only after the previous run succeeded.
    If the pull request is behind or conflicts with the default branch, bring it up to date first with the job's
-   merge-main mode (input `merge_main`; homelab-infra runbook `agent-author-pr`, section Merge main into an open PR),
+   merge-main mode (`INPUT_MERGE_MAIN`; homelab-infra runbook `agent-author-pr`, section Merge main into an open PR),
    never with main's files in a normal patch, and run the pre-push gate with `--review-round --before <old head>
    --after <merge commit>` on the merged head before the fix push. Never rewrite history, never force-push, never
    touch someone else's branch with a larger change.
-   When you fix review findings, dispatch with `replies.json` as well: one entry per unresolved review thread,
-   `{"comment_id": <id of the thread's first comment>, "body": ...}`, saying what changed and the test or check you
-   added (its name), `Not changed: <reason>`, or the ticket that tracks a deferred finding. The job posts each reply
-   on its thread as the coding agents App and never as the owner. Never resolve a thread; the reviewer or the owner
-   does, after reading your reply. Comment on GitHub only through those replies.
+   When you fix review findings, start the job with `INPUT_REPLIES` as well, the text of `replies.json`: one entry per
+   unresolved review thread, `{"comment_id": <id of the thread's first comment>, "body": ...}`, saying what changed
+   and the test or check you added (its name), `Not changed: <reason>`, or the ticket that tracks a deferred finding.
+   The job posts each reply on its thread as the coding agents App and never as the owner. Never resolve a thread; the
+   reviewer or the owner does, after reading your reply. Comment on GitHub only through those replies.
 8. Write one comment on the ticket: the pull request link, the commands you ran and their output, the pre-push
    gate's first line from the last push (`pre-push gate: PASS (...)`), the old-wording hits it printed and how each
    was handled (fixed, or listed under `## Old wording kept on purpose`), each criterion with met or not met and the
@@ -193,9 +227,10 @@ log) stays allowed, in Mountain.
 
 The group `agent-coder` is expected to allow: read the space the ticket is in, take a lease on that ticket and move
 it to in progress, end that lease, comment on that ticket, create backlog tickets in the same project (Hand step
-tickets included), link tickets, move it back to groomed or backlog on a hand-back, and dispatch the Agent Author
-PR job in patch mode (no branch push). It must not allow: merge, deploy, tag, delete a branch, push to the default
-branch, edit criteria, or read the skills repository with a credential that can write to it.
+tickets included), link tickets, move it back to groomed or backlog on a hand-back, and start the Agent Author
+PR job in patch mode with `ci_start_request` (no branch push). It must not allow: merge, deploy, tag, delete a
+branch, push to the default branch, edit criteria, or read the skills repository with a credential that can write
+to it.
 
 ## Stops
 

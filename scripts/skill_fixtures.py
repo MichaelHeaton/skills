@@ -3,7 +3,8 @@
 
 The QA role runs this on a skill PR after the PR reviewer approves the current head and before merge (roles/qa.md).
 Scenarios are the files the repo already keeps, evals/<skill>/*.json: a JSON list of objects, each with a `name`,
-the fixture data the skill would otherwise read from a tool, and `expect_*` keys. How to add one: the
+the fixture data the skill would otherwise read from a tool, and `expect_*` keys. A role's scenarios,
+evals/<role>/*.json, run against roles/<role>.md when there is no skills/<role>/SKILL.md. How to add one: the
 "Skill fixture runs" section of README.md.
 
 Usage:
@@ -31,6 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PATH_SKILL = re.compile(r"^(?:skills|evals)/([^/]+)/")
+PATH_ROLE = re.compile(r"^roles/([^/]+)\.md$")
 PR_REF = re.compile(r"^([\w.-]+)/([\w.-]+)#(\d+)$")
 RESULT_LINE = re.compile(r"^RESULT:\s*(\{.*\})\s*$", re.M)
 DEFAULT_RUNNER = "claude -p --tools '' --strict-mcp-config"
@@ -58,14 +60,24 @@ Fixture:
 RESULT_RULE = "\nEnd your answer with one line: `RESULT: ` then a JSON object with exactly these keys: {keys}.\n"
 
 
-def skills_from_paths(paths):
-    """Skill names that the changed paths touch, in first-seen order."""
+def skills_from_paths(paths, root=ROOT):
+    """Skill names that the changed paths touch, in first-seen order; a role file counts when evals/<role>/ exists."""
     names = []
     for p in paths:
         m = PATH_SKILL.match(p)
-        if m and m.group(1) not in names:
-            names.append(m.group(1))
+        r = PATH_ROLE.match(p)
+        name = m.group(1) if m else r.group(1) if r and (root / "evals" / r.group(1)).is_dir() else None
+        if name and name not in names:
+            names.append(name)
     return names
+
+
+def source_file(skill, root=ROOT):
+    """The text a scenario runs against: skills/<name>/SKILL.md, else roles/<name>.md, else None."""
+    for path in (root / "skills" / skill / "SKILL.md", root / "roles" / f"{skill}.md"):
+        if path.is_file():
+            return path
+    return None
 
 
 def pr_paths(ref):
@@ -177,11 +189,11 @@ def run(skills, runner=DEFAULT_RUNNER, runs=DEFAULT_RUNS, timeout=600, dry_run=F
             print(f"NO FIXTURES {skill}: no evals/{skill}/*.json", file=out)
             no_fixtures.append(skill)
             continue
-        skill_md = root / "skills" / skill / "SKILL.md"
+        skill_md = source_file(skill, root)
         for f in files:
             label = f"{skill}/{f.name}"
-            if not skill_md.is_file():
-                print(f"FAIL {label}: skills/{skill}/SKILL.md is missing", file=out)
+            if skill_md is None:
+                print(f"FAIL {label}: skills/{skill}/SKILL.md and roles/{skill}.md are missing", file=out)
                 failed += 1
                 continue
             skill_text = skill_md.read_text(encoding="utf-8")
@@ -210,7 +222,7 @@ def run(skills, runner=DEFAULT_RUNNER, runs=DEFAULT_RUNS, timeout=600, dry_run=F
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("paths", nargs="*", help="changed paths (skills/<name>/... or evals/<name>/...)")
+    ap.add_argument("paths", nargs="*", help="changed paths (skills/<name>/..., evals/<name>/... or roles/<name>.md)")
     ap.add_argument("--pr", help="owner/repo#number: read its changed paths with gh api")
     ap.add_argument("--skill", action="append", default=[], help="a skill name (repeatable)")
     ap.add_argument("--runner", default=DEFAULT_RUNNER)

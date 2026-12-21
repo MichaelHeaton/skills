@@ -57,9 +57,9 @@ class CoderPrompts(unittest.TestCase):
         # Fails on the prompts as they were, which fixed only PRs by the coding-agents App.
         self.assertIn("opened by `MichaelHeaton` or `michaelheaton-coding-agents[bot]`", CODER_ROUTINE)
         self.assertNotIn("open, by `michaelheaton-coding-agents[bot]`", CODER_ROUTINE)
-        self.assertIn("target_branch=<the PR's head branch>", CODER_ROUTINE)
+        self.assertIn("INPUT_TARGET_BRANCH=<the PR's head branch>", CODER_ROUTINE)
         self.assertIn("anyone else", CODER_ROUTINE)
-        self.assertIn("target_branch", CODER_ROLE)
+        self.assertIn("INPUT_TARGET_BRANCH", CODER_ROLE)
 
     def test_coder_paths_use_the_items_own_owner(self):
         # A fixed MichaelHeaton owner in a repo path would read the wrong repository for a SpecterRealm item.
@@ -176,13 +176,12 @@ class ReviewerPrompts(unittest.TestCase):
         self.assertIn("ci/woodpecker/pr/checks", layout)
 
     def test_skills_woodpecker_status_is_read(self):
-        # skills' checks also report the Woodpecker commit status ci/woodpecker/pr/checks. Fails on the
-        # prompts as they were, which read only check runs for skills.
+        # skills reports its gates only as Woodpecker commit statuses, so the reviewer must read them.
         for name, prompt in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
             text = re.sub(r"\s+", " ", prompt).replace("`", "")
-            self.assertIn("skills: its checks also run on Woodpecker", text, f"{name} has no skills note")
-            note = text[text.index("skills: its checks also run on Woodpecker"):]
-            for item in ("ci/woodpecker/pr/checks", "commits/<sha>/status", "its own Checks bullet"):
+            self.assertIn("skills: its gates are Woodpecker's lint and checks", text, f"{name} has no skills note")
+            note = text[text.index("skills: its gates are Woodpecker's lint and checks"):]
+            for item in ("ci/woodpecker/pr/lint", "ci/woodpecker/pr/checks", "commits/<sha>/status", "its own Checks bullet"):
                 self.assertIn(item, note, f"{name}'s skills note lacks {item!r}")
             # skills asks for approval on every pull request, so the status is usually pending approval when the
             # reviewer runs; that must not be a finding.
@@ -192,7 +191,7 @@ class ReviewerPrompts(unittest.TestCase):
                          "not a finding"):
                 self.assertIn(item, note, f"{name}'s skills note lacks {item!r}")
         layout = re.sub(r"\s+", " ", read("roles/pr-review-layout.md")).replace("`", "")
-        self.assertIn("skills reports its checks as the check run checks and as the commit status "
+        self.assertIn("skills reports its gates only as the commit statuses ci/woodpecker/pr/lint and "
                       "ci/woodpecker/pr/checks", layout)
         self.assertIn("- ⚠️ ci/woodpecker/pr/checks: waiting for approval (<status link>)", layout)
 
@@ -463,7 +462,7 @@ class SelfReview(unittest.TestCase):
         # Fails on the prompt as it was: step 5 went straight from the diff to the dispatch.
         review = CODER_ROUTINE.index("review your own diff against the PR reviewer's standard")
         self.assertLess(review, CODER_ROUTINE.index("git diff --full-index origin/main HEAD"))
-        self.assertLess(review, CODER_ROUTINE.index("gh workflow run agent-author-pr.yml"))
+        self.assertLess(review, CODER_ROUTINE.index("Then call ci_start_request"))
         self.assertIn("a new PR or a fix push", CODER_ROUTINE)
 
     def test_standard_is_referenced_not_copied(self):
@@ -500,7 +499,7 @@ class MergeMain(unittest.TestCase):
     def test_hard_rules_name_merge_main_mode(self):
         rules = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("Hard rules:"))
         self.assertIn("merge-main mode", rules)
-        self.assertIn("merge_main", rules)
+        self.assertIn("INPUT_MERGE_MAIN", rules)
         self.assertNotIn("ref main, patch mode)", rules)
 
     def test_pr_gate_lets_in_a_dirty_or_behind_pr(self):
@@ -508,10 +507,10 @@ class MergeMain(unittest.TestCase):
         self.assertIn("`dirty` or `behind`", step)
         self.assertIn("mergeable_state", step)
 
-    def test_exact_workflow_inputs(self):
-        # The inputs of agent-author-pr.yml on homelab-infra main.
-        for needed in ("-f target_branch=<head branch>", "-f merge_main=<head sha>", "-F patch=@patch.b64",
-                       "contents/.github/workflows/agent-author-pr.yml", "Merge main into an open PR"):
+    def test_exact_pipeline_variables(self):
+        # The variables of the agent-author-pr Woodpecker pipeline, as the homelab-infra runbook lists them.
+        for needed in ("`INPUT_TARGET_BRANCH=<head branch>`", "`INPUT_MERGE_MAIN=<head sha>`", "`INPUT_PATCH`",
+                       "contents/docs/runbooks/agent-author-pr.md", "Merge main into an open PR"):
             self.assertIn(needed, CODER_ROUTINE)
 
     def test_both_cases(self):
@@ -521,7 +520,7 @@ class MergeMain(unittest.TestCase):
         self.assertIn("never send main's files in a normal patch", CODER_ROUTINE)
 
     def test_merge_comes_before_the_review_fixes(self):
-        merge = CODER_ROUTINE.index("-f merge_main=<head sha>")
+        merge = CODER_ROUTINE.index("`INPUT_MERGE_MAIN=<head sha>`")
         self.assertLess(merge, CODER_ROUTINE.index("git diff --full-index <PR head sha> HEAD"))
         self.assertLess(merge, CODER_ROUTINE.index("address every open finding"))
 
@@ -551,7 +550,7 @@ class RequiredContextsAndBehindBy(unittest.TestCase):
         self.assertIn("`dirty` or `behind`", step)  # MergeMain's gate still holds
         out_of_date = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Out of date first"))
         self.assertIn("`behind_by` is above 0 whatever `mergeable_state` says", out_of_date)
-        self.assertLess(out_of_date.index("behind_by"), out_of_date.index("-f merge_main=<head sha>"))
+        self.assertLess(out_of_date.index("behind_by"), out_of_date.index("`INPUT_MERGE_MAIN=<head sha>`"))
 
     def test_missing_context_after_merge_is_a_hand_step(self):
         line = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Missing required context"))
@@ -586,23 +585,46 @@ class RequiredContextsAndBehindBy(unittest.TestCase):
         self.assertIn("the required contexts", header)
 
 
-class PlainDiffFallback(unittest.TestCase):
-    """A session that cannot pass the patch as a file sends Agent Author PR's plain-diff input,
-    never hand-typed base64. Fails on the prompts as they were, which named only gzip and base64."""
+class AgentAuthorPrThroughWoodpecker(unittest.TestCase):
+    """The coder starts Agent Author PR as the Woodpecker pipeline through ci_start_request, whose values travel in
+    the call, so the patch is the printed file copied exactly. Fails on the prompts as they were, which dispatched the
+    GitHub workflow agent-author-pr.yml with `-F patch=@patch.b64`; that workflow is disabled."""
 
-    def test_both_coder_files_name_the_plain_diff(self):
+    def test_no_github_dispatch_is_left(self):
         for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
             with self.subTest(name):
-                flat = text.replace("\n   ", " ")
-                self.assertIn("No shell file to pass", flat)
+                self.assertNotIn("gh workflow run agent-author-pr.yml", text)
+                self.assertNotIn("patch=@patch.b64", text)
+                self.assertNotIn("gh run watch", text)
+                flat = " ".join(text.split())
+                self.assertIn("ci_start_request", flat)
+                self.assertIn("is no fallback", flat)
+
+    def test_run_is_read_back_and_its_tree_compared(self):
+        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+            with self.subTest(name):
+                flat = " ".join(text.split())
+                self.assertIn("ci_run_status", flat)
+                self.assertIn("woodpecker_step_log", flat)
+                self.assertIn("`Tree check passed (<tree>)`", flat)
+                self.assertIn("git rev-parse HEAD^{tree}", flat)
+                self.assertIn("`REFUSED:`", flat)
+                self.assertIn("may be yours", flat)
+
+    def test_patch_is_copied_exactly_and_plain_diff_is_named(self):
+        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+            with self.subTest(name):
+                flat = " ".join(text.split())
+                self.assertIn("Sending the patch:", flat)
+                self.assertIn("never retype it, rebuild it from memory or edit it", flat)
                 self.assertIn("starting with `diff --git`", flat)
                 self.assertIn("make_agent_patch.py", flat)
                 self.assertIn("--plain` in homelab-infra", flat)
-                self.assertIn("never hand-type base64", flat)
+                self.assertIn("`${CI_...}`", flat)
+                self.assertEqual(paste_instructions(text), [])
 
-    def test_shell_route_stays(self):
+    def test_patch_is_built_as_before(self):
         self.assertIn("git diff --full-index origin/main HEAD | gzip -9 | base64 -w0 > patch.b64", CODER_ROUTINE)
-        self.assertIn("-F patch=@patch.b64", CODER_ROUTINE)
         self.assertIn("git diff --full-index origin/main HEAD | gzip -9 | base64 -w0", CODER_ROLE)
 
 
@@ -678,7 +700,7 @@ class PrePushGate(unittest.TestCase):
                 self.assertIn("pre-commit run --from-ref origin/<base> --to-ref HEAD", flat)
                 self.assertIn("`pre-push gate: PASS (...)`", flat)
         self.assertLess(CODER_ROUTINE.index("pre_push_gate.py"),
-                        CODER_ROUTINE.index("gh workflow run agent-author-pr.yml --repo"))
+                        CODER_ROUTINE.index("Then call ci_start_request"))
 
     def test_description_is_rebuilt_not_patched(self):
         for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):

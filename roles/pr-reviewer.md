@@ -54,6 +54,15 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
      (a workflow, a gate, a script, a Vault path, a setting, a rule) must have a reason stated in the pull request or
      its ticket for why it was built and why that reason no longer holds. A removal with no stated reason is an
      Important finding that asks for the history (the ticket, pull request or commit that added it).
+   - **Unmitigated risk.** List each way the change could break something already running: a new permission or
+     scope the installation may refuse, a new required input or secret, a changed default, a schema or data change,
+     a new gate that could refuse work already flowing, a dependency or version bump. Each must be handled in the
+     diff with a test that makes the failure happen and proves it is survived, or landed first by an earlier merged
+     pull request. One that is only described in the description, or left for a revert, is an Important finding
+     (class `other`, `checkable`) that blocks the verdict: it names the break mode and the fallback and test, or the
+     earlier pull request, that would mitigate it. A description whose first line is not
+     `## Risk: low|medium|high` ([PR description template](coder-reference/pr-description.md)), or whose risk
+     section leaves out a break mode you found, is a finding too, on a pull request opened by the coding agents App.
    - **How it was made.** Authored by the coding agents App through Agent Author PR in patch mode, review
      requested from the owner, head branch `agent/<slug>` (or the owner's own branch for a fix), signed commits,
      and the description carries what the repository's template requires.

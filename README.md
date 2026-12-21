@@ -16,6 +16,20 @@
 
 [manifests/systems.json](manifests/systems.json) flags every skill for `personal`, `work` or both. A deploy reads it and installs only the skills flagged for the machine's system, so a skill reaches a machine because someone put it there, not because it was in the repo. Format and the editing rule: [manifests/README.md](manifests/README.md). Checked by `python3 -m unittest scripts.tests.test_systems_manifest`.
 
+## Gateway-served skills
+
+A skill with `roles` in its front matter is served to people beyond the admins through the gateway's skill tools. It
+is named `iris-<name>`, lists its groups as `roles: [group-a, group-b]` (no `roles` means admin-only), carries a
+whole-number `version` that goes up on every change, installs on no machine (its `manifests/systems.json` row is
+`[]`, it is not in the Claude plugin's `skills` list, and other copies are removed), and names only tools every group
+in its `roles` may call. The rules and why: [docs/decisions/gateway-skill-front-matter.md](docs/decisions/gateway-skill-front-matter.md).
+The first one is [skills/iris-basics](skills/iris-basics/SKILL.md): create, find, comment on and link Iris tickets.
+Tests: `python3 -m unittest scripts.tests.test_gateway_skills scripts.tests.test_skill_iris_basics`.
+
+## Claude plugin
+
+[.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) makes this repo a Claude Code plugin marketplace with one plugin, `skills`, whose root is the repo itself. Its `skills` list names the skills it serves, read in place from `skills/`, so there is no second copy to drift; a skill missing from the list is not served. It has no `version`, so each commit's SHA is the version and every merge reaches the next session. Claude surfaces get it through the claude.ai organization plugin catalog, synced from this repo; skills appear as `skills:<name>`. Check with `claude plugin validate ./`.
+
 ## Claude project profiles
 
 `profiles/claude-projects/` holds the shared project-instruction template and one file per Claude project (name, icon, colour, scope, repos, models, instructions), plus the [UI checklist](profiles/claude-projects/_ui-checklist.md). Check with `python3 scripts/claude_projects.py lint`; tests: `python3 -m unittest scripts.tests.test_claude_projects`.
@@ -54,6 +68,11 @@ example `report_rows`), and at least one `expect_*` key, which the model never s
 - `expect_<anything>_has` / `expect_<anything>_lacks`: strings that must or must not appear.
 - any other `expect_<key>` (a string, number, list or object): the run must end with a `RESULT: {...}` JSON line
   whose `<key>` equals the value.
+
+A role is tested the same way: `evals/<role>/` scenarios run against `roles/<role>.md` when there is no
+`skills/<role>/SKILL.md`, and a changed `roles/<role>.md` counts as a changed skill once that folder exists
+(`evals/groomer`, `evals/coder` and `evals/pr-reviewer` today). Name the allowed values of a `RESULT` key in the
+scenario's `prompt`, so a correct answer is not failed for its wording.
 
 A single string counts as a one-item list for `expect_lines`, `_has` and `_lacks`. A scenario fails unless it has at
 least one expectation the output must match (only `_lacks` keys or empty lists would pass on empty output). A skill's
