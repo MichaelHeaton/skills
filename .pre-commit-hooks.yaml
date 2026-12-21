@@ -1,6 +1,5 @@
 # Hooks other repos run through the pre-commit framework. Why each rule exists: docs/decisions/. Which comments stay
 # at all: skills/comment-check/policy.md.
-# To add a tracker space, add its prefix to the alternation in both tracker-ID `entry` regexes, kept sorted.
 - id: no-tracker-ids-in-comments
   name: no tracker IDs in code comments
   description: Flags tracker IDs (such as the LAB or NEXUS spaces) in code and config comments.
