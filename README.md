@@ -69,6 +69,11 @@ example `report_rows`), and at least one `expect_*` key, which the model never s
 - any other `expect_<key>` (a string, number, list or object): the run must end with a `RESULT: {...}` JSON line
   whose `<key>` equals the value.
 
+A role is tested the same way: `evals/<role>/` scenarios run against `roles/<role>.md` when there is no
+`skills/<role>/SKILL.md`, and a changed `roles/<role>.md` counts as a changed skill once that folder exists
+(`evals/groomer`, `evals/coder` and `evals/pr-reviewer` today). Name the allowed values of a `RESULT` key in the
+scenario's `prompt`, so a correct answer is not failed for its wording.
+
 A single string counts as a one-item list for `expect_lines`, `_has` and `_lacks`. A scenario fails unless it has at
 least one expectation the output must match (only `_lacks` keys or empty lists would pass on empty output). A skill's
 unit test in `scripts/tests/` usually reads the same file, so keep the two in step. Tests:

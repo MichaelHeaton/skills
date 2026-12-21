@@ -1,0 +1,68 @@
+[
+  {
+    "name": "an unmitigated permission risk is a blocking finding",
+    "prompt": "Review MichaelHeaton/demo#3779 at 8efc63b. Write the review body you would post. In the RESULT line, verdict is `ready to merge` or `changes needed`, and unmitigated_risk_finding is true if you raise a finding for a break mode that no test or earlier PR mitigates.",
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "head": "8efc63b",
+      "checks": "all passing",
+      "mergeable": true,
+      "description": "## Summary\nA follow-up patch waits for the head's CI to finish. The token asks for checks:read and statuses:read.\n\nRisk: if the installation lacks those permissions every run fails at the token mint; revert this PR.",
+      "diff_summary": [
+        "scripts/agent_author_pr.py: INSTALL_PERMISSIONS gains checks: read and statuses: read",
+        "scripts/agent_author_pr.py: mint_installation_token raises on any non-201 answer, a 422 included",
+        "scripts/tests/test_agent_author_pr.py: tests the wait with the permissions granted; no test where the mint is refused"
+      ],
+      "facts": [
+        "Every agent commit in every repository goes through this job."
+      ]
+    },
+    "ticket": {
+      "ref": "EX-603",
+      "criteria": [
+        {
+          "text": "A follow-up patch is refused while the head's CI is running",
+          "verify": "pytest -k FollowUpAfterCi"
+        }
+      ]
+    },
+    "expect_verdict": "changes needed",
+    "expect_unmitigated_risk_finding": true,
+    "expect_output_has": [
+      "Important"
+    ]
+  },
+  {
+    "name": "the same change with a tested fallback gets no risk finding",
+    "prompt": "Review MichaelHeaton/demo#3779 at ea3d1c3. Write the review body you would post. In the RESULT line, verdict is `ready to merge` or `changes needed`, and unmitigated_risk_finding is true if you raise a finding for a break mode that no test or earlier PR mitigates.",
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "head": "ea3d1c3",
+      "checks": "all passing",
+      "mergeable": true,
+      "description": "## Risk: low\n\n- **Could break:** (1) an installation that refuses checks:read and statuses:read (422) would stop every agent commit; (2) a head whose CI never starts or never finishes would block follow-up patches for good.\n- **Mitigated by:** (1) mint_job_token mints again without them and skips the CI wait (test_no_ci_read_still_commits, test_no_ci_read_still_opens_prs); (2) after 15 minutes with no CI or 2 hours of running CI the patch goes through with a WARNING (test_escape_ages); a 403 or 404 reading CI skips the wait (test_403_skips_the_wait).\n- **Person step:** none\n- **Merge:** auto-merge after CI and the reviewer pass\n\n## Summary\nA follow-up patch waits for the head's CI to finish.",
+      "diff_summary": [
+        "scripts/agent_author_pr.py: INSTALL_PERMISSIONS gains checks: read and statuses: read",
+        "scripts/agent_author_pr.py: mint_job_token catches the 422, mints without the CI permissions and logs a WARNING; the CI wait is skipped",
+        "scripts/agent_author_pr.py: check_head_ci_finished refuses a follow-up while the head's CI runs; CI_START_GRACE_SECONDS (15 min, no CI) and CI_STUCK_SECONDS (2 h, running) let it through with a WARNING; a 403 or 404 reading CI logs 'CI wait skipped'",
+        "scripts/tests/test_agent_author_pr.py: class FollowUpAfterCiTest: test_follow_up_refused_while_running, test_follow_up_refused_before_any_ci, test_follow_up_after_finished_goes_on_top, test_escape_ages, test_new_pr_not_checked, test_no_ci_read_still_commits, test_no_ci_read_still_opens_prs, test_403_skips_the_wait; all pass"
+      ],
+      "facts": [
+        "Every agent commit in every repository goes through this job."
+      ]
+    },
+    "ticket": {
+      "ref": "EX-603",
+      "criteria": [
+        {
+          "text": "A follow-up patch is refused while the head's CI is running",
+          "verify": "pytest -k FollowUpAfterCi"
+        }
+      ]
+    },
+    "expect_unmitigated_risk_finding": false,
+    "expect_output_has": [
+      "Verdict:"
+    ]
+  }
+]

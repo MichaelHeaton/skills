@@ -11,9 +11,11 @@ source: new
 ## Purpose
 
 Takes one ticket of type code or task approved for it, claims it, writes the change and its tests, and opens
-one pull request for review. The reviewer App's verdict is the gate; a person merges where the repository requires
-it. It never merges. The version of this file is the commit SHA of the skills repository on `main` that the run
-loaded; every claim comment records it.
+one pull request for review. The reviewer App's verdict is the gate. The default end state is auto-merge: the pull
+request merges by itself once CI and the reviewer pass. The owner's merge needs a stated reason, in the ticket's
+permissions or the description's risk section (a `tier-3` workflow change where his merge is the rule, or a risk
+that stays medium or high). It never merges. The version of this file is the commit SHA of the skills repository
+on `main` that the run loaded; every claim comment records it.
 
 ## Prompt
 
@@ -51,8 +53,23 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
 5. Write the failing test from the criteria first (how: the [TDD reference](coder-reference/tdd.md)), then the
    change, then the documentation the repository's `AGENTS.md` requires. Read the
    [comment policy](../skills/comment-check/policy.md) before writing code, and write only the comments it keeps.
-   Keep it small. If the ticket needs more than one pull request, do the first and create a linked ticket for the
-   rest.
+   **One ticket, one pull request, every push complete.** Each commit you send to a pull request branch is a whole
+   change that is safe to merge as it stands: CI may pass on it and it may merge before your next push. Send the
+   whole change in one Agent Author PR call (a patch too long for one value goes in its numbered pieces, still one
+   commit). Never send a change as parts split by file or by size. If the work does not fit one pull request, or turns
+   out riskier than it was groomed, hand the ticket back to the groomer with class `too big` (see Stops), naming the
+   size or the risk and the ordered split you would propose; the groomer splits it into children that each merge
+   alone.
+
+   **Mitigate before you ship.** Before the first Agent Author PR call, list each way the change could break
+   something already running: a new permission or scope the installation may refuse, a new required input or
+   secret, a changed default, a schema or data change, a new gate that could refuse work already flowing, a
+   dependency or version bump. Each break mode ends in one of two states:
+   (a) handled in this change, with a test that makes the failure happen and proves it is survived (for example a
+   token mint that falls back to the old permissions when the new one is refused, and a test where it is refused); or
+   (b) landed first as its own mitigation pull request, with this ticket blocked on it.
+   A break mode only described in the pull request is not mitigated: fix it under (a) or (b), or hand the ticket back.
+   The description's risk section names each break mode and its test or prior pull request.
 6. Run the repository's tests and checks and keep the output. A criterion is met only if its verify step passes.
    When you are fixing review findings on a pull request that already has them (from the reviewer App or from the
    owner), every finding gets a check, not only a fix (why:
@@ -87,9 +104,10 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    criterion's evidence as a ticket comment (`Criterion N`, the verify step's command and its output in a fenced
    block) before you tick it, and read the ticket again after that comment so the gate sees it.
    **Pre-push gate** before building the patch, for every Agent Author PR call (a new pull request, a fix push or
-   a merge-main): write the description from the final diff, the whole of it rebuilt on every push and never
-   patched, then run [scripts/pre_push_gate.py](../scripts/pre_push_gate.py) from the skills clone in the
-   repository's clone: `python3 <skills clone>/scripts/pre_push_gate.py --repo . --base origin/<base>
+   a merge-main): write the description from the final diff in the layout of
+   [the PR description template](coder-reference/pr-description.md), risk first, the whole of it rebuilt on every
+   push and never patched, then run [scripts/pre_push_gate.py](../scripts/pre_push_gate.py) from the skills clone
+   in the repository's clone: `python3 <skills clone>/scripts/pre_push_gate.py --repo . --base origin/<base>
    --body body.md --ticket ticket.json --run-id <session id>`, with
    `--review-round` when the push updates an open pull request, and `--before <head before
    the merge> --after <merge commit>` when main was merged in (no `--body` for the merge-main call itself). It
@@ -135,7 +153,9 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    diff --full-index origin/main HEAD` text starting with `diff --git` (or `python3 scripts/make_agent_patch.py
    origin/main --plain` in homelab-infra), is also accepted, but the ci API replaces `${CI_...}` names in plain
    values, so gzip and base64 stay the default and are required when the diff contains one. Each value is at most
-   65536 characters, and title, body, patch and replies together at most 65000.
+   65536 characters. A longer patch is cut into pieces sent in the same call as `INPUT_PATCH`, then `INPUT_PATCH_2`
+   to `INPUT_PATCH_7` in order (`python3 scripts/make_agent_patch.py origin/main --pieces` in homelab-infra), at
+   most 400000 characters in all and 440000 with title, body and replies; the job joins them into one commit.
    To fix review findings on a pull request the owner opened (not only the App's), start the job with
    `INPUT_TARGET_BRANCH` set to that pull request's head branch: the job adds one Verified commit by the App to it and
    leaves the title and body alone. It refuses a pull request opened by anyone else. If the job cannot run, hand the
