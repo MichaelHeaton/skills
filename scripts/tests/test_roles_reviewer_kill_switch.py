@@ -1,4 +1,4 @@
-"""One Iris timeout on the kill-switch read ended a reviewer run with no review."""
+"""The reviewer prompt retries a failed kill-switch read and stops if every try errors."""
 
 import pathlib
 import unittest
