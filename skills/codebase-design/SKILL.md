@@ -113,4 +113,4 @@ Good interfaces make testing natural:
 - **Deepening a cluster given its dependencies**, see [DEEPENING.md](./DEEPENING.md): dependency categories, seam discipline, and replace-don't-layer testing.
 - **Exploring alternative interfaces**, see [DESIGN-IT-TWICE.md](./DESIGN-IT-TWICE.md): spin up parallel sub-agents to design the interface several radically different ways, then compare on depth, locality, and seam placement.
 
-Design-it-twice parallel sub-agents are for **human-at-the-desk** flows (for example after picking a candidate in `improve-codebase-architecture`). Coordinator-started runs should apply vocabulary and deepening guidance here without spawning sub-agents unless a human is in the loop.
+Design-it-twice parallel sub-agents are for **human-at-the-desk** flows (for example after picking a module to deepen). Coordinator-started runs should apply vocabulary and deepening guidance here without spawning sub-agents unless a human is in the loop.
