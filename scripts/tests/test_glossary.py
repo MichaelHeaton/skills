@@ -1,4 +1,4 @@
-"""The glossary's checkable rules (docs/glossary-format.md): order, entry layout, links and no ticket references.
+"""The glossary's checkable rules (docs/glossary-format.md): order, entry layout, links, and no ticket references, dates or URLs.
 Run: python3 -m unittest scripts.tests.test_glossary -v
 """
 import re
@@ -12,6 +12,8 @@ HEADING = re.compile(r"^### (?P<term>.+)$")
 LINK = re.compile(r"\[(?P<text>[^\]]+)\]\(#(?P<anchor>[^)]+)\)")
 OPTIONAL = ["Also known as", "Related, not the same", "Formerly"]
 TICKET = re.compile(r"\b(LAB|NEXUS|PRJ|OPS|IRIS)-\d+\b")
+MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*"
+SETUP_FACT = re.compile(rf"\b(?:19|20)\d\d\b|\b\d{{1,2}} {MONTH}\b|\b{MONTH} \d{{1,2}}\b|https?://|\bwww\.")
 
 
 def entries(text):
@@ -29,6 +31,16 @@ def entries(text):
             definition = line
     if term:
         yield term, definition, lines
+
+
+def meaning_lines(text):
+    term = None
+    for line in text.split("## Terms", 1)[1].splitlines():
+        m = HEADING.match(line)
+        if m:
+            term = m.group("term")
+        elif term and (not line.startswith("- ") or line.startswith(("- Sense ", "- Scope note:"))):
+            yield term, line
 
 
 def anchor(heading):
@@ -96,8 +108,22 @@ class GlossaryLayout(unittest.TestCase):
         for path in (GLOSSARY, FORMAT):
             self.assertIsNone(TICKET.search(path.read_text()), f"{path.relative_to(ROOT)} cites a ticket")
 
+    def test_no_dates_or_urls_in_meanings(self):
+        for term, line in meaning_lines(self.text):
+            found = SETUP_FACT.search(line)
+            self.assertIsNone(found, f"{term}: '{found and found.group()}' is a setup fact, not part of a meaning")
+
 
 class Helpers(unittest.TestCase):
+    def test_setup_facts(self):
+        for text in ("as of 6 Dec 2026", "since December 6", "on 2026-12-06", "see https://example.com/x", "www.example.com"):
+            self.assertRegex(text, SETUP_FACT)
+        self.assertNotRegex("a job that may 2x its runner, per [runner](#runner)", SETUP_FACT)
+
+    def test_meaning_lines_skip_citations(self):
+        text = "## Terms\n### A\ndef\n- Source: a, 2019\n- Scope note: s\n- Related, not the same: r\nstray\n"
+        self.assertEqual([line for _, line in meaning_lines(text) if line], ["def", "- Scope note: s", "stray"])
+
     def test_acronym_names(self):
         self.assertEqual(names("Model Context Protocol (MCP)"), {"model context protocol (mcp)", "model context protocol", "mcp"})
 

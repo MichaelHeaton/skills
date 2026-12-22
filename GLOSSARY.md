@@ -23,10 +23,16 @@ Software designed to help users perform particular tasks or handle particular ty
 
 ### Approved runner
 
-The runner that CI jobs in a repo must run on, where a runner is the machine or service that executes the jobs of a CI workflow.
+The runner an environment's setup names for its CI/CD jobs.
 - Source: GitHub Actions documentation ("runner"); "approved" is own usage (no industry standard)
-- Scope note: as of 10 Dec 2026. For every personal repo, private or public (on the MichaelHeaton GitHub account, Colony Protocol included), the approved runner is Woodpecker CI on the k3s cluster, and new or changed jobs go in the repo's `.woodpecker/` directory. The GitHub self-hosted runner (runner-lxc-01 and its sibling runners) is being retired: jobs already on it are temporary, no new job goes on it, and no new sibling runner is registered. A repo owned by a GitHub organization rather than the personal account uses GitHub-hosted runners, so that it is never linked to the homelab. A public personal repo also uses Woodpecker, with Trusted off and approval required for every pull request, so a pull request from a fork never runs its code on the home network until Michael approves it (decided by Michael, 10 Dec 2026). Where a job can't run on Woodpecker yet (for example, one that needs GitHub OIDC), the file that defines the job names the ticket that moves it. Other docs, tests and workflows don't name a runner: they say "the approved runner (see the glossary)" and link to this entry at https://github.com/MichaelHeaton/skills/blob/main/GLOSSARY.md#approved-runner, so when the answer changes, only this entry changes.
-- Related, not the same: GitHub-hosted runner (a virtual machine GitHub runs a job on), self-hosted runner (a runner on a machine of our own, for any CI system), Woodpecker agent (the Woodpecker process that picks up and runs jobs)
+- Scope note: which runner is approved is set by each environment's setup, not by this glossary.
+- Related, not the same: [runner](#runner) (any machine or service that executes jobs, approved or not)
+
+### CI/CD pipeline
+
+The automated jobs that check, build and deploy a change.
+- Source: GitLab documentation, "CI/CD pipelines"
+- Scope note: the jobs themselves; what executes them is the [runner](#runner).
 
 ### Cook time
 
@@ -175,6 +181,13 @@ A predetermined set of procedures to achieve a specific outcome.
 - Sense 2 (automated): the same steps as a job a system runs. Source: AWS Systems Manager Automation and Azure Automation runbooks.
 - Scope note: a written runbook is the first draft of the automation. Once the steps work by hand, they move into a deterministic tool (an Ansible playbook, a script or an automated runbook), and the written runbook keeps when to use it, how to verify it and how to undo it.
 - Related, not the same: [deterministic](#deterministic), Ansible playbook (a file Ansible runs to configure systems), incident-response playbook (a guide for investigating a problem, not fixed steps)
+
+### Runner
+
+The machine or service that executes a CI/CD pipeline's jobs.
+- Source: GitHub Actions documentation, "runner"
+- Scope note: any system's runner, not only the [approved runner](#approved-runner); it executes a [CI/CD pipeline](#cicd-pipeline) and does not define one.
+- Related, not the same: GitHub-hosted runner (a virtual machine GitHub runs a job on), self-hosted runner (a runner on a machine of our own, for any CI system)
 
 ### Service
 
