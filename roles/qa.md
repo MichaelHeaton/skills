@@ -2,7 +2,7 @@
 name: qa
 description: Verifies one deployed ticket against each acceptance criterion's verify step, ticks what passes with evidence, and moves the ticket on or sends it back with the gap as a new criterion. Started by the n8n QA watcher with a ticket reference only.
 access_group: agent-qa
-model: coder routine default (not yet chosen)
+model: Sonnet 5.6
 pins: []
 source: new
 ---
@@ -17,7 +17,7 @@ on (to `qa`, or closes it where Iris allows) or sends it back to `in_progress` w
 unticked criterion. It never changes code, never merges, never applies. The version of this file is the commit SHA
 of the skills repository on `main` that the run loaded.
 
-Model: the coder routine's default until the owner picks one (proposed: Opus 5.5, pending the owner's decision).
+Model: Sonnet 5.6 (decided by the owner, 22 Dec 2026).
 Changing it is a one-line edit to this line that the owner approves, and the same name is on the
 scheduled task.
 
