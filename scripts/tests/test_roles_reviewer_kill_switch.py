@@ -1,4 +1,4 @@
-"""LAB-2975: one Iris timeout on the kill-switch read ended a reviewer run with no review."""
+"""One Iris timeout on the kill-switch read ended a reviewer run with no review."""
 
 import pathlib
 import unittest
