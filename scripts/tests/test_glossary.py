@@ -12,8 +12,9 @@ HEADING = re.compile(r"^### (?P<term>.+)$")
 LINK = re.compile(r"\[(?P<text>[^\]]+)\]\(#(?P<anchor>[^)]+)\)")
 OPTIONAL = ["Also known as", "Related, not the same", "Formerly"]
 TICKET = re.compile(r"\b(LAB|NEXUS|PRJ|OPS|IRIS)-\d+\b")
-MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*"
-SETUP_FACT = re.compile(rf"\b(?:19|20)\d\d\b|\b\d{{1,2}} {MONTH}\b|\b{MONTH} \d{{1,2}}\b|https?://|\bwww\.")
+MONTH = r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b"
+DAY = r"\d{1,2}(?:st|nd|rd|th)?\b"
+SETUP_FACT = re.compile(rf"\b(?:19|20)\d\d\b|\b{DAY} (?:of )?{MONTH}|\b{MONTH} {DAY}|https?://|\bwww\.")
 
 
 def entries(text):
@@ -116,9 +117,11 @@ class GlossaryLayout(unittest.TestCase):
 
 class Helpers(unittest.TestCase):
     def test_setup_facts(self):
-        for text in ("as of 6 Dec 2026", "since December 6", "on 2026-12-06", "see https://example.com/x", "www.example.com"):
+        for text in ("as of 6 Dec 2026", "since December 6", "on 2026-12-06", "see https://example.com/x", "www.example.com",
+                     "as of December 6th", "6th December", "the 1st of May", "Sept 22nd", "3 Jan"):
             self.assertRegex(text, SETUP_FACT)
-        self.assertNotRegex("a job that may 2x its runner, per [runner](#runner)", SETUP_FACT)
+        for text in ("a job that may 2x its runner, per [runner](#runner)", "5 Markdown files", "Markdown 3", "Decision 5", "2 Marketplace plugins"):
+            self.assertNotRegex(text, SETUP_FACT)
 
     def test_meaning_lines_skip_citations(self):
         text = "## Terms\n### A\ndef\n- Source: a, 2019\n- Scope note: s\n- Related, not the same: r\nstray\n"
