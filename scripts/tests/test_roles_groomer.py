@@ -27,7 +27,7 @@ class GroomerRole(unittest.TestCase):
     def test_frontmatter_names_the_access_group_and_model(self):
         head = (ROOT / "roles" / "groomer.md").read_text().split("---")[1]
         self.assertIn("access_group: agent-groomer", head)
-        self.assertIn("model: Opus 5.5", head)
+        self.assertIn("model: Opus 5.6", head)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 name: update-evaluator
 description: Evaluates one pending-update ticket with the update-risk-evaluation skill and posts the evaluation as one comment. Reads public release notes and the ticket only; never applies an update. Started with a ticket reference only.
 access_group: agent-update-evaluator
-model: coder routine default (not yet chosen)
+model: Sonnet 5.6
 tools: [web_fetch, ticket_read, ticket_comment]
 pins: []
 source: new

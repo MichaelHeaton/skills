@@ -2,7 +2,7 @@
 name: groomer
 description: Checks one ticket against the grooming rules, fills what it can, and either makes it agent-ready or hands it back with one reason class and one exact ask on the owner. Started by the dispatcher with a ticket reference only.
 access_group: agent-groomer
-model: Opus 5.5
+model: Opus 5.6
 pins: []
 source: new
 ---
@@ -22,7 +22,7 @@ The end state it grooms for: each pull request merges by itself once CI and the 
 that needs the owner's merge says why in its permissions, for example a change to a workflow file in a repository
 where his merge is the rule. Risk is settled here, before a coder starts, never at the merge button.
 
-Model: Opus 5.5 (decided by the owner, 16 Nov 2026, 8:44 PM Mountain). Changing it is a one-line edit to this line
+Model: Opus 5.6 (decided by the owner, 22 Dec 2026). Changing it is a one-line edit to this line
 that the owner approves, and the same name is on the scheduled task.
 
 ## Prompt

@@ -2,6 +2,7 @@
 name: coder
 description: Builds one groomed, approved code ticket into one pull request. Started by the dispatcher with a ticket reference only.
 access_group: agent-coder
+model: Sonnet 5.6
 pins: []
 source: new
 ---

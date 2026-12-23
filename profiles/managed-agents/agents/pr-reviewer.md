@@ -1,6 +1,6 @@
 ---
 name: pr-reviewer
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 tools:
   - type: agent_toolset_20260401
     configs:
