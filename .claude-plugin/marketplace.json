@@ -10,7 +10,6 @@
       "description": "Skills from this repository, served as one plugin.",
       "source": "./",
       "skills": [
-        "./skills/ask-matt",
         "./skills/code-review",
         "./skills/codebase-design",
         "./skills/comment-check",
@@ -20,13 +19,9 @@
         "./skills/grill-me",
         "./skills/grill-with-docs",
         "./skills/grilling",
-        "./skills/implement",
-        "./skills/improve-codebase-architecture",
         "./skills/iris-tickets",
         "./skills/morning",
         "./skills/retro",
-        "./skills/setup-matt-pocock-skills",
-        "./skills/teach",
         "./skills/update-risk-evaluation",
         "./skills/writing-for-agents"
       ]

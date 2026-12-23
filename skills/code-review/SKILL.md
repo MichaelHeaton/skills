@@ -10,9 +10,9 @@ Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
 
 Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
 
-The issue tracker should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills` once so `docs/agents/issue-tracker.md` exists.
+The issue tracker is Iris. Read a ticket with the Iris tools when the harness has them; otherwise ask the user for its description and acceptance criteria.
 
-Parallel **sub-agents** for Standards and Spec are for **human-at-the-desk** or explicit review runs (for example after `/implement`). Coordinator-started agents should run both axes **sequentially in one context** unless a human is in the loop and approves parallel sub-agents.
+Parallel **sub-agents** for Standards and Spec are for **human-at-the-desk** or explicit review runs. Coordinator-started agents should run both axes **sequentially in one context** unless a human is in the loop and approves parallel sub-agents.
 
 ## Process
 
@@ -28,7 +28,7 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 Look for the originating spec, in this order:
 
-1. Iris ticket keys in commit messages or the PR description (`ABC-123`, `Part of ABC-…`, etc.), read per `docs/agents/issue-tracker.md`.
+1. Iris ticket keys in commit messages or the PR description (`ABC-123`, `Part of ABC-…`, etc.), read from Iris.
 2. A path the user passed as an argument.
 3. A spec file under `docs/`, `docs/design/`, `specs/`, or `.scratch/` matching the branch name or feature.
 4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".

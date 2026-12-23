@@ -8,7 +8,7 @@ Adapted from mattpocock/skills `skills/engineering/code-review` (https://github.
 - Omitted upstream `agents/openai.yaml`.
 - Description shortened for harness (still names Standards + Spec and fixed-point review).
 - Spec discovery: **Iris** ticket keys (`ABC-…`, `Part of ABC-…` in commits/PR) before GitHub `#` issue refs; `docs/design/` on the search path.
-- Setup gate points at adapted `setup-matt-pocock-skills` / `docs/agents/issue-tracker.md`.
+- No setup gate: the skill names Iris as the issue tracker itself.
 
 ## Kept in meaning
 
