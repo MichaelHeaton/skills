@@ -2,7 +2,7 @@
 name: pr-reviewer-routine
 trigger_id: trig_01GaPrcWLoE5eS8XFWuhPAVQ
 connector: iris-mcp
-model: claude-opus-5-5
+model: claude-opus-5-6
 ---
 
 # PR reviewer routine prompt

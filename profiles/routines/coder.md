@@ -2,7 +2,7 @@
 name: coder-routine
 trigger_id: trig_01NNSS8GV6PpXr9SLCXpmizv
 connector: Iris (coder agent)
-model: ""
+model: claude-sonnet-5-6
 ---
 
 # Coder routine prompt

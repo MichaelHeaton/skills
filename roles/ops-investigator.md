@@ -2,7 +2,7 @@
 name: ops-investigator
 description: Researches one OPS alert or LAB research ticket with read-only tools (Prometheus, Loki, read-only kubectl) and writes findings only to Iris. Hands any fix to the coder as a groomed ticket. Started by hand with a ticket reference only.
 access_group: agent-ops-investigator
-model: coder routine default (not yet chosen)
+model: Opus 5.6
 pins: []
 source: new
 ---
