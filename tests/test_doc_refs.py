@@ -22,8 +22,7 @@ from tests.test_tracker_id_hook import copy_hook_repo, hook
 ROOT = Path(__file__).resolve().parents[1]
 HOOKS = ("doc-paths-exist", "doc-make-targets-exist", "check-scripts-wired-in")
 SELF_EXCLUDE = re.compile(
-    r"^docs/inventory/|^skills/(ask-matt|code-review|domain-modeling|implement|improve-codebase-architecture"
-    r"|setup-matt-pocock-skills|grilling)/|/references/(provenance|adaptation)\.md$")
+    r"^docs/inventory/|^skills/domain-modeling/|/references/(provenance|adaptation)\.md$")
 
 
 def build(tree):
