@@ -13,6 +13,7 @@ ROLES = {
     "qa": "Sonnet 5.6",
     "update-evaluator": "Sonnet 5.6",
 }
+NAMED_IN_TEXT = ("groomer", "pr-reviewer", "qa")
 
 
 class RoleModels(unittest.TestCase):
@@ -26,6 +27,8 @@ class RoleModels(unittest.TestCase):
                 _, head, body = (ROOT / "roles" / f"{role}.md").read_text().split("---\n", 2)
                 self.assertIn(f"\nmodel: {model}\n", head)
                 named = re.search(r"^Model: (\w+ [\d.]+\d)", body, re.M)
+                if role in NAMED_IN_TEXT:
+                    self.assertIsNotNone(named, f"roles/{role}.md has no Model: line that names a model")
                 if named:
                     self.assertEqual(named.group(1), model)
 
