@@ -515,7 +515,6 @@ class MergeMain(unittest.TestCase):
 
     def test_both_cases(self):
         self.assertIn("send no patch", CODER_ROUTINE)
-        self.assertIn("comm -z -12", CODER_ROUTINE)
         self.assertIn('git diff --full-index "$HEAD_SHA" HEAD -- "${BOTH[@]}"', CODER_ROUTINE)
         self.assertIn("never send main's files in a normal patch", CODER_ROUTINE)
 
@@ -642,25 +641,25 @@ class ConflictPatchRecipe(unittest.TestCase):
     def write(self, repo, name, text):
         Path(repo, name).write_text(text, encoding="utf-8")
 
-    def merged_repo(self, repo, conflict):
+    def merged_repo(self, repo, conflict, name="a b.txt"):
         self.git(repo, "init", "-q", "-b", "main")
-        self.write(repo, "a b.txt", "base\n")
+        self.write(repo, name, "base\n")
         self.write(repo, "other.txt", "base\n")
         self.git(repo, "add", ".")
         self.git(repo, "commit", "-qm", "base")
         self.git(repo, "checkout", "-qb", "pr")
-        self.write(repo, "a b.txt" if conflict else "other.txt", "pr\n")
+        self.write(repo, name if conflict else "other.txt", "pr\n")
         self.git(repo, "commit", "-qam", "pr")
         self.git(repo, "checkout", "-q", "main")
-        self.write(repo, "a b.txt", "main\n")
+        self.write(repo, name, "main\n")
         self.write(repo, "main-only.txt", "main\n")
         self.git(repo, "add", ".")
         self.git(repo, "commit", "-qm", "main moved")
         self.git(repo, "checkout", "-q", "pr")
         self.git(repo, "merge", "-q", "main", check=False)
         if conflict:
-            self.write(repo, "a b.txt", "main\npr\n")
-            self.git(repo, "add", "a b.txt")
+            self.write(repo, name, "main\npr\n")
+            self.git(repo, "add", name)
             self.git(repo, "commit", "-q", "--no-edit")
 
     def run_recipe(self, repo):
@@ -674,6 +673,19 @@ class ConflictPatchRecipe(unittest.TestCase):
             patch = gzip.decompress(base64.b64decode(Path(repo, "patch.b64").read_text())).decode()
             self.assertIn("a/a b.txt", patch)
             self.assertNotIn("main-only.txt", patch)
+
+    def test_keeps_an_unusual_name_whole(self):
+        for name in ("new\nline.txt", "é ü.txt", "a]$(b).txt"):
+            with self.subTest(name), tempfile.TemporaryDirectory() as repo:
+                self.merged_repo(repo, conflict=True, name=name)
+                run = self.run_recipe(repo)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                patch = gzip.decompress(base64.b64decode(Path(repo, "patch.b64").read_text())).decode()
+                self.assertEqual(patch.count("diff --git"), 1)
+                self.assertIn("+main", patch)
+
+    def test_uses_no_flag_macos_lacks(self):
+        self.assertNotRegex(self.RECIPE, r"\b(comm|uniq)\b[^|;)]* -\w*z")
 
     def test_stops_when_no_path_was_changed_on_both_sides(self):
         with tempfile.TemporaryDirectory() as repo:
