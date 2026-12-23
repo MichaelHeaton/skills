@@ -641,7 +641,7 @@ class ConflictPatchRecipe(unittest.TestCase):
     def write(self, repo, name, text):
         Path(repo, name).write_text(text, encoding="utf-8")
 
-    def merged_repo(self, repo, conflict, name="a b.txt"):
+    def merged_repo(self, repo, conflict, name="a b.txt", main_only="main-only.txt"):
         self.git(repo, "init", "-q", "-b", "main")
         self.write(repo, name, "base\n")
         self.write(repo, "other.txt", "base\n")
@@ -652,7 +652,7 @@ class ConflictPatchRecipe(unittest.TestCase):
         self.git(repo, "commit", "-qam", "pr")
         self.git(repo, "checkout", "-q", "main")
         self.write(repo, name, "main\n")
-        self.write(repo, "main-only.txt", "main\n")
+        self.write(repo, main_only, "main\n")
         self.git(repo, "add", ".")
         self.git(repo, "commit", "-qm", "main moved")
         self.git(repo, "checkout", "-q", "pr")
@@ -662,8 +662,8 @@ class ConflictPatchRecipe(unittest.TestCase):
             self.git(repo, "add", name)
             self.git(repo, "commit", "-q", "--no-edit")
 
-    def run_recipe(self, repo):
-        return subprocess.run(["bash", "-c", self.RECIPE], cwd=repo, env=self.ENV, capture_output=True, text=True)
+    def run_recipe(self, repo, before=""):
+        return subprocess.run(["bash", "-c", before + self.RECIPE], cwd=repo, env=self.ENV, capture_output=True, text=True)
 
     def test_sends_only_the_path_both_sides_changed(self):
         with tempfile.TemporaryDirectory() as repo:
@@ -683,6 +683,17 @@ class ConflictPatchRecipe(unittest.TestCase):
                 patch = gzip.decompress(base64.b64decode(Path(repo, "patch.b64").read_text())).decode()
                 self.assertEqual(patch.count("diff --git"), 1)
                 self.assertIn("+main", patch)
+
+    def test_sends_only_the_shared_path_without_bash_4(self):
+        no_bash_4 = "enable -n mapfile readarray; declare() { return 2; }; "
+        with tempfile.TemporaryDirectory() as repo:
+            self.merged_repo(repo, conflict=True, name="Makefile", main_only="NOTICE")
+            run = self.run_recipe(repo, before=no_bash_4)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            patch = gzip.decompress(base64.b64decode(Path(repo, "patch.b64").read_text())).decode()
+            self.assertEqual(patch.count("diff --git"), 1)
+            self.assertIn("a/Makefile", patch)
+            self.assertNotIn("NOTICE", patch)
 
     def test_uses_no_flag_macos_lacks(self):
         self.assertNotRegex(self.RECIPE, r"\b(comm|uniq)\b[^|;)]* -\w*z")
