@@ -2,7 +2,7 @@
 template headings.
 
 Each case builds a small repository in a temp folder and runs the hook's entry point from its root, as pre-commit does.
-When pre-commit is installed, one more test runs the hooks with `pre-commit try-repo`. The last class runs the hooks on
+When pre-commit is installed, one more test runs the hooks with `pre-commit run`. The last class runs the hooks on
 this repository's own files.
 Run: python3 -m unittest tests.test_md_structure -v
 """
@@ -17,8 +17,9 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from comment_lint import mdstructure as md
+from tests.hook_repo import init_repo, run_hooks
 from tests.test_doc_refs import SELF_EXCLUDE, build
-from tests.test_tracker_id_hook import copy_hook_repo, hook
+from tests.test_tracker_id_hook import hook
 
 ROOT = Path(__file__).resolve().parents[1]
 VENDORED = re.compile(r"^skills/retro/")
@@ -181,14 +182,8 @@ class PreCommit(unittest.TestCase):
     @unittest.skipUnless(shutil.which("pre-commit") and shutil.which("git"), "pre-commit or git is not installed")
     def test_each_hook_fails_a_bad_file_and_passes_a_good_one(self):
         with tempfile.TemporaryDirectory() as tmp:
-            hooks_repo, work = Path(tmp) / "hooks", Path(tmp) / "work"
-            for r in (hooks_repo, work):
-                r.mkdir()
-                subprocess.run(["git", "init", "-q"], cwd=r, check=True)
-            copy_hook_repo(hooks_repo)
-            git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
-            subprocess.run(["git", "add", "."], cwd=hooks_repo, check=True)
-            subprocess.run([*git, "commit", "-qm", "hooks"], cwd=hooks_repo, check=True)
+            work = Path(tmp) / "work"
+            init_repo(work)
             files = {"docs/runbooks/TEMPLATE.md": "## Steps\n",
                      "docs/runbooks/bad.md": "## Other\n", "docs/runbooks/good.md": "## Steps\n",
                      "badlog.md": log("2026-12-09 b", "2026-12-14 x", "2026-12-05 a"),
@@ -204,8 +199,7 @@ class PreCommit(unittest.TestCase):
             for hook_id, (bad, good) in cases.items():
                 for name, rc in ((bad, 1), (good, 0)):
                     with self.subTest(hook=hook_id, file=name):
-                        r = subprocess.run(["pre-commit", "try-repo", str(hooks_repo), hook_id, "--files", name],
-                                           cwd=work, capture_output=True, text=True, timeout=300)
+                        r = run_hooks(work, hook_id, "--files", name)
                         self.assertEqual(r.returncode, rc, r.stdout + r.stderr)
 
 

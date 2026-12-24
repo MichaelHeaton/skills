@@ -5,7 +5,7 @@ The fixtures are files, one list per hook in tests/fixtures/comment_patterns.jso
 phrases they hold do not flag skills itself), each with a file name whose type picks the comment markers. Every fixture
 is written to disk as UTF-8 bytes and checked through the hook's entry point, as pre-commit runs it, and only when the
 hook's `files` regex reads that name. When pre-commit is installed, one more test runs the hooks with
-`pre-commit try-repo` on the same files.
+`pre-commit run` on the same files.
 Run: python3 -m unittest tests.test_pattern_hooks -v
 """
 import io
@@ -19,7 +19,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from comment_lint.patterns import CHECKS, run
-from tests.test_tracker_id_hook import copy_hook_repo, hook
+from tests.hook_repo import init_repo, run_hooks
+from tests.test_tracker_id_hook import hook
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = json.loads((ROOT / "tests" / "fixtures" / "comment_patterns.json").read_text(encoding="utf-8"))
@@ -142,21 +143,13 @@ class Fixtures(unittest.TestCase):
 class TryRepo(unittest.TestCase):
     def test_each_hook_fails_its_fail_fixtures_and_passes_the_rest(self):
         with tempfile.TemporaryDirectory() as tmp:
-            hooks_repo, work = Path(tmp) / "hooks", Path(tmp) / "work"
-            for repo in (hooks_repo, work):
-                repo.mkdir()
-                subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-            copy_hook_repo(hooks_repo)
-            git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
-            subprocess.run(["git", "add", "."], cwd=hooks_repo, check=True)
-            subprocess.run([*git, "commit", "-qm", "hooks"], cwd=hooks_repo, check=True)
+            work = Path(tmp) / "work"
+            init_repo(work)
             fixtures = write_fixtures(work)
             subprocess.run(["git", "add", "."], cwd=work, check=True)
             for hook_id, files in fixtures.items():
                 with self.subTest(hook=hook_id):
-                    run_ = subprocess.run(
-                        ["pre-commit", "try-repo", str(hooks_repo), hook_id, "--files", *[str(p) for p, _ in files]],
-                        cwd=work, capture_output=True, text=True, timeout=300)
+                    run_ = run_hooks(work, hook_id, "--files", *[str(p) for p, _ in files])
                     self.assertEqual(run_.returncode, 1, run_.stdout + run_.stderr)
                     for path, expected in files:
                         self.assertEqual(reported_lines(run_.stdout, path), expected, run_.stdout)

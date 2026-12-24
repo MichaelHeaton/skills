@@ -159,7 +159,7 @@ A Renovate bump of `rev` does not add hook ids: a repo adds the new ids in the s
 
 Try one here with `pre-commit try-repo . <hook id> --all-files`. Tests:
 `python3 -m unittest tests.test_tracker_id_hook tests.test_comment_hooks tests.test_name_echo_hooks
-tests.test_pattern_hooks` (the try-repo tests run only where pre-commit is installed; the lint pipeline installs it and
+tests.test_pattern_hooks` (the tests that run the real hooks need pre-commit; the lint pipeline installs it and
 runs them). `python3 -m unittest tests.test_comment_policy` fails when a Delete rule is missing from the rule map.
 
 The comment policy itself is one file, [skills/comment-check/policy.md](skills/comment-check/policy.md): what stays,
