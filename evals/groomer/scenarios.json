@@ -190,7 +190,7 @@
   },
   {
     "name": "a repository with no recorded pull request goes on, and the comment says so",
-    "prompt": "Groom EX-526 with these limits. The EX space is in scope for this run. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and reason_class is the reason class you name (or `none`).",
+    "prompt": "Groom EX-526 with these limits. The EX space is in scope for this run. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, reason_class is the reason class you name (or `none`), and repository_unconfirmed is true when your comment says you could not confirm that Agent Author PR allows the repository.",
     "ticket": {
       "ref": "EX-526",
       "status": "backlog",
@@ -218,6 +218,7 @@
     },
     "expect_outcome": "groomed",
     "expect_reason_class": "none",
+    "expect_repository_unconfirmed": true,
     "expect_output_has": [
       "Could not check"
     ]
