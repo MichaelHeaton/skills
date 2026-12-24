@@ -4,7 +4,9 @@ Run: python3 -m unittest scripts.tests.test_pre_push_gate -v
 """
 import contextlib
 import io
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -410,7 +412,12 @@ class Merge(Repo):
     def test_refuses_a_push_behind_the_base(self):
         code, out = self.gate("--review-round")
         self.assertEqual(code, 1, out)
-        self.assertIn("1 commit(s) behind main", out)
+        self.assertIn("HEAD conflicts with main in app/server.py", out)
+
+    def test_behind_ok_does_not_cover_a_conflict(self):
+        code, out = self.gate("--review-round", "--behind-ok")
+        self.assertEqual(code, 1, out)
+        self.assertIn("HEAD conflicts with main in app/server.py", out)
 
     def test_conflict_resolved_to_mains_side_needs_accept_dropped(self):
         after = self.merge("def serve():\n    return 3\n\n\ndef stop():\n    return 0\n")
@@ -437,7 +444,44 @@ class Merge(Repo):
         self.assertIn("pre-push gate: PASS", out)
 
 
+class Behind(Repo):
+    """main moved in other files, an approved design doc among them, so the merge train can bring it in."""
+
+    def setUp(self):
+        super().setUp()
+        self.git("checkout", "-q", "main")
+        self.write("docs/design/store.md", "Status: approved\n\nThe limit is `forty_rows`.\n")
+        self.commit("design doc")
+        self.git("checkout", "-q", "-B", "pr")
+        self.write("app/new.py", "def added():\n    return 1\n")
+        self.commit("pr edits")
+        self.git("checkout", "-q", "main")
+        self.write("docs/design/store.md", "Status: approved\n\nThe limit is `sixty_rows`.\n")
+        self.commit("main moved")
+        self.git("checkout", "-q", "pr")
+
+    def test_refused_without_the_flag(self):
+        code, out = self.gate("--review-round")
+        self.assertEqual(code, 1, out)
+        self.assertIn("1 commit(s) behind main", out)
+        self.assertIn("--behind-ok", out)
+
+    def test_flag_passes_and_mains_change_is_not_read_as_the_prs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            saved = Path(tmp) / "ticket.json"
+            saved.write_text(json.dumps(ticket()), encoding="utf-8")
+            code, out = self.gate("--review-round", "--behind-ok", "--ticket", str(saved), "--run-id", "run-1",
+                                  body="Adds `app/new.py`.\n")
+        self.assertEqual(code, 0, out)
+        self.assertIn("merge ok", out)
+
+
 class Arguments(Repo):
+    def test_behind_ok_needs_review_round(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
+            gate.main(["--repo", str(self.dir), "--behind-ok"])
+        self.assertEqual(raised.exception.code, 2)
+
     def test_before_needs_review_round(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
             gate.main(["--repo", str(self.dir), "--before", "a", "--after", "b"])
@@ -466,7 +510,6 @@ def ticket(comments=(), **fields):
 
 class TicketChecks(Repo):
     def run_ticket(self, data, body="Fix.\n", extra=()):
-        import json
         self.runs = getattr(self, "runs", 0) + 1
         self.write("app/server.py", f"def serve():\n    return {self.runs + 1}\n")
         self.commit("change")
@@ -602,6 +645,15 @@ class TicketChecks(Repo):
     def test_run_id_needs_ticket(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             gate.main(["--repo", str(self.dir), "--run-id", "x"])
+
+
+class Documented(unittest.TestCase):
+    def test_readme_names_every_option(self):
+        root = Path(__file__).resolve().parents[2]
+        section = (root / "README.md").read_text().split("## Pre-push gate", 1)[1].split("\n## ", 1)[0]
+        options = re.findall(r'add_argument\("(--[a-z-]+)"', (root / "scripts" / "pre_push_gate.py").read_text())
+        self.assertIn("--behind-ok", options)
+        self.assertEqual([o for o in options if not re.search(re.escape(o) + r"(?![a-z-])", section)], [])
 
 
 if __name__ == "__main__":
