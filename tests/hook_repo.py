@@ -1,8 +1,4 @@
 """Runs the hooks of this working tree, uncommitted changes included, with the real pre-commit on a scratch repo.
-
-`run_hooks` calls share one copy of the hook repo and one pre-commit cache, so each hook environment is built once.
-Both live in a temp folder made for this process: a cache kept between runs could serve an older copy of the hooks.
-`try_repo` runs `pre-commit try-repo` on the same copy, which builds its own cache on every call.
 """
 import atexit
 import json
@@ -33,6 +29,7 @@ def copy_hook_repo(dest):
 
 @cache
 def shared_folder():
+    # A cache kept between runs could serve an older copy of the hooks.
     tmp = tempfile.TemporaryDirectory()
     atexit.register(tmp.cleanup)
     folder = Path(tmp.name)
@@ -60,4 +57,5 @@ def run_hooks(work, *args):
 
 
 def try_repo(work, *args):
+    # `pre-commit try-repo` builds its own cache on every call, whatever PRE_COMMIT_HOME says.
     return pre_commit(work, "try-repo", str(shared_folder() / "hooks"), *args)
