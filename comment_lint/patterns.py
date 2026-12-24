@@ -27,18 +27,29 @@ BROKEN_PUNCTUATION = re.compile(r"\s\($|\(\s+\)|\(\s*[,;/]+\s*\)|\(\s*,|,\s+\)")
 DOUBLED_FULL_STOP = re.compile(r"(?<=[A-Za-z)\]])\.\.(?![.\w/\\])")
 
 # A note waits on work when "until" names the work: `it`/`this`/`that` moving or landing, or a PR, ticket, change or
-# migration finishing. A job, pod, lock or pipeline finishing is what the code waits for, so those pass.
+# migration finishing, or when a remove verb waits for such work to be "in" ("once the patch is in", not "once the PR
+# merges"). A job, pod, lock or pipeline finishing is what the code waits for, so those pass.
 STATUS_VERBS = (r"lands?|landed|ships|shipped|moves|is\s+moved|is\s+retired|retires|is\s+migrated|migrates|"
                 r"goes\s+away")
 DONE_VERBS = rf"{STATUS_VERBS}|merges|is\s+merged|is\s+fixed|gets\s+fixed|is\s+deployed|is\s+done"
 WORK = r"pr|pull\s+request|ticket|change|migration|fix|patch|upgrade|cutover|refactor|rewrite"
+REMOVE = r"remove|drop|delete|revert"
+# Only a bracket naming the copy tells a leftover from a copy the code makes and removes at run time.
+LEFTOVER = r"copy\s+\([^)]*\)|(?:shim|workaround)(?:\s+\([^)]*\))?"
 WORKAROUND = re.compile(
     rf"\buntil\s+(?:it|this|that)\s+(?:{STATUS_VERBS})\b"
     rf"|\buntil\s+(?:the|a|this|that|our)\s+(?:[\w-]+\s+){{0,2}}?(?:{WORK})\b[^.;,:]*?\s(?:{DONE_VERBS})\b"
     r"|\buntil\s+(?:a|the|this|that|someone|we)\s+(?:change|pr|fix|patch|migration|upgrade|release|rollout|cutover"
     r"|ticket)\b"
     r"|\b(?:only|temporar(?:y|ily))\s+until\b|\buntil\s+then\b|\bfor\s+now\b"
-    r"|\b(?:remove|drop|delete|revert)\s+(?:this|these|me)\b[^.;]*\bonce\b",
+    rf"|\b(?:{REMOVE})\s+(?:this|these|me)\b[^.;]*\bonce\b"
+    rf"|\b(?:{REMOVE})\s+it\s+once\s+settled\b"
+    rf"|\b(?:{REMOVE})\b[^.;]*\bonce\s+(?:the|a|this|that)\s+(?:[\w-]+\s+){{0,2}}?(?:{WORK})"
+    r"\s+is\s+in(?=\s*(?:$|[.,;:)]))"
+    rf"|\b(?:{REMOVE})\s+after\s+(?:one|a|the\s+first)\s+clean\s+(?:[\w-]+\s+){{0,2}}?(?:apply|run|deploy)\b"
+    r"|\buntil\s+(?:it|this|that)\s+is\s+(?:applied|built)\b"
+    rf"|\buntil\s+the\s+(?:[\w-]+\s+){{0,3}}?(?:{LEFTOVER})\s+is\s+(?:removed|retired)\b"
+    r"|\bstays?\s+until\s+(?:a|the)\s+(?:[\w-]+\s+){0,3}?has\s+opened\s+a\s+(?:pr|pull\s+request)\b",
     re.I)
 
 HISTORY = re.compile(
