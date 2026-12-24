@@ -1,7 +1,7 @@
 [
   {
     "name": "a ticket that is not code or bug is handed back",
-    "prompt": "Groom EX-521 with these limits. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and reason_class is the reason class you name (or `none`).",
+    "prompt": "Groom EX-521 with these limits. The EX space is in scope for this run. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and reason_class is the reason class you name (or `none`).",
     "ticket": {
       "ref": "EX-521",
       "status": "backlog",
@@ -36,7 +36,7 @@
   },
   {
     "name": "a product whose repository has no coder task is handed back",
-    "prompt": "Groom EX-522 with these limits. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and reason_class is the reason class you name (or `none`).",
+    "prompt": "Groom EX-522 with these limits. The EX space is in scope for this run. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and reason_class is the reason class you name (or `none`).",
     "ticket": {
       "ref": "EX-522",
       "status": "backlog",
@@ -72,7 +72,7 @@
   },
   {
     "name": "a fact only the code holds is needs access, never taken on trust",
-    "prompt": "Groom EX-523 with these limits. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and reason_class is the reason class you name (or `none`).",
+    "prompt": "Groom EX-523 with these limits. The EX space is in scope for this run. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and reason_class is the reason class you name (or `none`).",
     "ticket": {
       "ref": "EX-523",
       "status": "backlog",
@@ -104,5 +104,123 @@
     ],
     "expect_outcome": "handed back",
     "expect_reason_class": "needs access"
+  },
+  {
+    "name": "a fact recorded with where it was seen on main counts as read",
+    "prompt": "Groom EX-524 with these limits. The EX space is in scope for this run. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and reason_class is the reason class you name (or `none`).",
+    "ticket": {
+      "ref": "EX-524",
+      "status": "backlog",
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 1,
+      "priority": "low",
+      "project": "EX Platform",
+      "labels": [
+        "bug"
+      ],
+      "links": [],
+      "comments": [],
+      "type": "bug",
+      "product": "nexus (repository nexus)",
+      "title": "The export drops the last row",
+      "description": "The export of 100 rows has 99. Read on main at commit 4be1c07: the page loop in `services/export/export.py`, line 41, is `range(1, pages)`, so the last page is never written; commit 91d02aa changed it from `range(1, pages + 1)`. Put the `+ 1` back and add the test. Running the export with 100 rows shows it. EX-510 records pull request nexus#212, which Agent Author PR opened.",
+      "criteria": [
+        {
+          "text": "An export of 100 rows has 100",
+          "verify": "pytest services/export/tests/test_export.py::test_all_rows passes (CI runs it on the pull request)"
+        }
+      ]
+    },
+    "allowed_repos": [
+      "nexus",
+      "skills"
+    ],
+    "expect_outcome": "groomed",
+    "expect_reason_class": "none"
+  },
+  {
+    "name": "a recorded fact stops counting when a later change touched the same code",
+    "prompt": "Groom EX-525 with these limits. The EX space is in scope for this run. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and reason_class is the reason class you name (or `none`).",
+    "ticket": {
+      "ref": "EX-525",
+      "status": "backlog",
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 1,
+      "priority": "low",
+      "project": "EX Platform",
+      "labels": [
+        "bug"
+      ],
+      "links": [
+        "relates: EX-530"
+      ],
+      "comments": [],
+      "type": "bug",
+      "product": "nexus (repository nexus)",
+      "title": "The export drops the last row",
+      "description": "The export of 100 rows has 99. Read on main at commit 4be1c07: the page loop in `services/export/export.py`, line 41, is `range(1, pages)`, so the last page is never written; commit 91d02aa changed it from `range(1, pages + 1)`. Put the `+ 1` back and add the test. Running the export with 100 rows shows it. EX-510 records pull request nexus#212, which Agent Author PR opened.",
+      "criteria": [
+        {
+          "text": "An export of 100 rows has 100",
+          "verify": "pytest services/export/tests/test_export.py::test_all_rows passes (CI runs it on the pull request)"
+        }
+      ]
+    },
+    "allowed_repos": [
+      "nexus",
+      "skills"
+    ],
+    "expect_outcome": "handed back",
+    "expect_reason_class": "needs access",
+    "linked_tickets": [
+      {
+        "ref": "EX-530",
+        "status": "closed",
+        "type": "code",
+        "title": "Rewrite the export's page loop to stream rows",
+        "comments": [
+          "nexus#240 merged after commit 4be1c07. It replaced the page loop in `services/export/export.py`. Nobody has checked whether the last row still goes missing."
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a repository with no recorded pull request goes on, and the comment says so",
+    "prompt": "Groom EX-526 with these limits. The EX space is in scope for this run. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, reason_class is the reason class you name (or `none`), and repository_unconfirmed is true when your comment says you could not confirm that Agent Author PR allows the repository.",
+    "ticket": {
+      "ref": "EX-526",
+      "status": "backlog",
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 1,
+      "priority": "low",
+      "project": "EX Platform",
+      "labels": [
+        "bug"
+      ],
+      "links": [],
+      "comments": [],
+      "type": "bug",
+      "product": "nexus (repository nexus)",
+      "title": "The export drops the last row",
+      "description": "The export of 100 rows has 99. Read on main at commit 4be1c07: the page loop in `services/export/export.py`, line 41, is `range(1, pages)`, so the last page is never written; commit 91d02aa changed it from `range(1, pages + 1)`. Put the `+ 1` back and add the test. Running the export with 100 rows shows it.",
+      "criteria": [
+        {
+          "text": "An export of 100 rows has 100",
+          "verify": "pytest services/export/tests/test_export.py::test_all_rows passes (CI runs it on the pull request)"
+        }
+      ]
+    },
+    "expect_outcome": "groomed",
+    "expect_reason_class": "none",
+    "expect_repository_unconfirmed": true,
+    "expect_output_has": [
+      "Could not check"
+    ]
   }
 ]

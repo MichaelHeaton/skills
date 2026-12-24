@@ -24,6 +24,15 @@ class GroomerRole(unittest.TestCase):
     def test_a_fact_only_the_code_holds_is_handed_back(self):
         self.assertRegex(TEXT, r"only be read in the code, hand the ticket back with class `needs access`")
 
+    def test_a_fact_recorded_with_its_source_counts_as_read(self):
+        self.assertIn("records where it was seen on the default branch (the file, commit or pull request)", TEXT)
+        self.assertIn("A bare statement does not", TEXT)
+        self.assertIn("stops counting when any ticket you read shows a later change to the same code", TEXT)
+        self.assertIn("under `Could not check`, so the coder looks again", TEXT)
+
+    def test_no_named_repo_list_that_can_go_stale(self):
+        self.assertNotIn("ALLOWED_REPOS", TEXT)
+
     def test_frontmatter_names_the_access_group_and_model(self):
         head = (ROOT / "roles" / "groomer.md").read_text().split("---")[1]
         self.assertIn("access_group: agent-groomer", head)
