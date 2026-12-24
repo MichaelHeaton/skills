@@ -5,6 +5,7 @@ Adapted from mattpocock/skills `skills/engineering/codebase-design` (https://git
 ## Changed
 
 - `SKILL.md`: `./` prefixes on going-deeper links; short desk-only note for design-it-twice sub-agents.
+- `SKILL.md`: Module agrees with the master glossary: service, component and widget are related but not the same, no longer words to avoid.
 - Omitted upstream `agents/openai.yaml` (harness display metadata only; not used in Cursor package render).
 
 ## Kept in meaning

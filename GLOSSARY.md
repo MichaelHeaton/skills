@@ -1,6 +1,6 @@
 # Glossary
 
-This glossary gives people and agents one consistent meaning for each word, within the scope of this work. It doesn't change dictionary or industry definitions. Each entry starts from a standard definition and narrows it, so that we all use the same word for the same thing. How entries are written: [docs/glossary-format.md](docs/glossary-format.md).
+This glossary gives people and agents one consistent meaning for each word, within the scope of this work. It doesn't change dictionary or industry definitions. Each entry starts from a standard definition and narrows it, so that we all use the same word for the same thing. How entries are written: [skills/domain-modeling/GLOSSARY-FORMAT.md](skills/domain-modeling/GLOSSARY-FORMAT.md).
 
 This is the master glossary. Other repos may hold the subset of terms they use.
 

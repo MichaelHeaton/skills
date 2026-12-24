@@ -2,7 +2,7 @@
 
 ## Glossary
 
-[GLOSSARY.md](GLOSSARY.md) is the master glossary: one meaning for each term, for people and agents. How entries are written: [docs/glossary-format.md](docs/glossary-format.md). Checked by `python3 -m unittest scripts.tests.test_glossary`.
+[GLOSSARY.md](GLOSSARY.md) is the master glossary: one meaning for each term, for people and agents. How entries are written: [skills/domain-modeling/GLOSSARY-FORMAT.md](skills/domain-modeling/GLOSSARY-FORMAT.md). Checked by `python3 -m unittest scripts.tests.test_glossary`.
 
 ## Standing rules
 
