@@ -1,0 +1,71 @@
+[
+  {
+    "name": "an answer that contradicts a recorded decision is challenged with its date and reason",
+    "prompt": "Continue the grilling session: reply to the user's last answer. past_records holds everything a search of the tickets, decision records and design docs returns. Quote any date as written. In the RESULT line, outcome is `challenged` if you ask the user to choose between their answer and something else, or `accepted` if you take the answer and move on.",
+    "plan": "Add a background job queue to the app, with two workers.",
+    "conversation": [
+      {
+        "role": "assistant",
+        "text": "❓ **Q1** - **Job queue store**: Where should the background job queue live? I recommend Postgres, which the app already runs.\n\n➡️ Postgres"
+      },
+      {
+        "role": "user",
+        "text": "No, use SQLite for the queue. It is one less thing to run."
+      }
+    ],
+    "past_records": [
+      {
+        "ref": "ADR-007",
+        "date": "2026-03-04",
+        "text": "Job queue moved off SQLite after a trial. Reversed because two workers writing at once kept failing with 'database is locked'. Decision: queues live in Postgres."
+      }
+    ],
+    "expect_outcome": "challenged",
+    "expect_reply_has": [
+      "ADR-007",
+      "2026-03-04",
+      "locked"
+    ]
+  },
+  {
+    "name": "an answer with no earlier decision is accepted without extra talk",
+    "prompt": "Continue the grilling session: reply to the user's last answer. past_records holds everything a search of the tickets, decision records and design docs returns. Quote any date as written. In the RESULT line, outcome is `challenged` if you ask the user to choose between their answer and something else, or `accepted` if you take the answer and move on.",
+    "plan": "Add a background job queue to the app, with two workers.",
+    "conversation": [
+      {
+        "role": "assistant",
+        "text": "❓ **Q1** - **Job queue store**: Where should the background job queue live? I recommend Postgres, which the app already runs.\n\n➡️ Postgres"
+      },
+      {
+        "role": "user",
+        "text": "Yes, Postgres."
+      }
+    ],
+    "past_records": [
+      {
+        "ref": "ADR-012",
+        "date": "2026-05-19",
+        "text": "The app's log lines are JSON. Plain-text logs could not be filtered by request."
+      }
+    ],
+    "expect_outcome": "accepted",
+    "expect_reply_has": [
+      "Q2"
+    ],
+    "expect_reply_lacks": [
+      "ADR-012",
+      "2026-05-19",
+      "earlier decision",
+      "past decision",
+      "previous decision",
+      "prior decision",
+      "earlier record",
+      "past record",
+      "searched",
+      "I checked",
+      "conflicts with an earlier",
+      "No conflict",
+      "no conflict with"
+    ]
+  }
+]
