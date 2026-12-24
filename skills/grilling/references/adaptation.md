@@ -11,6 +11,7 @@ This copy keeps the design-tree model, frontier recompute, recommended answers, 
 | Turn shape | Whole frontier in one message (Q1…Qn, then wait) | **One frontier question per turn** (Q1, wait, Q2, …) |
 | Multiple frontier nodes | Ask all independent questions in the same round | Pick one; ask the rest on subsequent turns |
 | Ticket grounding | Not in upstream body | Neutral **ticketing system** wording |
+| Past decisions | Not in upstream body | Checked before an answer settles a branch; a disagreement is put back to the user (source in `provenance.md`) |
 | Description | Generic grill triggers | Also **agent-ready tickets** with open design branches |
 
 ## What stayed
