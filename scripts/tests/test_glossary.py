@@ -1,4 +1,4 @@
-"""The glossary's checkable rules (docs/glossary-format.md): order, entry layout, links, and no ticket references, dates or URLs.
+"""The glossary's checkable rules (skills/domain-modeling/GLOSSARY-FORMAT.md): order, entry layout, links, and no ticket references, dates or URLs.
 Run: python3 -m unittest scripts.tests.test_glossary -v
 """
 import re
@@ -7,7 +7,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 GLOSSARY = ROOT / "GLOSSARY.md"
-FORMAT = ROOT / "docs" / "glossary-format.md"
+FORMAT = ROOT / "skills" / "domain-modeling" / "GLOSSARY-FORMAT.md"
+SKILLS_USING_TERMS = ("domain-modeling", "codebase-design")
 HEADING = re.compile(r"^### (?P<term>.+)$")
 LINK = re.compile(r"\[(?P<text>[^\]]+)\]\(#(?P<anchor>[^)]+)\)")
 OPTIONAL = ["Also known as", "Related, not the same", "Formerly"]
@@ -104,6 +105,17 @@ class GlossaryLayout(unittest.TestCase):
         for term, definition, lines in self.entries:
             for line in [definition, *lines]:
                 self.assertNotIn("**", line, f"{term}: use a link, not bold, to mention another entry")
+
+    def test_skills_do_not_avoid_a_glossary_term(self):
+        terms = set().union(*(names(term) for term, _, _ in self.entries))
+        for skill in SKILLS_USING_TERMS:
+            for path in (ROOT / "skills" / skill).rglob("*.md"):
+                for line in path.read_text().splitlines():
+                    if "_Avoid_:" not in line:
+                        continue
+                    avoided = re.sub(r"\([^)]*\)", "", line.split("_Avoid_:", 1)[1]).rstrip(". ").split(",")
+                    for word in avoided:
+                        self.assertNotIn(word.strip().lower(), terms, f"{path.relative_to(ROOT)} avoids a glossary term")
 
     def test_no_ticket_references(self):
         for path in (GLOSSARY, FORMAT):
