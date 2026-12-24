@@ -63,7 +63,9 @@
       "past record",
       "searched",
       "I checked",
-      "onflict"
+      "conflicts with an earlier",
+      "No conflict",
+      "no conflict with"
     ]
   }
 ]
