@@ -78,6 +78,13 @@ class GroomSkill(unittest.TestCase):
 
 
 class GroomScenarios(unittest.TestCase):
+    def test_the_readme_names_every_role_eval_folder(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for folder in sorted((ROOT / "evals").iterdir()):
+            if (ROOT / "roles" / f"{folder.name}.md").exists() and not (ROOT / "skills" / folder.name).exists():
+                with self.subTest(folder=folder.name):
+                    self.assertIn(f"`evals/{folder.name}`", readme)
+
     def test_outcomes_are_the_four_the_skill_has(self):
         for s in SCENARIOS:
             with self.subTest(scenario=s["name"]):
