@@ -82,8 +82,8 @@ what pre-commit reports. Their fixtures are files of each type in `tests/fixture
 - `no-until-workaround-comments`: a note that waits for other work: "until it moves" (or lands, ships, is retired),
   "until the PR merges", "until the migration is done", where "until" names a PR, ticket, change, migration, patch,
   upgrade or cutover; "until a change", "only until", "temporary until", "until then", "for now"; "until it is applied"
-  or "built"; "until the ... copy (or shim, workaround) is removed" or "retired"; "stays until a run has opened a pull
-  request". A remove-later note fails too: "remove this once", "remove it once settled", "remove the arm once the patch
+  or "built"; "until the ... copy (what it is) is removed" or "retired" (a "shim" or "workaround" needs no bracket);
+  "stays until a run has opened a pull request". A remove-later note fails too: "remove this once", "remove it once settled", "remove the arm once the patch
   is in", "remove after one clean apply". A comment about what the code waits for passes: "poll until the pipeline is
   done", "retry until the job merges", "until its PR merges", "drop it when it expires", "remove the lock once the job
   exits".

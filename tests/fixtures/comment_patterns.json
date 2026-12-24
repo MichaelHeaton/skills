@@ -258,6 +258,13 @@
      6,
      7
     ]
+   ],
+   [
+    "i.py",
+    "# Kept until the old shim is removed.\n",
+    [
+     1
+    ]
    ]
   ],
   "pass": [
@@ -287,7 +294,7 @@
    ],
    [
     "g.py",
-    "# Poll until the pipeline is done.\n# Drop it when it expires.\n# Remove the lock once the job exits.\n# Drop the row after it expires.\n# Delete the temp file once the upload is in progress.\n# Wait until the old object is deleted.\n# The lease stays until the worker has opened the file.\n"
+    "# Poll until the pipeline is done.\n# Drop it when it expires.\n# Remove the lock once the job exits.\n# Drop the row after it expires.\n# Delete the temp file once the upload is in progress.\n# Wait until the old object is deleted.\n# The lease stays until the worker has opened the file.\n# Poll until the temp copy is removed.\n"
    ]
   ]
  },
