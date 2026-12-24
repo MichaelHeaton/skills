@@ -4,6 +4,13 @@ The pre-commit hooks other repos pin by tag. A Renovate bump of `rev` does not a
 tag brings when it moves to that tag. Why each hook exists, and what it leaves to the reviewer:
 [docs/decisions/comment-lint-hooks.md](docs/decisions/comment-lint-hooks.md).
 
+## v0.8.0
+
+- `no-until-workaround-comments`: also fails "remove it once settled", "remove ... once the patch (or PR, fix, change) is
+  in", "remove after one clean apply (or run, deploy)", "until it is applied (or built)", "until the ... copy (or shim,
+  workaround) is removed (or retired)" and "stays until ... has opened a pull request". A file that holds such a note
+  fails once a change touches it, so clean it in the pull request that moves `rev`.
+
 ## v0.7.0
 
 - `no-tracker-ids-in-comments` and `no-tracker-ids-in-docstrings` also fail the HLB, HOM and MWB tracker prefixes. A

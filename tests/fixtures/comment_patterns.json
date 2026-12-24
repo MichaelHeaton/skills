@@ -245,6 +245,19 @@
     [
      1
     ]
+   ],
+   [
+    "h.yaml",
+    "# Remove it once settled.\n# Remove the legacy arm once the patch is in.\n# Remove after one clean nas01 apply.\n# Until it is applied the file still lists bare names.\n# until that is built, the caller passes it.\n# Until the GitHub Actions copy (.github/workflows/publish.yml) is removed, the tag differs.\n# This one stays until a run there has opened a pull request.\n",
+    [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
    ]
   ],
   "pass": [
@@ -271,6 +284,10 @@
    [
     "f.sh",
     "# Objects expire after 30 days: a plan is only useful until its PR merges.\n"
+   ],
+   [
+    "g.py",
+    "# Poll until the pipeline is done.\n# Drop it when it expires.\n# Remove the lock once the job exits.\n# Drop the row after it expires.\n# Delete the temp file once the upload is in progress.\n# Wait until the old object is deleted.\n# The lease stays until the worker has opened the file.\n"
    ]
   ]
  },
