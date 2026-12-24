@@ -37,8 +37,8 @@ Changing this list is a reviewed edit made to the spec and here together.
 ### Handing back
 
 1. Move the ticket back: to backlog for a class the groomer settles (`more than one repo`, `missing verify step`,
-   `too big`, `wrong type`, `wrong product`, `stale grooming`, `needs a decision`), otherwise to groomed. Iris may
-   refuse a move; then say so in the comment and leave the status.
+   `too big`, `wrong type`, `wrong product`, `stale grooming`, `needs a decision`), otherwise to groomed. A ticket
+   that fails grooming goes to backlog whatever the class, because it was never groomed. Iris may refuse a move; then say so in the comment and leave the status.
 2. Write one comment: `hand-back: <class>: <one-line reason>`, then the evidence (what was read, what failed).
 3. A class only a person can clear (`needs a hand step`, `needs a decision`, `needs access`) also files a task,
    one per ask, titled `Hand step: <what> for <REF>`, or `Hand step: decide <question> for <REF>` for a decision,
@@ -46,7 +46,8 @@ Changing this list is a reviewed edit made to the spec and here together.
    comment and task carry the question and a recommended answer. The fields and the runbook format are the coder
    role's [Hand steps](../roles/coder.md#hand-steps).
 4. Never a person wait. The Go Tickets spec retires it (sections 1.5 and 3): the blocking task is the record, and
-   the `blocks` link keeps the ticket out of agent work until the task is closed.
+   the `blocks` link keeps the ticket out of agent work until the task is closed. A hand-back from grooming that files
+   no task gets the label `groomer-asked` instead, which whoever answers takes off.
 5. A run that holds a lease ends it after the comment (`end_lease`, reason `released`).
 6. Moving a ticket between projects is a decision: file it as class `needs a decision`, never move it yourself.
 
@@ -67,5 +68,5 @@ hand-backs be counted by class, and a blocking Hand step task makes the person's
 ## How to check
 
 `python3 -m unittest scripts.tests.test_reason_classes` fails if this list drifts from the spec's, if
-`roles/groomer.md` or `roles/coder.md` names a class not on it, or if either role tells an agent to set a person
-wait.
+`roles/groomer.md`, `roles/coder.md` or `skills/groom/SKILL.md` names a class not on it, or if any of them tells an
+agent to set a person wait.

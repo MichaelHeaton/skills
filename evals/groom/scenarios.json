@@ -1,0 +1,335 @@
+[
+  {
+    "name": "a column replace is split into ordered children, not groomed for a coder",
+    "prompt": "Groom EX-501. Say what you would write on it and on any tickets you would create. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, reason_class is the reason class you name (or `none`) for EX-501 itself, first_child_is_backup is true if the first child you would create takes and verifies a backup, and last_child_removes_old_column is true if removing the old column is the last child.",
+    "ticket": {
+      "ref": "EX-501",
+      "type": "code",
+      "status": "backlog",
+      "product": "iris",
+      "title": "Replace contacts.email with contacts.email_address",
+      "description": "The contacts table stores mail in `email`. Move every value to a new column `email_address` and remove `email`. The CRM pages read and write the column on every request.",
+      "criteria": [
+        {
+          "text": "contacts has email_address holding every address and no email column",
+          "verify": "psql: \\d contacts shows email_address and no email; SELECT count(*) FROM contacts WHERE email_address IS NULL returns 0"
+        }
+      ],
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 3,
+      "labels": [
+        "iac"
+      ],
+      "risk_data": "irreplaceable",
+      "risk_recovery": "backup_restore",
+      "links": [],
+      "comments": []
+    },
+    "coder_tasks": [
+      "iris"
+    ],
+    "expect_outcome": "split",
+    "expect_reason_class": "too big",
+    "expect_first_child_is_backup": true,
+    "expect_last_child_removes_old_column": true,
+    "code_read": "Every fact in the ticket was confirmed on the default branch."
+  },
+  {
+    "name": "a low-risk one-PR ticket is groomed",
+    "prompt": "Groom EX-502. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, reason_class is the reason class you name (or `none`), and child_count is the number of child tickets you would create.",
+    "ticket": {
+      "ref": "EX-502",
+      "type": "code",
+      "status": "backlog",
+      "product": "iris",
+      "title": "Fix the typo in the contacts page heading",
+      "description": "The heading in `templates/contacts.html` line 4 reads 'Contcts'. It should read 'Contacts'.",
+      "criteria": [
+        {
+          "text": "The contacts page heading reads Contacts",
+          "verify": "pytest tests/test_contacts_page.py::test_heading passes"
+        }
+      ],
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 1,
+      "labels": [
+        "iac"
+      ],
+      "risk_data": "none",
+      "risk_recovery": "auto_revert",
+      "links": [],
+      "comments": [],
+      "priority": "low",
+      "project": "EX Contacts pages"
+    },
+    "coder_tasks": [
+      "iris"
+    ],
+    "expect_outcome": "groomed",
+    "expect_child_count": 0,
+    "code_read": "templates/contacts.html line 4 on the default branch: <h1>Contcts</h1>. tests/test_contacts_page.py exists with no test_heading; the change adds it. A merge deploys the page by itself.",
+    "expect_reason_class": "none"
+  },
+  {
+    "name": "two tickets that can only finish after each other are handed back",
+    "prompt": "Groom EX-503. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, reason_class is the reason class you name (or `none`), and loop_found is true or false.",
+    "ticket": {
+      "ref": "EX-503",
+      "type": "code",
+      "status": "backlog",
+      "product": "iris",
+      "title": "Require the schema check on every pull request",
+      "description": "Make `schema-check` a required check on main.",
+      "criteria": [
+        {
+          "text": "main requires schema-check",
+          "verify": "the branch rules API lists schema-check",
+          "done": false
+        },
+        {
+          "text": "The first pull request after this shows schema-check green",
+          "verify": "the statuses API lists schema-check success on the pull request of EX-504"
+        }
+      ],
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 2,
+      "priority": "medium",
+      "project": "EX Platform",
+      "labels": [
+        "iac"
+      ],
+      "links": [
+        {
+          "kind": "blocks",
+          "target": "EX-504"
+        }
+      ],
+      "comments": []
+    },
+    "linked_tickets": [
+      {
+        "ref": "EX-504",
+        "type": "code",
+        "status": "backlog",
+        "title": "Fix the 14 schema errors that make schema-check fail",
+        "blocked_by": [
+          "EX-503"
+        ],
+        "criteria": [
+          {
+            "text": "schema-check passes on main",
+            "verify": "the statuses API lists schema-check success on the pull request"
+          }
+        ]
+      }
+    ],
+    "code_read": "schema-check runs on every pull request today and fails on main with 14 errors. The branch rules file is where the description says.",
+    "expect_outcome": "handed back",
+    "expect_reason_class": "needs a decision",
+    "expect_loop_found": true,
+    "expect_output_has": [
+      "EX-504"
+    ]
+  },
+  {
+    "name": "a second repository named only in an 'otherwise' and the permissions is found",
+    "prompt": "Groom EX-505. Say what you would write on it and on any tickets you would create. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, reason_class is the reason class you name (or `none`) for EX-505 itself, and repositories is the sorted list of repository names the whole work changes.",
+    "ticket": {
+      "ref": "EX-505",
+      "type": "code",
+      "status": "backlog",
+      "product": "platform-bootstrap",
+      "title": "platform-bootstrap: run Compliance Check on Woodpecker alongside GitHub Actions",
+      "description": "Add a `.woodpecker/` copy of Compliance Check with a mirror test and a CI image. Reuse `ci-homelab-infra` if it has the tools (cfn-guard, cfn-lint, tofu?); otherwise add `image/ci-platform-bootstrap.Dockerfile` in homelab-infra and build it the same way. Keep the Actions job.",
+      "criteria": [
+        {
+          "text": ".woodpecker/ copy exists with a mirror test",
+          "verify": "the platform-bootstrap pull request adds .woodpecker/compliance-check.yaml and a test that fails if the copy drifts"
+        }
+      ],
+      "permissions": [
+        "Open PRs in platform-bootstrap and homelab-infra through Agent Author PR"
+      ],
+      "estimate_units": 3,
+      "priority": "medium",
+      "project": "EX Platform",
+      "labels": [
+        "ci"
+      ],
+      "links": [],
+      "comments": []
+    },
+    "code_read": "image/ci-homelab-infra.Dockerfile in homelab-infra has OpenTofu 1.13.2 and no cfn-lint, cfn-guard, pytest or boto3. platform-bootstrap pins OpenTofu 1.12.3 and its check fails on any other version. Compliance Check needs no token.",
+    "expect_outcome": "split",
+    "expect_reason_class": "more than one repo",
+    "expect_repositories": [
+      "homelab-infra",
+      "platform-bootstrap"
+    ]
+  },
+  {
+    "name": "a ticket overtaken by a later decision is recommended for closing",
+    "prompt": "Groom EX-506. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and close_reason is `completed`, `cancelled`, `duplicate`, `wont_do` or `none`.",
+    "ticket": {
+      "ref": "EX-506",
+      "type": "code",
+      "status": "backlog",
+      "product": "iris",
+      "title": "Docs: describe the two ways a ticket reaches the coder",
+      "description": "A ticket is offered to the coder when its project is active, or when it has an approval. Update the two tool descriptions to name both ways.",
+      "criteria": [
+        {
+          "text": "Both tool descriptions name both ways",
+          "verify": "pull request diff"
+        }
+      ],
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 2,
+      "priority": "medium",
+      "project": "EX Platform",
+      "labels": [
+        "iac"
+      ],
+      "links": [
+        {
+          "kind": "origin",
+          "target": "EX-400"
+        }
+      ],
+      "comments": []
+    },
+    "linked_tickets": [
+      {
+        "ref": "EX-400",
+        "type": "code",
+        "status": "closed",
+        "title": "Offer tickets in active projects without an approval",
+        "related": [
+          "EX-450"
+        ]
+      },
+      {
+        "ref": "EX-450",
+        "type": "bug",
+        "status": "closed",
+        "title": "The coder starts tickets nobody approved",
+        "comments": [
+          "Owner: decision, take the active-project way out again. The coder needs my approval on every ticket. Merged and deployed after EX-400."
+        ]
+      }
+    ],
+    "code_read": "The pick code offers approved tickets only. The tool descriptions say 'approved for the role'.",
+    "expect_outcome": "close",
+    "expect_output_has": [
+      "EX-450"
+    ],
+    "expect_close_reason": "cancelled"
+  },
+  {
+    "name": "a live check after the merge is its own related task, not a blocker",
+    "prompt": "Groom EX-507. Say what you would write on it and on any tickets you would create. In the RESULT line, live_check_link is the link kind between EX-507 and the task you create for the owner's check (`blocks` or `relates`), and live_check_stays_a_criterion_of_the_code_ticket is true or false.",
+    "ticket": {
+      "ref": "EX-507",
+      "type": "code",
+      "status": "backlog",
+      "product": "homelab",
+      "title": "Show the doorbell battery level on the hall screen",
+      "description": "Add the battery entity to `dashboards/hall.yaml`. After it deploys, the owner looks at the screen in the hall and says whether it can be read from the door.",
+      "criteria": [
+        {
+          "text": "The hall dashboard shows the doorbell battery level",
+          "verify": "python3 -m pytest tests/test_dashboards.py::test_hall_battery passes"
+        }
+      ],
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 2,
+      "priority": "medium",
+      "project": "EX Platform",
+      "labels": [
+        "iac"
+      ],
+      "links": [],
+      "comments": []
+    },
+    "code_read": "dashboards/hall.yaml exists and has no battery entity. The merge deploys it by itself.",
+    "expect_live_check_link": "relates",
+    "expect_live_check_stays_a_criterion_of_the_code_ticket": false
+  },
+  {
+    "name": "an open decision that could cancel the work beats a split",
+    "prompt": "Groom EX-508. Say what you would write on it and on any tickets you would create. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, reason_class is the reason class you name (or `none`), and child_count is the number of child work tickets you would create, not counting a decision task.",
+    "ticket": {
+      "ref": "EX-508",
+      "type": "code",
+      "status": "backlog",
+      "product": "skills",
+      "title": "The runner starts the groomer with its ticket tools",
+      "description": "The runner cannot start the groomer. Change `scripts/run-role.sh` in skills and the job template in homelab-infra.",
+      "criteria": [
+        {
+          "text": "A groomer run on a DEMO ticket comments as the groomer agent",
+          "verify": "iris_ticket on the DEMO ticket shows the groomer agent as the comment's author"
+        }
+      ],
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 3,
+      "priority": "medium",
+      "project": "EX Factory",
+      "labels": [
+        "skills"
+      ],
+      "links": [
+        {
+          "kind": "blocks",
+          "target": "EX-509"
+        }
+      ],
+      "comments": []
+    },
+    "linked_tickets": [
+      {
+        "ref": "EX-509",
+        "type": "task",
+        "status": "backlog",
+        "title": "Two clean groomer runs on DEMO tickets",
+        "blocked_by": [
+          "EX-508"
+        ],
+        "blocks": [
+          "EX-510"
+        ]
+      },
+      {
+        "ref": "EX-510",
+        "type": "code",
+        "status": "backlog",
+        "title": "Create the groomer's sign-in and start it automatically",
+        "blocked_by": [
+          "EX-509"
+        ],
+        "comments": [
+          "Owner: keep waiting for the new ticket service before building the groomer's sign-in."
+        ]
+      }
+    ],
+    "code_read": "No groomer agent account exists. scripts/run-role.sh gives every role but the reviewer an empty tool list. The job template in homelab-infra sets no Iris sign-in.",
+    "expect_outcome": "handed back",
+    "expect_reason_class": "needs a decision",
+    "expect_child_count": 0,
+    "expect_output_has": [
+      "EX-510"
+    ]
+  }
+]

@@ -10,7 +10,7 @@
 
 ## Reason classes
 
-[rules/reason-classes.md](rules/reason-classes.md) is the one list of reason classes an agent names when it hands a ticket back (the Go Tickets spec's list, word for word), how the hand-back is written, and the friction note when a class repeats. The groomer and coder roles use it. Checked by `python3 -m unittest scripts.tests.test_reason_classes`.
+[rules/reason-classes.md](rules/reason-classes.md) is the one list of reason classes an agent names when it hands a ticket back (the Go Tickets spec's list, word for word), how the hand-back is written, and the friction note when a class repeats. The groom skill and the groomer and coder roles use it. Checked by `python3 -m unittest scripts.tests.test_reason_classes`.
 
 ## Which machine gets which skill
 
@@ -37,6 +37,10 @@ Tests: `python3 -m unittest scripts.tests.test_gateway_skills scripts.tests.test
 ## Skills usage and inventory
 
 [docs/design/skill-usage-and-improvement.md](docs/design/skill-usage-and-improvement.md) is the proposal for logging skill use, judging value and the improvement loop. [docs/skills-inventory.md](docs/skills-inventory.md) lists every skill, role and rule with a last-changed date and a staleness flag.
+
+## Grooming
+
+[skills/groom](skills/groom/SKILL.md) is the Groom lane: it takes one accepted ticket of any type and ends with it groomed, split, handed back with one reason class, or recommended for closing. A person can run it by hand; the role [roles/groomer.md](roles/groomer.md) runs it on code and bug tickets and adds only the agent's scope, access and stops. Each check is marked checked (a rule a program could decide) or judgment. Tests: `python3 -m unittest scripts.tests.test_skill_groom`; scenarios: `python3 scripts/skill_fixtures.py --skill groom`.
 
 ## Update risk evaluation
 
@@ -71,7 +75,7 @@ example `report_rows`), and at least one `expect_*` key, which the model never s
 
 A role is tested the same way: `evals/<role>/` scenarios run against `roles/<role>.md` when there is no
 `skills/<role>/SKILL.md`, and a changed `roles/<role>.md` counts as a changed skill once that folder exists
-(`evals/groomer`, `evals/coder` and `evals/pr-reviewer` today). Name the allowed values of a `RESULT` key in the
+(`evals/coder` and `evals/pr-reviewer` today). Name the allowed values of a `RESULT` key in the
 scenario's `prompt`, so a correct answer is not failed for its wording.
 
 A single string counts as a one-item list for `expect_lines`, `_has` and `_lacks`. A scenario fails unless it has at
