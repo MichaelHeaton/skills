@@ -19,6 +19,7 @@ REPO_NAMES = ["agent-terrarium", "agentic-workspace", "ai-skills", "claude-skill
               "homelab-dispatch", "homelab-infra", "minecraft-modpack-cp-verdant", "minecraft-modpack-family",
               "minecraft-packforge", "my-workbench", "nexus-edge", "nexus-infra", "nexus-sandbox",
               "platform-bootstrap", "secret-stuff", "workstation-devops"]
+OWNERS = ["MichaelHeaton", "SpecterRealm"]
 # These are also ordinary words or product names, so only a form that can only mean the repository counts.
 PLAIN_WORD_REPOS = ["demo", "iris", "memory", "nexus", "skills"]
 
@@ -110,10 +111,12 @@ def reach(start, edges, forward=True):
 
 def no_loops(board, _repo):
     edges = blocking_edges(board)
-    down = reach(board.ref, edges)
-    if board.ref in down:
-        return FAIL, f"needs a decision: {' blocks '.join(down[board.ref])}"
-    unread = sorted({*down, *reach(board.ref, edges, forward=False)} - set(board.tickets))
+    chain = {*reach(board.ref, edges), *reach(board.ref, edges, forward=False)}
+    for ref in [board.ref, *sorted(chain - {board.ref})]:
+        loop = reach(ref, edges).get(ref)
+        if loop:
+            return FAIL, f"needs a decision: {' blocks '.join(loop)}"
+    unread = sorted(chain - set(board.tickets))
     if unread:
         return LOOK, f"give these linked tickets too: {', '.join(unread)}"
     return PASS, "no loop in the blocking links"
@@ -123,9 +126,9 @@ def named_repositories(ticket):
     found = {}
     for where, text in sources(ticket):
         names = [n for n in REPO_NAMES if re.search(rf"(?<![\w-]){re.escape(n)}(?![\w-])", text)]
-        names += [n for n in re.findall(r"\bMichaelHeaton/([\w.-]*\w)", text)]
+        names += re.findall(rf"\b(?:{'|'.join(OWNERS)})/([\w.-]*\w)", text, re.I)
         for n in PLAIN_WORD_REPOS:
-            if re.search(rf"\brepo/{n}\b|\bin {n}\b(?![-/.]\w)|(?<![\w-]){n} (?:repo|repository|pull request|PR)\b", text):
+            if re.search(rf"\brepo/{n}(?![\w-])|\bin {n}\b(?![-/.]\w)|(?<![\w-]){n} (?:repo|repository|pull request|PR)\b", text):
                 names.append(n)
         for n in names:
             found.setdefault(n.removesuffix(".git"), set()).add(where)
@@ -176,12 +179,14 @@ def task_runbook(board, _repo):
         return PASS, "does not apply: not a task"
     if str(t.get("title", "")).startswith("Hand step: decide "):
         return PASS, "a decision task needs no other runbook"
-    text = t.get("description") or ""
+    text = "\n".join(part for where, part in sources(t) if where != "permissions")
     links = " ".join(str(w.get("url", "")) + " " + str(w.get("title", "")) for w in t.get("web_links") or [])
-    if re.search(r"^\s*```|^#+ .*runbook", text, re.M | re.I):
+    if re.search(r"^#+ .*runbook", text, re.M | re.I):
         return PASS, "a runbook is written"
     if re.search(r"runbook", links, re.I) or re.search(r"(?:https?://|[\w.-]+/)\S*runbook", text, re.I):
         return PASS, "a runbook is linked"
+    if re.search(r"^\s*```", text, re.M):
+        return LOOK, "a code block with no runbook heading: check that it is a runbook"
     if re.search(r"runbook", text, re.I):
         return LOOK, "a runbook is mentioned but neither linked nor written as commands"
     return FAIL, "needs a hand step: no runbook linked or written"

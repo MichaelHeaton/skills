@@ -65,6 +65,13 @@ class EachStep(unittest.TestCase):
         done = ticket(ref="EX-2", status="closed", blocks=["EX-1"])
         self.assertVerdict(verdict("No loops", ticket(blocks=["EX-2"]), [done]), "pass")
 
+    def test_a_loop_among_the_blockers_or_the_blocked_counts(self):
+        a = ticket(ref="EX-2", blocks=["EX-3"])
+        b = ticket(ref="EX-3", blocks=["EX-2"])
+        for key in ("blocked_by", "blocks"):
+            self.assertVerdict(verdict("No loops", ticket(**{key: ["EX-2"]}), [a, b]), "fail",
+                               "needs a decision: EX-2 blocks EX-3 blocks EX-2")
+
     def test_product_and_repository(self):
         step = "Product and repository"
         self.assertVerdict(verdict(step, ticket(description="Open the iris page.")), "pass", "none")
@@ -77,6 +84,14 @@ class EachStep(unittest.TestCase):
         found = gc.named_repositories(ticket(description="The skills label. A PR in MichaelHeaton/nexus.",
                                              labels=["skills", "repo/iris"]))
         self.assertEqual(sorted(found), ["iris", "nexus"])
+
+    def test_a_repository_under_another_known_owner_counts(self):
+        two = ticket(description="Change SpecterRealm/specterrealm-core and open a PR in homelab-infra.")
+        self.assertVerdict(verdict("Product and repository", two), "needs a look", "specterrealm-core")
+
+    def test_a_repo_label_in_the_text_ends_at_the_full_name(self):
+        found = gc.named_repositories(ticket(description="It carries repo/nexus-sandbox."))
+        self.assertEqual(sorted(found), ["nexus-sandbox"])
 
     def test_criteria(self):
         self.assertVerdict(verdict("Criteria"), "pass")
@@ -95,8 +110,13 @@ class EachStep(unittest.TestCase):
 
     def test_task_runbook(self):
         step = "Task: runbook"
-        for text in ("```sh\nmake x\n```", "Follow docs/runbooks/x.md"):
+        for text in ("## Runbook\n```sh\nmake x\n```", "Follow docs/runbooks/x.md"):
             self.assertVerdict(verdict(step, ticket(type="task", description=text)), "pass")
+        log = ticket(type="task", description="It fails:\n```\nError: boom\n```")
+        self.assertVerdict(verdict(step, log), "needs a look", "no runbook heading")
+        linked = ticket(type="task", description="Do it.",
+                        criteria=[{"text": "done", "verify": "docs/runbooks/x.md step 3 prints ok"}])
+        self.assertVerdict(verdict(step, linked), "pass", "linked")
         self.assertVerdict(verdict(step, ticket(type="task", description="Click it.")), "fail", "needs a hand step")
         self.assertVerdict(verdict(step, ticket(type="task", description="Ask for the runbook.")), "needs a look")
 
