@@ -170,15 +170,17 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    run from the last few minutes may be yours. If a run has failed or was cancelled, read `ci_error_log`, fix what it
    names (a patch refused as stale is made again from the new head), start it once more, one run at a time, and check
    again; send a follow-up patch only after the previous run succeeded.
-   A pull request whose `mergeable_state` is `behind` is left as it is: that state exists only where the base
-   requires up-to-date branches, and there the merge train (homelab-infra runbook `pr-review-sweep`, Merge train)
-   merges the default branch into the one that merges next. Merge it in yourself only when the pull request
-   conflicts with it, when a required check never posted at the head, when a required check fails for a cause the
-   default branch has already fixed, or when `behind_by` is above 0 and the state is not `behind` (no train runs
-   there). Do it before the fixes, with the job's merge-main mode (`INPUT_MERGE_MAIN`; homelab-infra runbook
-   `agent-author-pr`, section Merge main into an open PR), never with main's files in a normal patch, and run the
-   pre-push gate with `--review-round --before <old head> --after <merge commit>` on the merged head before the fix
-   push. Never rewrite history, never force-push, never touch someone else's branch with a larger change.
+   A pull request whose `mergeable_state` is `behind` is left as it is: that state exists only where the base requires
+   up-to-date branches, and there the merge train (homelab-infra runbook `pr-review-sweep`, Merge train) merges the
+   default branch into the one that merges next. Merge it in yourself only when the pull request conflicts with it,
+   when a required check never posted at the head, when a required check fails for a cause the default branch has
+   already fixed, or when `behind_by` is above 0 and the state is not `behind` (no train runs there). A pull request
+   that is `behind`, approved and in a stack is yours too: the train skips it and GitHub refuses update-branch on it
+   (approved and in a stack as step 2 of `profiles/routines/coder.md` reads them). Do it before the fixes, with the
+   job's merge-main mode (`INPUT_MERGE_MAIN`; homelab-infra runbook `agent-author-pr`, section Merge main into an open
+   PR), never with main's files in a normal patch, and run the pre-push gate with `--review-round --before <old head>
+   --after <merge commit>` on the merged head before the fix push. Never rewrite history, never force-push, never
+   touch someone else's branch with a larger change.
    When you fix review findings, start the job with `INPUT_REPLIES` as well, the text of `replies.json`: one entry per
    unresolved review thread, `{"comment_id": <id of the thread's first comment>, "body": ...}`, saying what changed
    and the test or check you added (its name), `Not changed: <reason>`, or the ticket that tracks a deferred finding.

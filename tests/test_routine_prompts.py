@@ -559,6 +559,22 @@ class RequiredContextsAndBehindBy(unittest.TestCase):
         self.assertIn("`--behind-ok` when that PR's `mergeable_state` is `behind`", CODER_ROUTINE)
         self.assertIn("A pull request whose `mergeable_state` is `behind` is left as it is", re.sub(r"\s+", " ", CODER_ROLE))
 
+    def test_coder_takes_the_stacked_behind_pr_that_sessions_send_it(self):
+        # Rule 4 and the project template send this case to the coder, so the coder's prompt and role accept it.
+        self.assertIn("(in a stack, start the coder)", re.sub(r"\s+", " ", RULES))
+        self.assertIn("(a PR in a stack: start the coder, as below)", read("profiles/claude-projects/_template.md"))
+        step = self.pr_gate()
+        self.assertIn("it is `behind`, approved and in a stack", step)
+        self.assertIn("repos/<owner>/<repo>/stacks?per_page=100", step)
+        self.assertIn("says `Verdict: ready to merge`", step)
+        main_first = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Main first"))
+        self.assertIn("for a `behind`, approved PR in a stack (step 2)", main_first)
+        self.assertLess(main_first.index("in a stack"), main_first.index("`INPUT_MERGE_MAIN=<head sha>`"))
+        clean = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   - `mergeable` true"))
+        self.assertIn("in a stack", clean)
+        self.assertIn("a path changed on both sides", clean)
+        self.assertIn("`behind`, approved and in a stack", re.sub(r"\s+", " ", CODER_ROLE))
+
     def test_missing_context_after_merge_is_a_hand_step(self):
         line = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Missing required context"))
         self.assertIn("ci_run_status", line)
