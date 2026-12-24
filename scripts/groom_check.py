@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""Decide the groom skill's [checked] steps from saved ticket JSON, so the model handles only what is left.
+
+Usage: python3 scripts/groom_check.py TICKET.json [LINKED.json ...] [--repo CHECKOUT]
+The first file is the ticket being groomed, the rest the tickets it links to, each as the ticket read returned it
+(with or without its `ticket` wrapper). It never calls Iris. Each line is `<verdict>\t<step>\t<detail>`.
+Exit codes: 0 no step failed, 1 a step failed, 2 a file could not be read as a ticket.
+"""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+PASS, FAIL, LOOK = "pass", "fail", "needs a look"
+SPLIT_HINT_UNITS = 8
+
+REPO_NAMES = ["agent-terrarium", "agentic-workspace", "ai-skills", "claude-skills", "harness-mods",
+              "homelab-dispatch", "homelab-infra", "minecraft-modpack-cp-verdant", "minecraft-modpack-family",
+              "minecraft-packforge", "my-workbench", "nexus-edge", "nexus-infra", "nexus-sandbox",
+              "platform-bootstrap", "secret-stuff", "workstation-devops"]
+# These are also ordinary words or product names, so only a form that can only mean the repository counts.
+PLAIN_WORD_REPOS = ["demo", "iris", "memory", "nexus", "skills"]
+
+FILE_TYPES = r"(?:py|md|json|ya?ml|sh|go|toml|html|tf|js|ts|sql)"
+QUOTED_PATH = re.compile(rf"`([\w.-]+(?:/[\w.-]+)+/?|[\w-][\w.-]*\.{FILE_TYPES})`")
+BARE_PATH = re.compile(rf"(?<![\w/.:`-])((?:[\w.-]+/)+[\w.-]*\w\.{FILE_TYPES})(?![\w/-])")
+HAND_STEP_TITLE = re.compile(r"^Hand step: .+ for ([A-Z][A-Z0-9]*-\d+)$")
+
+
+class Board:
+    def __init__(self, ticket, linked=()):
+        self.ticket = ticket
+        self.ref = ticket.get("ref", "")
+        self.tickets = {t["ref"]: t for t in [*linked, ticket] if t.get("ref")}
+
+
+def load(path):
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(data, dict) and isinstance(data.get("ticket"), dict):
+        data = data["ticket"]
+    if not isinstance(data, dict) or not data.get("ref"):
+        raise ValueError(f"{path}: no ticket with a ref")
+    return data
+
+
+def is_closed(ticket):
+    return ticket.get("status") == "closed" or ticket.get("is_open") is False
+
+
+def refs(values):
+    return [v if isinstance(v, str) else v.get("ref") for v in values or []]
+
+
+def criteria(ticket):
+    return ticket.get("criteria") or []
+
+
+def has_verify(criterion):
+    return bool(str(criterion.get("verify") or "").strip())
+
+
+def sources(ticket):
+    yield "description", ticket.get("description") or ""
+    for n, c in enumerate(criteria(ticket), 1):
+        yield f"criterion {n}", f"{c.get('text') or ''}\n{c.get('verify') or ''}"
+    yield "permissions", "\n".join(ticket.get("permissions") or [])
+
+
+def matches_the_code(board, repo):
+    named = list(dict.fromkeys(p for _, text in sources(board.ticket)
+                               for pattern in (QUOTED_PATH, BARE_PATH) for p in pattern.findall(text)))
+    if repo is None:
+        return LOOK, "no checkout given"
+    if not named:
+        return LOOK, "the ticket names no file"
+    missing = [p for p in named
+               if not (Path(repo) / p).exists() and ("/" in p or not any(Path(repo).rglob(p)))]
+    if missing:
+        return LOOK, f"not in the checkout (moved, renamed, to be added or stale): {', '.join(missing)}"
+    return PASS, f"named files exist: {', '.join(named)}"
+
+
+def blocking_edges(board):
+    edges = set()
+    for ref, t in board.tickets.items():
+        edges.update((ref, other) for other in refs(t.get("blocks")))
+        edges.update((other, ref) for other in refs(t.get("blocked_by")))
+        for link in t.get("links") or []:
+            source, target = link.get("source") or ref, link.get("target")
+            if link.get("kind") == "blocks":
+                edges.add((source, target))
+            elif link.get("kind") == "blocked_by":
+                edges.add((target, source))
+    closed = {ref for ref, t in board.tickets.items() if is_closed(t)}
+    return sorted((a, b) for a, b in edges if a and b and a not in closed and b not in closed)
+
+
+def reach(start, edges, forward=True):
+    chains, queue = {}, [(start, [start])]
+    while queue:
+        node, chain = queue.pop(0)
+        for a, b in edges:
+            here, there = (a, b) if forward else (b, a)
+            if here == node and there not in chains:
+                chains[there] = [*chain, there]
+                queue.append((there, chains[there]))
+    return chains
+
+
+def no_loops(board, _repo):
+    edges = blocking_edges(board)
+    down = reach(board.ref, edges)
+    if board.ref in down:
+        return FAIL, f"needs a decision: {' blocks '.join(down[board.ref])}"
+    unread = sorted({*down, *reach(board.ref, edges, forward=False)} - set(board.tickets))
+    if unread:
+        return LOOK, f"give these linked tickets too: {', '.join(unread)}"
+    return PASS, "no loop in the blocking links"
+
+
+def named_repositories(ticket):
+    found = {}
+    for where, text in sources(ticket):
+        names = [n for n in REPO_NAMES if re.search(rf"(?<![\w-]){re.escape(n)}(?![\w-])", text)]
+        names += [n for n in re.findall(r"\bMichaelHeaton/([\w.-]*\w)", text)]
+        for n in PLAIN_WORD_REPOS:
+            if re.search(rf"\brepo/{n}\b|\bin {n}\b(?![-/.]\w)|(?<![\w-]){n} (?:repo|repository|pull request|PR)\b", text):
+                names.append(n)
+        for n in names:
+            found.setdefault(n.removesuffix(".git"), set()).add(where)
+    for label in ticket.get("labels") or []:
+        if label.startswith("repo/"):
+            found.setdefault(label.removeprefix("repo/"), set()).add("label")
+    return found
+
+
+def product_and_repository(board, _repo):
+    if not board.ticket.get("product"):
+        return FAIL, "wrong product: the ticket has no product"
+    found = named_repositories(board.ticket)
+    listed = "; ".join(f"{name} ({', '.join(sorted(where))})" for name, where in sorted(found.items()))
+    if len(found) > 1:
+        return LOOK, f"more than one repository named: {listed}"
+    return PASS, f"one product; repository named: {listed or 'none'}"
+
+
+def criteria_check(board, _repo):
+    cs = criteria(board.ticket)
+    if not cs:
+        return FAIL, "missing verify step: no criterion"
+    bare = [str(n) for n, c in enumerate(cs, 1) if not has_verify(c)]
+    if bare:
+        return FAIL, f"missing verify step: criterion {', '.join(bare)}"
+    return PASS, f"{len(cs)} with a verify line"
+
+
+def permissions(board, _repo):
+    if not any(str(p).strip() for p in board.ticket.get("permissions") or []):
+        return FAIL, "other: the permissions list is empty"
+    return PASS, "listed"
+
+
+def estimate(board, _repo):
+    units = board.ticket.get("estimate_units")
+    if not units:
+        return FAIL, "too big: no estimate"
+    if units >= SPLIT_HINT_UNITS or board.ticket.get("consider_splitting"):
+        return FAIL, f"too big: {units} units, split hint {SPLIT_HINT_UNITS}"
+    return PASS, f"{units} units"
+
+
+def task_runbook(board, _repo):
+    t = board.ticket
+    if t.get("type") != "task":
+        return PASS, "does not apply: not a task"
+    if str(t.get("title", "")).startswith("Hand step: decide "):
+        return PASS, "a decision task needs no other runbook"
+    text = t.get("description") or ""
+    links = " ".join(str(w.get("url", "")) + " " + str(w.get("title", "")) for w in t.get("web_links") or [])
+    if re.search(r"^\s*```|^#+ .*runbook", text, re.M | re.I):
+        return PASS, "a runbook is written"
+    if re.search(r"runbook", links, re.I) or re.search(r"(?:https?://|[\w.-]+/)\S*runbook", text, re.I):
+        return PASS, "a runbook is linked"
+    if re.search(r"runbook", text, re.I):
+        return LOOK, "a runbook is mentioned but neither linked nor written as commands"
+    return FAIL, "needs a hand step: no runbook linked or written"
+
+
+def alert_clear_check(board, _repo):
+    t = board.ticket
+    if t.get("type") != "alert":
+        return PASS, "does not apply: not an alert"
+    if any(has_verify(c) for c in criteria(t)) or re.search(r"^\s*verify:\s*\S", t.get("description") or "",
+                                                            re.M | re.I):
+        return PASS, "a verify line is present"
+    return FAIL, "missing verify step: no line says what reading shows the alert is over"
+
+
+def origin_of(ticket):
+    if ticket.get("origin"):
+        return ticket["origin"]
+    return next((link.get("target") for link in ticket.get("links") or []
+                 if link.get("kind") == "origin" and link.get("source") in (None, ticket.get("ref"))), None)
+
+
+def hand_step_task(board, _repo):
+    t = board.ticket
+    title = str(t.get("title", ""))
+    if not title.startswith("Hand step:"):
+        return PASS, "does not apply: not a hand-step task"
+    wrong, unsure = [], []
+    match = HAND_STEP_TITLE.match(title)
+    origin = origin_of(t)
+    if not match:
+        wrong.append("title is not `Hand step: <what> for <REF>`")
+    if not origin:
+        wrong.append("no origin")
+    elif match and origin != match.group(1):
+        wrong.append(f"origin is {origin}, the title says {match.group(1)}")
+    parent = board.tickets.get(origin)
+    for name in ("product", "project"):
+        if t.get(name):
+            continue
+        if parent is None:
+            unsure.append(f"no {name}: give the origin ticket to see whether it has one")
+        elif parent.get(name):
+            wrong.append(f"no {name}, the origin has one")
+    if not t.get("assignee"):
+        wrong.append("no assignee")
+    if not t.get("estimate_units"):
+        wrong.append("no estimate")
+    no_verify = not any(has_verify(c) for c in criteria(t))
+    if no_verify:
+        wrong.append("no verify line")
+    if wrong:
+        return FAIL, f"{'missing verify step' if no_verify else 'other'}: {'; '.join(wrong + unsure)}"
+    if unsure:
+        return LOOK, "; ".join(unsure)
+    return PASS, "title, origin, product, project, assignee, estimate and verify line"
+
+
+def blocked_outside_project(board, _repo):
+    upstream = reach(board.ref, blocking_edges(board), forward=False)
+    project = board.ticket.get("project")
+    outside, unread = [], []
+    for ref in sorted(set(upstream) - {board.ref}):
+        blocker = board.tickets.get(ref)
+        if blocker is None:
+            unread.append(ref)
+        elif not project or blocker.get("project") != project:
+            outside.append(ref)
+    listed = f"linked blockers outside the project: {', '.join(outside) or 'none'}"
+    if unread:
+        return LOOK, f"{listed}; give these linked tickets too: {', '.join(unread)}"
+    return PASS, listed
+
+
+def work_already_carried(board, _repo):
+    children = set(refs(board.ticket.get("origin_children")))
+    children.update(ref for ref, t in board.tickets.items() if origin_of(t) == board.ref)
+    children.update(link.get("source") for link in board.ticket.get("links") or []
+                    if link.get("kind") == "origin" and link.get("target") == board.ref)
+    children -= {None, board.ref}
+    if children:
+        return LOOK, f"tickets with this one as origin: {', '.join(sorted(children))}"
+    return PASS, "no ticket has this one as origin"
+
+
+# (step name, words that pick out its [checked] bullet in skills/groom/SKILL.md, check)
+STEPS = [
+    ("Matches the code", "**Matches the code.**", matches_the_code),
+    ("No loops", "**No loops.**", no_loops),
+    ("Product and repository", "**Product and repository.**", product_and_repository),
+    ("Criteria", "**Criteria.**", criteria_check),
+    ("Permissions", "**Permissions.**", permissions),
+    ("Estimate", "**Estimate.**", estimate),
+    ("Task: runbook", "**Task.**", task_runbook),
+    ("Alert: clear check", "**Alert.**", alert_clear_check),
+    ("Hand-step task", "**A hand-step task**", hand_step_task),
+    ("Blocked outside the project", "**Blocked outside the project.**", blocked_outside_project),
+    ("Split: work already carried", "Tickets that came from this one", work_already_carried),
+]
+
+
+def check(board, repo=None):
+    return [(name, *run(board, repo)) for name, _, run in STEPS]
+
+
+def unknown_checked_steps(skill_text):
+    bullets = (" ".join(b.split()) for b in re.findall(r"^- (.*(?:\n  .*)*)", skill_text, re.M))
+    return [b[:80] for b in bullets
+            if "[checked]" in b and sum(b.startswith(marker) for _, marker, _ in STEPS) != 1]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("ticket", help="saved JSON of the ticket being groomed")
+    ap.add_argument("linked", nargs="*", help="saved JSON of the tickets it links to")
+    ap.add_argument("--repo", help="a checkout of the product's repository")
+    a = ap.parse_args(argv)
+    if a.repo and not Path(a.repo).is_dir():
+        print(f"groom-check: no such checkout: {a.repo}", file=sys.stderr)
+        return 2
+    try:
+        board = Board(load(a.ticket), [load(p) for p in a.linked])
+    except (OSError, ValueError) as e:
+        print(f"groom-check: {e}", file=sys.stderr)
+        return 2
+    results = check(board, a.repo)
+    for name, verdict, detail in results:
+        print(f"{verdict}\t{name}\t{detail}")
+    return 1 if any(verdict == FAIL for _, verdict, _ in results) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
