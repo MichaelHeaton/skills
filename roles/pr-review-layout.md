@@ -20,8 +20,9 @@ is written. Do not invent other tags.
 ## Body layout
 
 The reviewer writes this, top to bottom. PR Review Post draws a colored alert above it from the verdict line and the
-counted rows (green `[!TIP]` "✅ Ready to merge · no open findings", or red `[!CAUTION]` "❌ Changes needed · 🔴 1
-Important · 🟡 2 Nit"), and adds the footer and the description hash. The reviewer writes neither.
+counted rows (green `[!TIP]` "✅ Ready to merge · no open findings", or with the Nit count when only Nits are open; or
+red `[!CAUTION]` "❌ Changes needed · 🔴 1 Important · 🟡 2 Nit"), and adds the footer and the description hash. The
+reviewer writes neither.
 
 ```markdown
 **TL;DR:** <one or two plain sentences: what the PR does and what, if anything, must change>
@@ -145,13 +146,19 @@ Each finding row starts with exactly one of these prefixes, written as shown (em
 |---|---|---|---|
 | `🔴 Important` | Important | yes | changes needed |
 | `🟠 Practice` | Practice | yes | changes needed |
-| `🟡 Nit` | Nit | yes | changes needed |
+| `🟡 Nit` | Nit | yes | ready to merge |
 | `⚪ Pre-existing` | Pre-existing | yes | changes needed |
 | `✅ Fixed` | Fixed (a re-review row for a finding the new head fixed) | no | ready to merge |
 
-`Verdict: ready to merge` only if no row is open: every row is `✅ Fixed` or there are none (Nits included), every
-required check passes, GitHub says it can merge, and every criterion is met or split off. Any counted row means
-`Verdict: changes needed`.
+`Verdict: ready to merge` only if every row is `🟡 Nit` or `✅ Fixed` or there are none, every required check passes,
+GitHub says it can merge, and every criterion is met or split off. Any `🔴 Important`, `🟠 Practice` or
+`⚪ Pre-existing` row means `Verdict: changes needed`. A failing, pending or missing required check, a conflict and an
+unmet criterion are never a Nit. A status a review file says is normal at review time, and `agent-review` itself, do
+not count against the verdict.
+
+A nit-only approval does not drop the Nits: the coder fixes them in the same pull request before it merges, and PR
+Review Sweep keeps the approval, with no second model review, on a push that only fixes them (homelab-infra runbook
+`pr-review-sweep`, Nit fixes with no second review). So each `🟡 Nit` row's Where cell names, in backticks, every file its fix may touch.
 
 ## Icon key
 
@@ -179,7 +186,7 @@ differ.
   "rows": [
     {"prefix": "🔴 Important", "severity": "Important", "counted": true, "allows": "changes needed", "regex": "^\\|\\s*🔴\\s*Important\\s*\\|"},
     {"prefix": "🟠 Practice", "severity": "Practice", "counted": true, "allows": "changes needed", "regex": "^\\|\\s*🟠\\s*Practice\\s*\\|"},
-    {"prefix": "🟡 Nit", "severity": "Nit", "counted": true, "allows": "changes needed", "regex": "^\\|\\s*🟡\\s*Nit\\s*\\|"},
+    {"prefix": "🟡 Nit", "severity": "Nit", "counted": true, "allows": "ready to merge", "regex": "^\\|\\s*🟡\\s*Nit\\s*\\|"},
     {"prefix": "⚪ Pre-existing", "severity": "Pre-existing", "counted": true, "allows": "changes needed", "regex": "^\\|\\s*⚪\\s*Pre-existing\\s*\\|"},
     {"prefix": "✅ Fixed", "severity": "Fixed", "counted": false, "allows": "ready to merge", "regex": "^\\|\\s*✅\\s*Fixed\\s*\\|"}
   ],
