@@ -2,7 +2,7 @@
 
 The regexes and the file filters are read from the hook file and applied the way pre-commit's pygrep applies them
 (re.search on each line), so CI needs no install. When pre-commit is installed, two more tests run the real hooks
-with `pre-commit try-repo` on a scratch repo.
+on a scratch repo, one with `pre-commit try-repo` and one with `pre-commit run`.
 Run: python3 -m unittest tests.test_tracker_id_hook -v
 """
 import re
@@ -12,8 +12,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.hook_repo import HOOKS, init_repo, run_hooks, try_repo
+
 ROOT = Path(__file__).resolve().parents[1]
-HOOKS = ROOT / ".pre-commit-hooks.yaml"
 DECISION = ROOT / "docs" / "decisions" / "tracker-ids-in-comments.md"
 HOOK_ID = "no-tracker-ids-in-comments"
 DOCSTRING_HOOK_ID = "no-tracker-ids-in-docstrings"
@@ -36,13 +37,6 @@ def hook(hook_id=HOOK_ID):
     return out
 
 
-def copy_hook_repo(dest):
-    for src in (HOOKS, ROOT / "pyproject.toml", *sorted((ROOT / "comment_lint").glob("*.py"))):
-        target = dest / src.relative_to(ROOT)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(src, target)
-
-
 def flagged(line, hook_id=HOOK_ID):
     return re.search(hook(hook_id)["entry"], line) is not None
 
@@ -56,22 +50,15 @@ def prefixes(hook_id):
     return re.search(r"\(\?:((?:[A-Z]+\|)+[A-Z]+)\)-\[0-9\]\+", hook(hook_id)["entry"]).group(1).split("|")
 
 
-def try_repo(hook_id, files_by_path):
+def on_scratch_repo(files_by_path, runner, *args):
     with tempfile.TemporaryDirectory() as tmp:
-        hooks_repo, work = Path(tmp) / "hooks", Path(tmp) / "work"
-        for repo in (hooks_repo, work):
-            repo.mkdir()
-            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-        copy_hook_repo(hooks_repo)
-        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
-        subprocess.run(["git", "add", "."], cwd=hooks_repo, check=True)
-        subprocess.run([*git, "commit", "-qm", "hooks"], cwd=hooks_repo, check=True)
+        work = Path(tmp) / "work"
+        init_repo(work)
         for name, text in files_by_path.items():
             (work / name).parent.mkdir(parents=True, exist_ok=True)
             (work / name).write_text(text)
         subprocess.run(["git", "add", "."], cwd=work, check=True)
-        return subprocess.run(["pre-commit", "try-repo", str(hooks_repo), hook_id, "--all-files"],
-                              cwd=work, capture_output=True, text=True, timeout=120)
+        return runner(work, *args)
 
 
 class HookDefinition(unittest.TestCase):
@@ -199,17 +186,18 @@ class DocstringHook(unittest.TestCase):
 @unittest.skipUnless(shutil.which("pre-commit") and shutil.which("git"), "pre-commit is not installed")
 class TryRepo(unittest.TestCase):
     def test_real_hook_flags_only_the_comment(self):
-        run = try_repo(HOOK_ID, {"bad.py": f"x = 1  # {ID}\n", "good.py": f'x = "{ID}"  # plain comment\n'})
+        run = on_scratch_repo({"bad.py": f"x = 1  # {ID}\n", "good.py": f'x = "{ID}"  # plain comment\n'},
+                              try_repo, HOOK_ID, "--all-files")
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
         self.assertIn("bad.py:1:", run.stdout)
         self.assertNotIn("good.py", run.stdout)
 
     def test_real_docstring_hook_flags_only_the_docstring(self):
-        run = try_repo(DOCSTRING_HOOK_ID, {
+        run = on_scratch_repo({
             "bad.py": f'def f():\n    """{ID}: retry once."""\n',
             "good.py": 'def f():\n    """Retry once, the API drops the first call."""\n',
             "docs/example.py": f'"""{ID}: an example."""\n',
-        })
+        }, run_hooks, DOCSTRING_HOOK_ID, "--all-files")
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
         self.assertIn("bad.py:2:", run.stdout)
         self.assertNotIn("good.py", run.stdout)
