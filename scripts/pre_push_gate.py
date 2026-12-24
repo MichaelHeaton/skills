@@ -502,8 +502,9 @@ def check_merge(repo, base, before, after, accepted, behind_ok):
                         "merge-main mode before this review-round push")
     elif behind and not behind_ok:
         problems.append(f"HEAD is {behind} commit(s) behind {base}: if the PR's `mergeable_state` is `behind`, the "
-                        "merge train updates it, so pass --behind-ok; otherwise bring it up to date with Agent "
-                        "Author PR merge-main mode before this review-round push")
+                        "merge train updates it, so pass --behind-ok; pass it too on a nit fix on an approved PR "
+                        "that needs no merge of main; otherwise bring it up to date with Agent Author PR merge-main "
+                        "mode before this review-round push")
     if before and after:
         mb = git(repo, "merge-base", before, base).strip()
         for path in changed_files(repo, mb, before):
@@ -532,7 +533,8 @@ def main(argv=None):
     parser.add_argument("--run-id", help="this run's session id, as in the claim comment (needs --ticket)")
     parser.add_argument("--review-round", action="store_true", help="the push updates an open PR")
     parser.add_argument("--behind-ok", action="store_true",
-                        help="the PR's mergeable_state is `behind`, so the merge train brings the base in")
+                        help="the PR's mergeable_state is `behind`, so the merge train brings the base in, or the push "
+                             "is a nit fix on an approved PR that needs no merge of the base")
     parser.add_argument("--before", help="the PR head before main was merged in")
     parser.add_argument("--after", help="the merge commit main was merged in with")
     parser.add_argument("--accept-dropped", action="append", default=[], metavar="PATH")

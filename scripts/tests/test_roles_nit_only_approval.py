@@ -40,6 +40,10 @@ class Layout(unittest.TestCase):
     def test_checks_mergeability_and_criteria_still_block(self):
         self.assertIn("A failing, pending or missing required check, a conflict and an unmet criterion are never a Nit",
                       flat(LAYOUT))
+        for name, text in REVIEWERS.items():
+            with self.subTest(name):
+                self.assertIn("A failing, pending or missing required check, a conflict and an unmet criterion are "
+                              "tagged Important, never Nit", text)
 
 
 class Reviewers(unittest.TestCase):

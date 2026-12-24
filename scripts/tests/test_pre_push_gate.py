@@ -465,6 +465,7 @@ class Behind(Repo):
         self.assertEqual(code, 1, out)
         self.assertIn("1 commit(s) behind main", out)
         self.assertIn("--behind-ok", out)
+        self.assertIn("nit fix on an approved PR", out)
 
     def test_flag_passes_and_mains_change_is_not_read_as_the_prs(self):
         with tempfile.TemporaryDirectory() as tmp:
