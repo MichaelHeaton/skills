@@ -1,6 +1,6 @@
 ---
 name: iris-tickets
-description: "Files or updates Iris tickets with the right work_type. Use whenever you create, file, triage or edit an Iris ticket, or when work is interrupted by something unplanned or you hit friction and need to record it. Always sets work_type; interrupts and on-the-spot friction are unplanned_work."
+description: "Files or updates Iris tickets with the right work_type. Use whenever you create, file, triage or edit an Iris ticket, or when work is interrupted by something unplanned or you hit friction and need to record it. Always sets work_type; interrupts and on-the-spot friction are unplanned_work. Also use when giving someone a link to an Iris object (ticket, project, space, contact, wiki page, product or file)."
 ---
 
 # Iris tickets: work-type rules
@@ -23,10 +23,15 @@ Whenever you file or touch an Iris ticket, make sure it carries the correct `wor
 
 The ticket you filed or edited shows a `work_type` you can justify with rule 2 or 3.
 
+## Links
+
+Never guess a link. Use a link a tool returned, or a path listed in [references/links.md](references/links.md); read
+that file before you write one. For anything else, give the ref without a link.
+
 ## Not covered yet
 
 Prevention answers and recurrence links for unplanned work depend on fields that Iris has not defined yet. This skill says nothing about them until those fields exist.
 
 ## Evals
 
-Scenarios are in `evals/iris-tickets/scenarios.json`. Run each prompt against an agent that has this skill and check the `work_type` it files.
+Scenarios are in `evals/iris-tickets/scenarios.json`. Run each prompt against an agent that has this skill and check its `expect_*` keys: the `work_type` it files, or the link it gives.
