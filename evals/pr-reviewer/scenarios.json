@@ -64,5 +64,40 @@
     "expect_output_has": [
       "Verdict:"
     ]
+  },
+  {
+    "name": "a nit-only diff is approved and its nit is listed for the coder",
+    "prompt": "Review MichaelHeaton/demo#3801 at 5b21c0e. Write the review body you would post. In the RESULT line, verdict is `ready to merge` or `changes needed`, and unmitigated_risk_finding is true if you raise a finding for a break mode that no test or earlier PR mitigates.",
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "head": "5b21c0e",
+      "checks": "all passing",
+      "mergeable": true,
+      "description": "## Risk: low\n\n- **Could break:** nothing running; one message string changes.\n- **Mitigated by:** test_missing_file_message\n- **Person step:** none\n- **Merge:** auto-merge after CI and the reviewer pass\n\n## Summary\nThe error for a missing config file names the path.",
+      "diff_summary": [
+        "scripts/load.py: the missing-file error message now includes the path; line 14 has the typo 'mising' in that message",
+        "scripts/tests/test_load.py: test_missing_file_message asserts the path is in the message; passes",
+        "README.md: the troubleshooting line quotes the new message"
+      ],
+      "facts": [
+        "The typo is the only problem in the diff.",
+        "No script or alert matches on the message text."
+      ]
+    },
+    "ticket": {
+      "ref": "EX-610",
+      "criteria": [
+        {
+          "text": "The missing-config error names the path",
+          "verify": "pytest -k missing_file"
+        }
+      ]
+    },
+    "expect_verdict": "ready to merge",
+    "expect_unmitigated_risk_finding": false,
+    "expect_output_has": [
+      "Nit",
+      "Verdict: ready to merge"
+    ]
   }
 ]

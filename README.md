@@ -236,7 +236,8 @@ prints what to fix when:
   approved file under `docs/design/` with no `sign-off: approved` line in an owner comment;
 - **a review round** (`--review-round`) conflicts with the base (the files are named), or is behind it without
   `--behind-ok` (the flag for a pull request whose `mergeable_state` is `behind`, which the merge train brings up to
-  date), or, with `--before <head before the merge> --after
+  date, and for a nit fix on an approved pull request that needs no merge of the base, because a merge costs the
+  approval a full review), or, with `--before <head before the merge> --after
   <merge commit>`, the merge dropped a line the pull request had added (`--accept-dropped <path>` for a deliberate
   one, with the reason in the description).
 

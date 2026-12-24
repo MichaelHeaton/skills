@@ -83,7 +83,14 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    new test against the old code and keep the failing output, then against the fix. Never weaken, skip, disable or
    loosen an existing test or check to make a finding go away; a check that is wrong is fixed in its own change
    with a reason on the ticket. A finding you defer goes to a linked ticket, named on the thread. Stop after three
-   rounds of fixes on one pull request and hand the ticket back with class `needs a decision` (see Stops).
+   rounds of fixes on one pull request and hand the ticket back with class `needs a decision` (see Stops). Only a
+   `changes needed` review counts as a round.
+   **Nits on an approved pull request.** When the reviewer approved with only Nits open, fix the Nits in the same
+   pull request, with one push on the approved head, and do not ask for a re-review. That push is not a fix round.
+   Keep it to the files the Nit rows name, do not merge the default branch in unless it conflicts or a required
+   check needs it, and pass `--behind-ok` to the pre-push gate: PR Review Sweep then keeps the approval once the
+   required checks pass (homelab-infra runbook `pr-review-sweep`, Nit fixes with no second review, which also lists
+   the pushes that get a full review anyway). The merge waits only a limited time for this push, so do it at once.
    Read a failing check's log before fixing it: a Woodpecker check (its status links to
    woodpecker.specterrealm.com) through the agent connector's read-only `woodpecker_step_log` (`repo` the repository
    name, `pipeline` the number at the end of the status link, `step` the failing step or left out for every step); a
