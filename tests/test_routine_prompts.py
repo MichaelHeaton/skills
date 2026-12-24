@@ -73,8 +73,8 @@ class CoderPrompts(unittest.TestCase):
 
     def test_repo_scope_is_agent_author_prs_allowed_list(self):
         # No hard-coded repo list in step 2, so the prompt and Agent Author
-        # PR's ALLOWED_REPOS cannot drift. Fails on the prompt as it was, which listed the repos by name.
-        self.assertIn("any repository Agent Author PR allows (its ALLOWED_REPOS", CODER_ROUTINE)
+        # PR's own list cannot drift. Fails on the prompt as it was, which listed the repos by name.
+        self.assertIn("any repository Agent Author PR allows (platform-bootstrap's managed list", CODER_ROUTINE)
         self.assertNotIn("agentic-workspace, homelab-dispatch", CODER_ROUTINE)
 
     def test_groomed_gate_states_why_it_holds(self):
@@ -438,7 +438,7 @@ class InventoryAndWording(unittest.TestCase):
         # Review nit on skills#44: the row said 13 rules, 2026-11-16 and flagged rule 4 as a scratch-branch push.
         row = next(l for l in read("docs/skills-inventory.md").splitlines() if l.startswith("| `rules/coordinator-agent-rules.md`"))
         self.assertIn("The 15 rules", row)
-        self.assertIn("2026-12-23", row)  # the date the rules file last changed
+        self.assertIn("2026-12-13", row)  # the date the rules file last changed
         self.assertNotIn("scratch-branch push", row)
         # Review nit on skills#44 at d7ecb1f: a file changed on 2026-11-28 is not "the oldest file in the repo".
         self.assertNotIn("oldest file", row)
@@ -493,8 +493,8 @@ class SelfReview(unittest.TestCase):
 
 
 class MergeMain(unittest.TestCase):
-    """A conflicted PR gets main through Agent Author PR merge-main mode, and no run ends
-    silently."""
+    """A dirty or behind PR is brought up to date through Agent Author PR merge-main mode, and no run ends
+    silently. Every test fails on the prompt as it was, which knew only patch mode."""
 
     def test_hard_rules_name_merge_main_mode(self):
         rules = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("Hard rules:"))
@@ -502,11 +502,10 @@ class MergeMain(unittest.TestCase):
         self.assertIn("INPUT_MERGE_MAIN", rules)
         self.assertNotIn("ref main, patch mode)", rules)
 
-    def test_pr_gate_lets_in_a_dirty_pr_and_leaves_behind_to_the_train(self):
+    def test_pr_gate_lets_in_a_dirty_or_behind_pr(self):
         step = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   - A pull request:"))
-        self.assertIn("its `mergeable_state` is `dirty`", step)
-        self.assertIn("A PR that is only `behind` is the merge train's, not work for you", step)
-        self.assertNotIn("`dirty` or `behind`", step)
+        self.assertIn("`dirty` or `behind`", step)
+        self.assertIn("mergeable_state", step)
 
     def test_exact_pipeline_variables(self):
         # The variables of the agent-author-pr Woodpecker pipeline, as the homelab-infra runbook lists them.
@@ -546,34 +545,11 @@ class RequiredContextsAndBehindBy(unittest.TestCase):
     def test_staleness_comes_from_behind_by(self):
         step = self.pr_gate()
         self.assertIn("compare/<base>...<head sha> --jq .behind_by", step)
-        self.assertIn("`behind_by` is above 0 while its `mergeable_state` is not `behind`", step)
-        main_first = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Main first"))
-        self.assertIn("`behind_by` is above 0 with any other `mergeable_state`", main_first)
-        self.assertLess(main_first.index("behind_by"), main_first.index("`INPUT_MERGE_MAIN=<head sha>`"))
-
-    def test_behind_alone_never_merges_main_in(self):
-        main_first = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Main first"))
-        self.assertIn("If `mergeable_state` is `behind`, do not merge main in", main_first)
-        for exception in ("a required context never posted at the head", "a cause main has already fixed"):
-            self.assertIn(exception, main_first)
-        self.assertIn("`--behind-ok` when that PR's `mergeable_state` is `behind`", CODER_ROUTINE)
-        self.assertIn("A pull request whose `mergeable_state` is `behind` is left as it is", re.sub(r"\s+", " ", CODER_ROLE))
-
-    def test_coder_takes_the_stacked_behind_pr_that_sessions_send_it(self):
-        # Rule 4 and the project template send this case to the coder, so the coder's prompt and role accept it.
-        self.assertIn("(in a stack, start the coder)", re.sub(r"\s+", " ", RULES))
-        self.assertIn("(a PR in a stack: start the coder, as below)", read("profiles/claude-projects/_template.md"))
-        step = self.pr_gate()
-        self.assertIn("it is `behind`, approved and in a stack", step)
-        self.assertIn("repos/<owner>/<repo>/stacks?per_page=100", step)
-        self.assertIn("says `Verdict: ready to merge`", step)
-        main_first = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Main first"))
-        self.assertIn("for a `behind`, approved PR in a stack (step 2)", main_first)
-        self.assertLess(main_first.index("in a stack"), main_first.index("`INPUT_MERGE_MAIN=<head sha>`"))
-        clean = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   - `mergeable` true"))
-        self.assertIn("in a stack", clean)
-        self.assertIn("a path changed on both sides", clean)
-        self.assertIn("`behind`, approved and in a stack", re.sub(r"\s+", " ", CODER_ROLE))
+        self.assertIn("`behind_by` is above 0", step)
+        self.assertIn("`dirty` or `behind`", step)  # MergeMain's gate still holds
+        out_of_date = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Out of date first"))
+        self.assertIn("`behind_by` is above 0 whatever `mergeable_state` says", out_of_date)
+        self.assertLess(out_of_date.index("behind_by"), out_of_date.index("`INPUT_MERGE_MAIN=<head sha>`"))
 
     def test_missing_context_after_merge_is_a_hand_step(self):
         line = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Missing required context"))

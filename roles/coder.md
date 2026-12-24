@@ -110,8 +110,7 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    push and never patched, then run [scripts/pre_push_gate.py](../scripts/pre_push_gate.py) from the skills clone
    in the repository's clone: `python3 <skills clone>/scripts/pre_push_gate.py --repo . --base origin/<base>
    --body body.md --ticket ticket.json --run-id <session id>`, with
-   `--review-round` when the push updates an open pull request, `--behind-ok` when that pull request's
-   `mergeable_state` is `behind`, and `--before <head before
+   `--review-round` when the push updates an open pull request, and `--before <head before
    the merge> --after <merge commit>` when main was merged in (no `--body` for the merge-main call itself). It
    lints exactly as CI does, `pre-commit run --from-ref origin/<base> --to-ref HEAD` on the whole of every changed
    file, so an old hit in a touched file is fixed in the pull request, never reported as pre-existing. The work
@@ -128,8 +127,8 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    without a comment since the claim that names `Criterion N`, quotes a backticked command from its verify
    step and shows its output in a fenced block, a follow-up or "later" in the description with no ticket ref, and a
    change to an approved file under `docs/design/` with no `sign-off: approved` line in an owner comment (a merge is
-   not the sign-off); and on a review round a head that conflicts with main, one behind main without
-   `--behind-ok`, or a merge that dropped the pull request's own edits. Fix
+   not the sign-off); and on a review round a head behind main or a merge that dropped the pull request's own
+   edits. Fix
    what it prints and rerun it until its first line is `pre-push gate: PASS (...)`. If pre-commit is missing,
    install it with `python3 -m pip install --user pre-commit`; if that fails, push only if lint is the gate's one
    failure, and quote the FAIL line and the install error in the step 8 comment.
@@ -170,15 +169,9 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    run from the last few minutes may be yours. If a run has failed or was cancelled, read `ci_error_log`, fix what it
    names (a patch refused as stale is made again from the new head), start it once more, one run at a time, and check
    again; send a follow-up patch only after the previous run succeeded.
-   A pull request whose `mergeable_state` is `behind` is left as it is: that state exists only where the base requires
-   up-to-date branches, and there the merge train (homelab-infra runbook `pr-review-sweep`, Merge train) merges the
-   default branch into the one that merges next. Merge it in yourself only when the pull request conflicts with it,
-   when a required check never posted at the head, when a required check fails for a cause the default branch has
-   already fixed, or when `behind_by` is above 0 and the state is not `behind` (no train runs there). A pull request
-   that is `behind`, approved and in a stack is yours too: the train skips it and GitHub refuses update-branch on it
-   (approved and in a stack as step 2 of `profiles/routines/coder.md` reads them). Do it before the fixes, with the
-   job's merge-main mode (`INPUT_MERGE_MAIN`; homelab-infra runbook `agent-author-pr`, section Merge main into an open
-   PR), never with main's files in a normal patch, and run the pre-push gate with `--review-round --before <old head>
+   If the pull request is behind or conflicts with the default branch, bring it up to date first with the job's
+   merge-main mode (`INPUT_MERGE_MAIN`; homelab-infra runbook `agent-author-pr`, section Merge main into an open PR),
+   never with main's files in a normal patch, and run the pre-push gate with `--review-round --before <old head>
    --after <merge commit>` on the merged head before the fix push. Never rewrite history, never force-push, never
    touch someone else's branch with a larger change.
    When you fix review findings, start the job with `INPUT_REPLIES` as well, the text of `replies.json`: one entry per

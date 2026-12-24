@@ -24,17 +24,15 @@ It refuses the push (exit 1) and prints what to fix when any of these fail:
   verify step and has a fenced output block; the description names a ticket for every follow-up or later; and a
   diff that changes an approved file under docs/design/ has a `sign-off: approved` line in a comment by the
   ticket's owner.
-- merge (with --review-round): HEAD contains the base, or with --behind-ok at least merges with it without a
-  conflict; and with --before and --after, the merge from `before` to `after` kept every line the PR itself had
-  added.
+- merge (with --review-round): HEAD contains the base, and with --before and --after, the merge from `before` to
+  `after` kept every line the PR itself had added.
 
 The first output line is the one the coder quotes in its evidence: `pre-push gate: PASS (...)` or
 `pre-push gate: FAIL (...)`. Exit 0 pass, 1 fail, 2 bad arguments or not a git repository.
 
 Usage:
   python3 pre_push_gate.py [--repo DIR] [--base origin/main] [--body body.md] [--ticket ticket.json [--run-id ID]]
-                           [--review-round [--behind-ok] [--before SHA --after SHA]
-                           [--accept-dropped PATH ...]]
+                           [--review-round [--before SHA --after SHA] [--accept-dropped PATH ...]]
 Tests: python3 -m unittest scripts.tests.test_pre_push_gate -v
 """
 import argparse
@@ -485,25 +483,12 @@ def is_doc(path):
             or name.startswith(("readme", "changelog")))
 
 
-def conflicts_with(repo, base):
-    run = subprocess.run(["git", "-C", str(repo), "merge-tree", "--write-tree", "--name-only", "--no-messages",
-                          "HEAD", base], capture_output=True, text=True)
-    if run.returncode not in (0, 1):
-        raise GateError(f"git merge-tree: {run.stderr.strip()}")
-    return lines(run.stdout)[1:] if run.returncode else []
-
-
-def check_merge(repo, base, before, after, accepted, behind_ok):
+def check_merge(repo, base, before, after, accepted):
     problems = []
     behind = int(git(repo, "rev-list", "--count", f"HEAD..{base}").strip())
-    conflicts = conflicts_with(repo, base) if behind else []
-    if conflicts:
-        problems.append(f"HEAD conflicts with {base} in {', '.join(conflicts)}: merge it in with Agent Author PR "
+    if behind:
+        problems.append(f"HEAD is {behind} commit(s) behind {base}: bring the PR up to date with Agent Author PR "
                         "merge-main mode before this review-round push")
-    elif behind and not behind_ok:
-        problems.append(f"HEAD is {behind} commit(s) behind {base}: if the PR's `mergeable_state` is `behind`, the "
-                        "merge train updates it, so pass --behind-ok; otherwise bring it up to date with Agent "
-                        "Author PR merge-main mode before this review-round push")
     if before and after:
         mb = git(repo, "merge-base", before, base).strip()
         for path in changed_files(repo, mb, before):
@@ -531,8 +516,6 @@ def main(argv=None):
     parser.add_argument("--ticket", help="the get_ticket JSON saved just before this push")
     parser.add_argument("--run-id", help="this run's session id, as in the claim comment (needs --ticket)")
     parser.add_argument("--review-round", action="store_true", help="the push updates an open PR")
-    parser.add_argument("--behind-ok", action="store_true",
-                        help="the PR's mergeable_state is `behind`, so the merge train brings the base in")
     parser.add_argument("--before", help="the PR head before main was merged in")
     parser.add_argument("--after", help="the merge commit main was merged in with")
     parser.add_argument("--accept-dropped", action="append", default=[], metavar="PATH")
@@ -541,8 +524,8 @@ def main(argv=None):
         parser.error("--before and --after go together")
     if args.run_id and not args.ticket:
         parser.error("--run-id needs --ticket")
-    if (args.before or args.accept_dropped or args.behind_ok) and not args.review_round:
-        parser.error("--behind-ok, --before, --after and --accept-dropped need --review-round")
+    if (args.before or args.accept_dropped) and not args.review_round:
+        parser.error("--before, --after and --accept-dropped need --review-round")
     try:
         git(args.repo, "rev-parse", "--verify", "--quiet", f"{args.base}^{{commit}}")
         results = [check_lint(args.repo, args.base)]
@@ -559,8 +542,7 @@ def main(argv=None):
         else:
             results.append(("ticket not checked (no --ticket)", []))
         if args.review_round:
-            results.append(check_merge(args.repo, args.base, args.before, args.after,
-                                       set(args.accept_dropped), args.behind_ok))
+            results.append(check_merge(args.repo, args.base, args.before, args.after, set(args.accept_dropped)))
     except (GateError, OSError, ValueError) as err:
         print(f"pre-push gate: ERROR ({err})")
         return 2

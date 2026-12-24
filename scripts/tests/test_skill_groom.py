@@ -46,8 +46,19 @@ class GroomSkill(unittest.TestCase):
         self.assertIn("only when they must be open together", " ".join(section(6).split()))
 
     def test_the_role_settles_where_the_skill_goes_past_its_access(self):
-        self.assertIn("Never retry a failed Iris call", ROLE)
+        self.assertIn("wait a minute and repeat it once", ROLE)
+        self.assertIn("Never repeat a call that writes", ROLE)
+        self.assertIn("this role may repeat a failed read once", ROLE)
         self.assertIn("**Priority.** You cannot change it", ROLE)
+
+    def test_a_run_that_could_not_finish_has_its_own_first_line(self):
+        self.assertIn("`groom: stopped: <one-line reason>`, which is not an outcome", TEXT)
+
+    def test_decisions_are_looked_for_on_unlinked_tickets(self):
+        self.assertIn("search ticket text for the repository's name and for the subject of any open question", TEXT)
+
+    def test_an_answered_question_does_not_fail_the_next_grooming(self):
+        self.assertIn("have the task say to take it off this ticket once answered", TEXT)
 
     def test_loops_are_followed_through_criteria_too(self):
         self.assertIn("**No loops.** Fails with class `needs a decision`", TEXT)
