@@ -68,9 +68,10 @@ class HookDefinition(unittest.TestCase):
         self.assertEqual(h.get("language"), "pygrep")
 
     def test_known_prefixes_are_listed(self):
-        for prefix in ("CP", "LAB", "NEXUS", "PRJ", "SKILLS"):
+        for prefix in ("CP", "HLB", "HOM", "LAB", "MWB", "NEXUS", "PRJ", "SKILLS"):
             with self.subTest(prefix=prefix):
                 self.assertTrue(flagged(f"# see {prefix}-7"))
+                self.assertTrue(flagged(f'    """Fixed in {prefix}-7."""', DOCSTRING_HOOK_ID))
 
 
 class CommentStyles(unittest.TestCase):

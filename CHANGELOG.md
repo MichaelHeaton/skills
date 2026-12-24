@@ -6,6 +6,8 @@ tag brings when it moves to that tag. Why each hook exists, and what it leaves t
 
 ## v0.7.0
 
+- `no-tracker-ids-in-comments` and `no-tracker-ids-in-docstrings` also fail the HLB, HOM and MWB tracker prefixes. A
+  file that still cites one fails once a change touches it, so clean it in the pull request that moves `rev`.
 - `no-tracker-ids-in-docstrings`: new. Fails a tracker ID on the line that opens a triple-quoted string in a `.py`
   file, the first line of a docstring, which `no-tracker-ids-in-comments` does not read. Same tracker prefixes; `docs/`
   and protobuf `_pb2.py` files are skipped. Why and its limits:
