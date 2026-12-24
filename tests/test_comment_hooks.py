@@ -3,7 +3,7 @@ labels, dates beside a decision word, and TODO or FIXME comments.
 
 Each regex is read from the hook file and applied as pre-commit's pygrep applies it (re.search on each line, as
 UTF-8 bytes). The phrases the hooks flag are built at run time, so this file holds none for the hooks to flag in skills
-itself. When pre-commit is installed, one more test runs the real hooks with `pre-commit try-repo` on generated fixture
+itself. When pre-commit is installed, one more test runs the real hooks with `pre-commit run` on generated fixture
 files.
 Run: python3 -m unittest tests.test_comment_hooks -v
 """
@@ -14,7 +14,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.test_tracker_id_hook import HOOKS, copy_hook_repo, hook
+from tests.hook_repo import init_repo, run_hooks
+from tests.test_tracker_id_hook import HOOKS, hook
 
 CRITERION = "no-criterion-labels-in-comments"
 REMOVE = "no-do-not-remove-comments"
@@ -112,22 +113,15 @@ class TryRepo(unittest.TestCase):
             TODOS: f"x = 1  # {TODO}: retry on 429\n",
         }
         with tempfile.TemporaryDirectory() as tmp:
-            hooks_repo, work = Path(tmp) / "hooks", Path(tmp) / "work"
-            for repo in (hooks_repo, work):
-                repo.mkdir()
-                subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-            copy_hook_repo(hooks_repo)
-            git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
-            subprocess.run(["git", "add", "."], cwd=hooks_repo, check=True)
-            subprocess.run([*git, "commit", "-qm", "hooks"], cwd=hooks_repo, check=True)
+            work = Path(tmp) / "work"
+            init_repo(work)
             for hook_id, text in fixtures.items():
                 (work / f"{hook_id}.py").write_text(text)
             (work / "clean.py").write_text("x = 1  # the vendor API drops the first call, so retry once\n")
             subprocess.run(["git", "add", "."], cwd=work, check=True)
             for hook_id in ALL:
                 with self.subTest(hook=hook_id):
-                    run = subprocess.run(["pre-commit", "try-repo", str(hooks_repo), hook_id, "--all-files"],
-                                         cwd=work, capture_output=True, text=True, timeout=120)
+                    run = run_hooks(work, hook_id, "--all-files")
                     self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
                     self.assertIn(f"{hook_id}.py:1:", run.stdout)
                     if hook_id == REMOVE:
@@ -136,8 +130,7 @@ class TryRepo(unittest.TestCase):
                     others = [h for h in ALL if h != hook_id]
                     for other in others:
                         self.assertNotIn(f"{other}.py", run.stdout)
-            clean = subprocess.run(["pre-commit", "try-repo", str(hooks_repo), "--files", "clean.py"],
-                                   cwd=work, capture_output=True, text=True, timeout=120)
+            clean = run_hooks(work, "--files", "clean.py")
             self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
 
 

@@ -2,7 +2,8 @@
 and a Python one-line docstring that only repeats its function or class name. Their code is comment_lint/echo.py.
 
 The checks are imported and run directly, so CI needs no install. When pre-commit is installed, one more test installs
-the hooks the way another repo would (`pre-commit try-repo`) and runs them on fixture files.
+the hooks the way another repo would (`pre-commit run` with a config that names this repo) and runs them on fixture
+files.
 Run: python3 -m unittest tests.test_name_echo_hooks -v
 """
 import io
@@ -15,7 +16,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from comment_lint.echo import MARKERS, echo_comments, echo_docstrings, main_comments, main_docstrings, words
-from tests.test_tracker_id_hook import copy_hook_repo, hook
+from tests.hook_repo import init_repo, run_hooks
+from tests.test_tracker_id_hook import hook
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMENTS = "no-name-echo-comments"
@@ -191,27 +193,19 @@ class TryRepo(unittest.TestCase):
             DOCSTRINGS: f"def get_user():\n    {TRIPLE_QUOTE}Get the user.{TRIPLE_QUOTE}\n",
         }
         with tempfile.TemporaryDirectory() as tmp:
-            hooks_repo, work = Path(tmp) / "hooks", Path(tmp) / "work"
-            for repo in (hooks_repo, work):
-                repo.mkdir()
-                subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-            copy_hook_repo(hooks_repo)
-            git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
-            subprocess.run(["git", "add", "."], cwd=hooks_repo, check=True)
-            subprocess.run([*git, "commit", "-qm", "hooks"], cwd=hooks_repo, check=True)
+            work = Path(tmp) / "work"
+            init_repo(work)
             for hook_id, text in fixtures.items():
                 (work / f"{hook_id.replace('-', '_')}.py").write_text(text)
             (work / "clean.py").write_text("# Retries cap at 3: the vendor returns 429 after that.\nMAX_RETRIES = 3\n")
             subprocess.run(["git", "add", "."], cwd=work, check=True)
             for hook_id in ECHO:
                 with self.subTest(hook=hook_id):
-                    run = subprocess.run(["pre-commit", "try-repo", str(hooks_repo), hook_id, "--all-files"],
-                                         cwd=work, capture_output=True, text=True, timeout=300)
+                    run = run_hooks(work, hook_id, "--all-files")
                     self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
                     self.assertTrue(re.search(rf"{hook_id.replace('-', '_')}\.py:\d+: ", run.stdout), run.stdout)
                     self.assertNotIn("clean.py", run.stdout)
-            clean = subprocess.run(["pre-commit", "try-repo", str(hooks_repo), "--files", "clean.py"],
-                                   cwd=work, capture_output=True, text=True, timeout=300)
+            clean = run_hooks(work, "--files", "clean.py")
             self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
 
 
