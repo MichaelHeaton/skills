@@ -9,6 +9,11 @@ ROOT = Path(__file__).resolve().parents[2]
 RAW = (ROOT / "skills" / "iris-tickets" / "SKILL.md").read_text()
 TEXT = re.sub(r"\s+", " ", RAW)
 SCENARIOS = json.loads((ROOT / "evals" / "iris-tickets" / "scenarios.json").read_text())
+WORK_TYPE_SCENARIOS = [s for s in SCENARIOS if "expect_work_type" in s]
+LINK_SCENARIOS = [s for s in SCENARIOS if "links_reference" in s]
+LINKS = (ROOT / "skills" / "iris-tickets" / "references" / "links.md").read_text()
+PATHS = ("/tickets/<REF>", "/tickets/projects/<PRJ>", "/tickets/spaces/<KEY>", "/crm/contacts/<contact-id>",
+         "/wiki/<wiki-id>/page/<page-path>", "/catalog/<product-id>", "/files/<file-id>/content")
 
 
 class IrisTicketsSkill(unittest.TestCase):
@@ -56,11 +61,26 @@ class IrisTicketsSkill(unittest.TestCase):
                         self.assertTrue(ref in allowed_exact or ref.startswith(allowed_prefixes), f"ticket-style reference {ref}")
 
     def test_scenarios_cover_unplanned_and_planned(self):
-        expected = {s["expect_work_type"] for s in SCENARIOS}
+        expected = {s["expect_work_type"] for s in WORK_TYPE_SCENARIOS}
         self.assertEqual(expected, {"unplanned_work", "internal_projects"})
-        planned = [x for x in SCENARIOS if x["expect_work_type"] == "internal_projects"]
+        planned = [x for x in WORK_TYPE_SCENARIOS if x["expect_work_type"] == "internal_projects"]
         self.assertGreaterEqual(len(planned), 2)  # includes a mid-task request for later work
         self.assertTrue(all(s["prompt"] and s["name"] for s in SCENARIOS))
+
+    def test_links_reference_lists_each_path_and_no_site_address(self):
+        for path in PATHS:
+            self.assertIn(f"`{path}`", LINKS)
+        self.assertNotIn("://", LINKS)
+
+    def test_skill_links_the_reference_and_forbids_guessing(self):
+        self.assertIn("(references/links.md)", TEXT)
+        self.assertIn("give the ref without a link", TEXT)
+
+    def test_link_scenarios_carry_the_current_reference(self):
+        # A fixture run has no tools, so the scenario stands in for reading the reference file.
+        self.assertEqual(len(LINK_SCENARIOS), 2)
+        for scenario in LINK_SCENARIOS:
+            self.assertEqual(scenario["links_reference"], LINKS)
 
 
 if __name__ == "__main__":

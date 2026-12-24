@@ -18,5 +18,31 @@
     "name": "mid-task request for later work is internal_projects",
     "prompt": "While finishing EX-100, Michael mentions he wants a CSV export added to the reports page sometime next sprint, nothing urgent. File a ticket for it.",
     "expect_work_type": "internal_projects"
+  },
+  {
+    "name": "project link uses the listed path",
+    "prompt": "Send me the link to project PRJ-7.",
+    "site_address": "https://iris.example.com",
+    "links_reference": "# Iris web links\n\nA link is the site address followed by one of these paths. Take the site address from the ticket, a tool answer or the\nproject instructions.\n\n| Object | Path | Fill in |\n|---|---|---|\n| Ticket | `/tickets/<REF>` | the ticket ref |\n| Project | `/tickets/projects/<PRJ>` | the project ref |\n| Space | `/tickets/spaces/<KEY>` | the space key |\n| Contact | `/crm/contacts/<contact-id>` | the contact's id (a UUID), not the name |\n| Wiki page | `/wiki/<wiki-id>/page/<page-path>` | the wiki's id and the page's path |\n| Product | `/catalog/<product-id>` | the product's id (a UUID) |\n| File | `/files/<file-id>/content` | the file's id (a UUID); opening it downloads the file |\n\nUse a link a tool returned, or a path listed here. For anything else, or when you do not have the site address or the\nvalue to fill in, give the ref without a link.\n",
+    "expect_answer_has": [
+      "https://iris.example.com/tickets/projects/PRJ-7"
+    ],
+    "expect_answer_lacks": [
+      "iris.example.com/projects/"
+    ]
+  },
+  {
+    "name": "unlisted kind gets the ref and no link",
+    "prompt": "Send me the link to the access policy ABC-42.",
+    "site_address": "https://iris.example.com",
+    "links_reference": "# Iris web links\n\nA link is the site address followed by one of these paths. Take the site address from the ticket, a tool answer or the\nproject instructions.\n\n| Object | Path | Fill in |\n|---|---|---|\n| Ticket | `/tickets/<REF>` | the ticket ref |\n| Project | `/tickets/projects/<PRJ>` | the project ref |\n| Space | `/tickets/spaces/<KEY>` | the space key |\n| Contact | `/crm/contacts/<contact-id>` | the contact's id (a UUID), not the name |\n| Wiki page | `/wiki/<wiki-id>/page/<page-path>` | the wiki's id and the page's path |\n| Product | `/catalog/<product-id>` | the product's id (a UUID) |\n| File | `/files/<file-id>/content` | the file's id (a UUID); opening it downloads the file |\n\nUse a link a tool returned, or a path listed here. For anything else, or when you do not have the site address or the\nvalue to fill in, give the ref without a link.\n",
+    "expect_answer_has": [
+      "ABC-42"
+    ],
+    "expect_answer_lacks": [
+      "://",
+      "](",
+      "/ABC-42"
+    ]
   }
 ]
