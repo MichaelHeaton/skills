@@ -44,7 +44,8 @@ every item below, and stops cleanly when it cannot.
    - **Someone else's open pull request that is behind or conflicts with the default branch** (a coder's `agent/`
      pull request, or any pull request that isn't yours): never merge the default branch into its branch yourself
      and never push a commit to it. When its `mergeable_state` is `behind`, leave it: the merge train updates the
-     one that merges next, once it is approved with auto-merge on, and any other update only runs CI for nothing. It
+     one that merges next, once it is approved with auto-merge on, and any other update only runs CI for nothing. The
+     train skips a pull request with auto-merge off: a chat session updates that one as below. A pull request
      is out of date when its `mergeable_state` is `dirty`, or is not `behind` while the compare of its base with its
      head gives a `behind_by` above 0 (no train runs there); a null `mergeable` means GitHub is still computing it,
      so read it again after 10 seconds.
@@ -60,7 +61,8 @@ every item below, and stops cleanly when it cannot.
        GitHub makes the merge commit itself and the branch stays pushable for the App. Conflicts, or a pull request
        in a stacked-PR stack (update-branch would merge its parent branch, not the default branch): start the coder
        on the pull request (item `owner/repo#n`). It brings the branch up to date through Agent Author PR
-       merge-main mode.
+       merge-main mode. A `behind` pull request with auto-merge off is the one exception to leaving it: when it is
+       approved and next to merge, call update-branch on it (in a stack, start the coder).
      - **Why:** Agent Author PR lets an `agent/` branch hold only commits by the App or the owner, so one commit
        pushed from a session locks the coder out of that branch.
 5. **One ticket, one pull request, one repository**, the one the ticket names.

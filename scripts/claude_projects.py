@@ -39,7 +39,7 @@ HOMELAB_RULES = COMMON_RULES + [
     ("workflow file changes go through Agent Author PR", r"workflow file \(under \.github/workflows/\) goes through Agent Author PR"),
     ("only executable changes go on the ticket as a patch", r"new executable file, a mode change or deleting an executable file goes on the ticket as a tested, gzip-attached patch"),
     ("someone else's PR is brought up to date by the merge train, update-branch or the coder, never a pushed merge",
-     r"never merge main into its branch here and never push to it\. `mergeable_state` `behind`: leave it, the merge train updates[^\n]*with no conflicts: call GitHub's update-branch[^\n]*start the coder on the PR"),
+     r"never merge main into its branch here and never push to it\. `mergeable_state` `behind`: leave it, the merge train updates[^\n]*auto-merge off[^\n]*approved and next to merge, call GitHub's update-branch[^\n]*with no conflicts: call GitHub's update-branch[^\n]*start the coder on the PR"),
 ]
 # Wording that must not come back: (name, regex on the template text), per template.
 OLD_WORDING = {

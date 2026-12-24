@@ -438,7 +438,7 @@ class InventoryAndWording(unittest.TestCase):
         # Review nit on skills#44: the row said 13 rules, 2026-11-16 and flagged rule 4 as a scratch-branch push.
         row = next(l for l in read("docs/skills-inventory.md").splitlines() if l.startswith("| `rules/coordinator-agent-rules.md`"))
         self.assertIn("The 15 rules", row)
-        self.assertIn("2026-12-13", row)  # the date the rules file last changed
+        self.assertIn("2026-12-23", row)  # the date the rules file last changed
         self.assertNotIn("scratch-branch push", row)
         # Review nit on skills#44 at d7ecb1f: a file changed on 2026-11-28 is not "the oldest file in the repo".
         self.assertNotIn("oldest file", row)
@@ -494,7 +494,7 @@ class SelfReview(unittest.TestCase):
 
 class MergeMain(unittest.TestCase):
     """A conflicted PR gets main through Agent Author PR merge-main mode, and no run ends
-    silently. Every test fails on the prompt as it was, which knew only patch mode."""
+    silently."""
 
     def test_hard_rules_name_merge_main_mode(self):
         rules = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("Hard rules:"))

@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -644,6 +645,15 @@ class TicketChecks(Repo):
     def test_run_id_needs_ticket(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             gate.main(["--repo", str(self.dir), "--run-id", "x"])
+
+
+class Documented(unittest.TestCase):
+    def test_readme_names_every_option(self):
+        root = Path(__file__).resolve().parents[2]
+        section = (root / "README.md").read_text().split("## Pre-push gate", 1)[1].split("\n## ", 1)[0]
+        options = re.findall(r'add_argument\("(--[a-z-]+)"', (root / "scripts" / "pre_push_gate.py").read_text())
+        self.assertIn("--behind-ok", options)
+        self.assertEqual([o for o in options if not re.search(re.escape(o) + r"(?![a-z-])", section)], [])
 
 
 if __name__ == "__main__":
