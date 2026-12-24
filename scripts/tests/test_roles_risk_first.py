@@ -14,21 +14,21 @@ def text(path):
 
 class RiskFirst(unittest.TestCase):
     def test_auto_merge_is_the_default_and_an_owner_merge_needs_a_reason(self):
-        for path in ("roles/groomer.md", "roles/coder.md", "profiles/routines/coder.md"):
+        for path in ("roles/groomer.md", "skills/groom/SKILL.md", "roles/coder.md", "profiles/routines/coder.md"):
             with self.subTest(path=path):
                 self.assertRegex(text(path), r"auto-merge")
                 self.assertRegex(text(path), r"(owner's|Michael's) merge needs a stated reason|"
                                              r"needs the owner's merge says why")
 
     def test_groomer_splits_a_risky_ticket_into_ordered_children(self):
-        t = text("roles/groomer.md")
+        t = text("skills/groom/SKILL.md")
         self.assertIn("**Risk.** Fails with class `too big`", t)
         self.assertIn("expand, then migrate and verify, then contract", t)
-        self.assertIn("The parent gets no `agent-ready`", t)
+        self.assertIn("**The parent** is handed back as class `too big`", t)
 
     def test_a_refused_risk_field_edit_does_not_stop_grooming(self):
         t = text("roles/groomer.md")
-        self.assertIn("write the rating in the grooming comment", t)
+        self.assertIn("writing the rating in the comment", t)
         self.assertIn("a refused risk-field edit is not a failed Iris call", t)
         self.assertIn("risk fields (`risk_data`, `risk_recovery`, `risk_node`;", t)
 

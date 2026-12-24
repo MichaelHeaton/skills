@@ -1,5 +1,5 @@
 """One reason-class list, the Go Tickets spec's (nexus docs/design/tickets.md section 1.5) word for word.
-The groomer and coder roles name only classes on it and never tell an agent to set a person wait.
+The groom skill and the groomer and coder roles name only classes on it and never tell an agent to set a person wait.
 Run: python3 -m unittest scripts.tests.test_reason_classes -v"""
 import re
 import unittest
@@ -8,6 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 RULES = ROOT / "rules" / "reason-classes.md"
 ROLES = ["roles/groomer.md", "roles/coder.md"]
+GROOM = "skills/groom/SKILL.md"
+NAMING = ROLES + [GROOM]
 SPEC = ["more than one repo", "missing verify step", "needs a hand step", "needs a decision", "needs access",
         "too big", "wrong type", "wrong product", "blocked outside project", "stale grooming", "review findings",
         "QA gap", "build failed", "deploy failed", "validation failed", "other"]
@@ -34,7 +36,7 @@ class ReasonClassList(unittest.TestCase):
             self.assertIn("class `needs a decision`", flat(rel), rel)
 
     def test_roles_name_only_listed_classes(self):
-        for rel in ROLES:
+        for rel in NAMING:
             named = re.findall(r"\bclass `([^`]+)`", flat(rel))
             self.assertTrue(named, f"{rel} names no reason class")
             for name in named:
@@ -50,13 +52,13 @@ class ReasonClassList(unittest.TestCase):
 
 class NoPersonWait(unittest.TestCase):
     def test_no_role_tells_an_agent_to_set_a_person_wait(self):
-        for rel in ROLES:
+        for rel in NAMING:
             for sentence in re.split(r"(?<=[.;])\s", flat(rel)):
                 if SET_WAIT.search(sentence):
                     self.assertRegex(sentence, r"(?i)\bnever\b|must not allow", f"{rel}: {sentence}")
 
     def test_decisions_are_hand_step_tasks_linked_as_blocking(self):
-        for rel in ROLES + ["rules/reason-classes.md"]:
+        for rel in NAMING + ["rules/reason-classes.md"]:
             self.assertIn("Hand step: decide <question> for <REF>", flat(rel), rel)
         self.assertIn("linked as blocking", flat("roles/groomer.md"))
 
@@ -67,17 +69,17 @@ class NoPersonWait(unittest.TestCase):
 
 class GroomerChecks(unittest.TestCase):
     def test_each_check_names_its_class(self):
-        t = flat("roles/groomer.md")
+        t = flat(GROOM)
         for check, cls in [("Product and repository", "more than one repo"), ("Type", "wrong type"),
                            ("Criteria", "missing verify step"), ("No hand step mixed in", "needs a hand step"),
-                           ("Estimate", "too big"), ("Closure check", "blocked outside project"),
+                           ("Estimate", "too big"), ("Blocked outside the project", "blocked outside project"),
                            ("No open decision", "needs a decision")]:
             self.assertRegex(t, rf"\*\*{re.escape(check)}\.\*\* Fails with class [^.]*`{cls}`")
 
     def test_test_blockers_are_linked_and_split_carries_project_and_priority(self):
-        t = flat("roles/groomer.md")
-        self.assertRegex(t, r"verify step or test can only pass once another ticket is done has that ticket linked as blocking")
-        self.assertRegex(t, r"split into one-repo tickets, each carrying the parent's project, priority")
+        t = flat(GROOM)
+        self.assertRegex(t, r"Link every such ticket as blocking, including one whose change this ticket's tests or verify steps need")
+        self.assertRegex(t, r"one repository, safe to merge by itself.* It carries the parent's project, priority and labels")
 
 
 class CoderStop(unittest.TestCase):
