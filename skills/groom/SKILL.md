@@ -54,6 +54,18 @@ Done when you can name the newest decision about this work and where it is writt
 about the code or a running system is confirmed, wrong, or marked as one you could not read. A fact the work depends
 on that you cannot read fails with class `needs access`.
 
+Then run the script for the **[checked]** rules before you work through them yourself: save the ticket and each ticket
+it links to as JSON and run `python3 scripts/groom_check.py <ticket.json> <linked.json>... --repo <checkout>` from the
+skills repository. Without a checkout of the product's repository, leave `--repo` out.
+
+- `pass` and `fail` settle what the script reads. It does not read what a rule leaves to you: whether the described
+  behaviour is still so, a loop only the criteria show, a repository the ticket doesn't name, whether a criterion is an
+  outcome, whether permissions and a runbook are complete, a hold nobody linked, which criteria a child covers.
+- A `fail` names the reason class. Where you can fill the gap from what you read, fill it and say so; otherwise it
+  decides as a failed check.
+- `needs a look` is yours to settle from what its line names.
+- Where you cannot run it, check each rule by hand.
+
 ### 2. Look for what would stop it
 
 These come first because any of them can undo the rest. When one fails, go straight to step 8: don't tidy, fill or
