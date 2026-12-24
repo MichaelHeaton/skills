@@ -73,7 +73,7 @@ class CoderPrompts(unittest.TestCase):
 
     def test_repo_scope_is_agent_author_prs_allowed_list(self):
         # No hard-coded repo list in step 2, so the prompt and Agent Author
-        # PR's own list cannot drift. Fails on the prompt as it was, which listed the repos by name.
+        # PR's own list cannot drift.
         self.assertIn("any repository Agent Author PR allows (platform-bootstrap's managed list", CODER_ROUTINE)
         self.assertNotIn("agentic-workspace, homelab-dispatch", CODER_ROUTINE)
 

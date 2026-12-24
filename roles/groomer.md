@@ -51,7 +51,9 @@ failed read once (step 2, Failed calls). Then:
    - **No repository or description access.** You cannot open a repository or rewrite a description. Skip the skill's
      step 7 and say so in the comment. When a fact the work depends on can only be read in the code, hand the ticket
      back with class `needs access`; never pass it on trust. A fact counts as read when this ticket or another one
-     records where it was seen on the default branch (the file, commit or pull request). A bare statement does not. The
+     records where it was seen on the default branch (the file, commit or pull request). A bare statement does not. It
+     stops counting when any ticket you read shows a later change to the same code, merged after what was recorded.
+     When you rely on one, name its commit, file or pull request under `Could not check`, so the coder looks again. The
      work depends on a fact when a different answer would change what gets built or whether it is still wanted.
    - **Asks.** A question only the owner can answer is class `needs a decision`, filed as
      `Hand step: decide <question> for <REF>`, assigned to him and linked as blocking. Moving a ticket between
