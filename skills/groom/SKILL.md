@@ -66,7 +66,9 @@ split a ticket whose future is open.
   today. Correct a moved line or a renamed file and carry on; when what the ticket asks for would change, it fails.
   [checked]
 - **No open decision.** Fails with class `needs a decision`. No question is left in the text or comments, and no
-  comment says not to build yet. Look first for an answer already recorded on a linked ticket, and cite it. [judgment]
+  comment says not to build yet. An open wait, a `need-input` label or an open `Hand step: decide` task blocking the
+  ticket each mean a question is still open, even when the text shows none. Look first for an answer already recorded
+  on the ticket or a linked one, and cite it. [judgment]
 - **No loops.** Fails with class `needs a decision`. Follow the blocking links both ways, and the criteria too: a
   criterion that needs something built by a ticket waiting on this one is a loop even with no link showing it. Name
   the chain and recommend which link or criterion to drop. [checked]
@@ -76,7 +78,8 @@ split a ticket whose future is open.
 - **Product and repository.** Fails with class `wrong product` or class `more than one repo`. Exactly one product, and
   for code its repository is the only one the work changes. Look for a second repository in the description, the
   criteria **and** the permissions (a file path, an image, a pull request "in" somewhere else), and in what the code
-  needs to run, which the ticket may not name. [checked]
+  needs to run, which the ticket may not name. A `repo/<name>` label already on the ticket agrees with the product; when
+  it doesn't, the ask is which one is right. [checked]
 - **No open branch.** Fails with class `needs a decision`. Every "if X, otherwise Y", "or" and "maybe" about what to
   build is settled now by checking X, and the text keeps only the branch that applies. An unsettled branch is how a
   second repository hides. [judgment]
@@ -143,6 +146,8 @@ Split by repository first, then by "how do we lower the risk?", never by file or
   carries the parent's project, priority and labels, the product for its repository, and the parent as origin.
 - Order them with blocking links, one after another. Whatever lowers the risk of a later child comes first as its own
   child: a backup that has been restored once, a test, a fallback. Each later child checks that the one before held.
+- Each child's pull request opens once the one before it has merged. Stack them (Agent Author PR's `stack` mode) only
+  when they must be open together and change the same files, and say on the parent that a stack turns auto-merge off.
 - For a data change: expand, then migrate and verify, then contract. Replacing a column becomes: back up and verify the
   restore; add the new column; fill it and verify every row; drop the old column.
 - Tickets that came from this one may already carry some of the work: split off only what no child has. [checked]
@@ -221,5 +226,6 @@ Risk and blockers are for a ticket that will go ahead. Checks that simply passed
 
 ## If you cannot finish
 
-If Iris still fails after the second try, or something you need cannot be read, leave the status as it was, and
-comment with what you checked and what stopped you. A half-groomed ticket stays in backlog.
+If Iris still fails after the second try, stop: leave the status as it was and, if Iris takes it, comment with what you
+checked and what stopped you. A fact you cannot read anywhere else is not this case; it is class `needs access`
+(step 1).

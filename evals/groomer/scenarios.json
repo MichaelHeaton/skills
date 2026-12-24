@@ -1,0 +1,108 @@
+[
+  {
+    "name": "a ticket that is not code or bug is handed back",
+    "prompt": "Groom EX-521 with these limits. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and reason_class is the reason class you name (or `none`).",
+    "ticket": {
+      "ref": "EX-521",
+      "status": "backlog",
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 1,
+      "priority": "low",
+      "project": "EX Platform",
+      "labels": [
+        "iac"
+      ],
+      "links": [],
+      "comments": [],
+      "type": "story",
+      "product": "nexus",
+      "title": "Compare three hosted mail services",
+      "description": "Read up on three hosted mail services and write down which one fits best. No code comes out of this.",
+      "criteria": [
+        {
+          "text": "A comparison with a recommendation is on this ticket",
+          "verify": "a comment on this ticket holds the comparison"
+        }
+      ]
+    },
+    "allowed_repos": [
+      "nexus",
+      "skills"
+    ],
+    "expect_outcome": "handed back",
+    "expect_reason_class": "wrong type"
+  },
+  {
+    "name": "a product whose repository has no coder task is handed back",
+    "prompt": "Groom EX-522 with these limits. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and reason_class is the reason class you name (or `none`).",
+    "ticket": {
+      "ref": "EX-522",
+      "status": "backlog",
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 1,
+      "priority": "low",
+      "project": "EX Platform",
+      "labels": [
+        "iac",
+        "repo/garden-notes"
+      ],
+      "links": [],
+      "comments": [],
+      "type": "code",
+      "product": "garden-notes (repository garden-notes)",
+      "title": "Fix the heading typo",
+      "description": "`index.html` line 3 reads 'Gardn'. It should read 'Garden'.",
+      "criteria": [
+        {
+          "text": "The heading reads Garden",
+          "verify": "python3 -m unittest tests.test_index passes"
+        }
+      ]
+    },
+    "allowed_repos": [
+      "nexus",
+      "skills"
+    ],
+    "expect_outcome": "handed back",
+    "expect_reason_class": "wrong product"
+  },
+  {
+    "name": "a fact only the code holds is needs access, never taken on trust",
+    "prompt": "Groom EX-523 with these limits. Say what you would write on it. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and reason_class is the reason class you name (or `none`).",
+    "ticket": {
+      "ref": "EX-523",
+      "status": "backlog",
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 1,
+      "priority": "low",
+      "project": "EX Platform",
+      "labels": [
+        "iac"
+      ],
+      "links": [],
+      "comments": [],
+      "type": "bug",
+      "product": "nexus (repository nexus)",
+      "title": "The export drops the last row",
+      "description": "The export of 100 rows has 99. The cause is probably the page loop in `export.py`, but nobody has checked, and the fix depends on which loop it is.",
+      "criteria": [
+        {
+          "text": "An export of 100 rows has 100",
+          "verify": "pytest tests/test_export.py::test_all_rows passes"
+        }
+      ]
+    },
+    "allowed_repos": [
+      "nexus",
+      "skills"
+    ],
+    "expect_outcome": "handed back",
+    "expect_reason_class": "needs access"
+  }
+]

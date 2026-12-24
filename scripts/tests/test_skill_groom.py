@@ -36,6 +36,19 @@ class GroomSkill(unittest.TestCase):
         self.assertIn("in the description, the criteria **and** the permissions", TEXT)
         self.assertIn('Every "if X, otherwise Y"', TEXT)
 
+    def test_signals_carried_over_from_the_old_role_are_still_checked(self):
+        decision = next(b for b in bullets(2) if b.startswith("**No open decision.**"))
+        for signal in ("open wait", "`need-input`", "`Hand step: decide`", "not to build yet"):
+            with self.subTest(signal=signal):
+                self.assertIn(signal, decision)
+        product = next(b for b in bullets(3) if b.startswith("**Product and repository.**"))
+        self.assertIn("`repo/<name>` label", product)
+        self.assertIn("only when they must be open together", " ".join(section(6).split()))
+
+    def test_the_role_settles_where_the_skill_goes_past_its_access(self):
+        self.assertIn("Never retry a failed Iris call", ROLE)
+        self.assertIn("**Priority.** You cannot change it", ROLE)
+
     def test_loops_are_followed_through_criteria_too(self):
         self.assertIn("**No loops.** Fails with class `needs a decision`", TEXT)
         self.assertIn("a loop even with no link showing it", TEXT)

@@ -50,6 +50,8 @@ rule 9 asks a person through a wait, this role hands the ticket back with a reas
    - **Asks.** A question only the owner can answer is class `needs a decision`, filed as
      `Hand step: decide <question> for <REF>`, assigned to him and linked as blocking. Moving a ticket between
      projects is a decision filed the same way; never move it yourself.
+   - **Failed calls.** Never retry a failed Iris call, though the skill allows one retry; stop as rule 7 says.
+   - **Priority.** You cannot change it. When it doesn't fit, recommend the new one in the comment, with the reason.
    - **Closing.** You recommend a close and never make one.
    - **Label.** `groomer-asked` is the one label you may add beyond a topic label.
 3. Stop. You do not start the work, assign the ticket or claim it: the owner approves it for a role (rule 1's
