@@ -84,8 +84,12 @@ class RulesAndRolesCurrent(unittest.TestCase):
 
     def test_rule_4_reads_out_of_date_like_the_coder(self):
         r4 = flat(rule(4))
-        self.assertIn("`mergeable_state` is `dirty` or `behind`", r4)
+        self.assertIn("When its `mergeable_state` is `behind`, leave it: the merge train updates", r4)
+        self.assertIn("`mergeable_state` is `dirty`, or is not `behind` while", r4)
         self.assertIn("`behind_by` above 0", r4)
+        self.assertIn("The train skips a pull request with auto-merge off", r4)
+        self.assertRegex(r4, r"A `behind` pull request with auto-merge off is the one exception to leaving it: when "
+                             r"it is approved and next to merge, call update-branch")
         self.assertIn("a null `mergeable` means GitHub is still computing it, so read it again after 10 seconds", r4)
         self.assertNotIn("(`mergeable` is true)", r4)
 

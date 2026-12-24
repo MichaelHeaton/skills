@@ -212,7 +212,8 @@ Tests: `python3 -m unittest tests.test_pre_commit_stop_hook`.
 ## Pre-push gate
 
 [scripts/pre_push_gate.py](scripts/pre_push_gate.py) is the check the coder runs in the target repository's clone
-before every Agent Author PR call (a new pull request, a fix push or a merge-main). It refuses the push (exit 1) and
+before every Agent Author PR call (a new pull request, a fix push or a merge-main), with `--repo <clone>` and
+`--base origin/<base>`. It refuses the push (exit 1) and
 prints what to fix when:
 
 - **lint** fails: `pre-commit run --from-ref <base> --to-ref HEAD`, the same files CI lints, whole files, so an old
@@ -233,7 +234,9 @@ prints what to fix when:
   quotes (a short one in a `>` line); a ticked criterion with no comment since the claim that names
   `Criterion N`, quotes its verify command and has a fenced output block; a follow-up or "later" in the description with no ticket ref; or a change to an
   approved file under `docs/design/` with no `sign-off: approved` line in an owner comment;
-- **a review round** (`--review-round`) is behind the base, or, with `--before <head before the merge> --after
+- **a review round** (`--review-round`) conflicts with the base (the files are named), or is behind it without
+  `--behind-ok` (the flag for a pull request whose `mergeable_state` is `behind`, which the merge train brings up to
+  date), or, with `--before <head before the merge> --after
   <merge commit>`, the merge dropped a line the pull request had added (`--accept-dropped <path>` for a deliberate
   one, with the reason in the description).
 
