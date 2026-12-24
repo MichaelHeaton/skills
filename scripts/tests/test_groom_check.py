@@ -89,6 +89,12 @@ class EachStep(unittest.TestCase):
         two = ticket(description="Change SpecterRealm/specterrealm-core and open a PR in homelab-infra.")
         self.assertVerdict(verdict("Product and repository", two), "needs a look", "specterrealm-core")
 
+    def test_a_known_repository_without_its_owner_counts(self):
+        for text in ("repo/specterrealm-core and homelab-infra", "homelab-infra PR; specterrealm-core PR"):
+            with self.subTest(text=text):
+                two = ticket(description=text)
+                self.assertVerdict(verdict("Product and repository", two), "needs a look", "specterrealm-core")
+
     def test_a_repo_label_in_the_text_ends_at_the_full_name(self):
         found = gc.named_repositories(ticket(description="It carries repo/nexus-sandbox."))
         self.assertEqual(sorted(found), ["nexus-sandbox"])

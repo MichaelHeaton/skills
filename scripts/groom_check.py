@@ -18,7 +18,7 @@ SPLIT_HINT_UNITS = 8
 REPO_NAMES = ["agent-terrarium", "agentic-workspace", "ai-skills", "claude-skills", "harness-mods",
               "homelab-dispatch", "homelab-infra", "minecraft-modpack-cp-verdant", "minecraft-modpack-family",
               "minecraft-packforge", "my-workbench", "nexus-edge", "nexus-infra", "nexus-sandbox",
-              "platform-bootstrap", "secret-stuff", "workstation-devops"]
+              "platform-bootstrap", "secret-stuff", "specterrealm-core", "workstation-devops"]
 OWNERS = ["MichaelHeaton", "SpecterRealm"]
 # These are also ordinary words or product names, so only a form that can only mean the repository counts.
 PLAIN_WORD_REPOS = ["demo", "iris", "memory", "nexus", "skills"]
