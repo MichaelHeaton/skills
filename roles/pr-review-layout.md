@@ -157,7 +157,7 @@ unmet criterion are never a Nit. A status a review file says is normal at review
 not count against the verdict.
 
 A nit-only approval does not drop the Nits. On a pull request by the coding-agents App the coder fixes them in the
-same pull request, and the merge waits only a limited time for that push; on one Michael opened no coder runs, so the
+same pull request, but the merge does not wait for that push; on one Michael opened no coder runs, so the
 Nits are left for him to act on. PR
 Review Sweep keeps the approval, with no second model review, on a push that only fixes them (homelab-infra runbook
 `pr-review-sweep`, Nit fixes with no second review). So each `🟡 Nit` row's Where cell names, in backticks, every file its fix may touch.

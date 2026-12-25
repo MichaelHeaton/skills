@@ -75,6 +75,15 @@ class Coder(unittest.TestCase):
         self.assertIn("Whatever Main first says above, do not merge main in unless", line)
         self.assertIn("`--behind-ok` on a nit fix", line)
 
+    def test_the_merge_does_not_wait_and_a_refused_push_is_not_sent_again(self):
+        line = self.step("   On a nit-only approval")
+        self.assertIn("Answer a Nit whose fix needs another file `Not changed: <reason>`", line)
+        for text in (line, CODER_ROLE):
+            self.assertIn("The merge does not wait".lower(), text.lower())
+            self.assertIn("stop and do not send it again", text)
+        for text in (CODER_ROLE, *REVIEWERS.values(), flat(LAYOUT), flat(read("profiles/routines/coder.md"))):
+            self.assertNotRegex(text, "limited time|time limit")
+
     def test_role_fixes_nits_in_place_and_counts_no_round(self):
         self.assertIn("fix the Nits in the same pull request", CODER_ROLE)
         self.assertIn("Only a `changes needed` review counts as a round", CODER_ROLE)
