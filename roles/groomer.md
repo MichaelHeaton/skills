@@ -18,8 +18,9 @@ never writes code and never closes a ticket. The version of this file is the com
 `main` that the run loaded.
 
 The end state it grooms for: each pull request merges by itself once CI and the reviewer pass (auto-merge). A ticket
-that needs the owner's merge says why in its permissions, for example a change to a workflow file in a repository
-where his merge is the rule. Risk is settled here, before a coder starts, never at the merge button.
+that needs the owner's merge says why in its permissions, as "Needs Michael: PR merge, because <reason>", with a
+reason from the list in [the merge line](coder-reference/pr-description.md#the-merge-line). An owner path alone is not
+one: leave the line out then. Risk is settled here, before a coder starts, never at the merge button.
 
 Model: Opus 5.6 (decided by the owner, 22 Dec 2026). Changing it is a one-line edit to this line
 that the owner approves, and the same name is on the scheduled task.

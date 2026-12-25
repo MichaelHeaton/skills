@@ -20,6 +20,23 @@ class RiskFirst(unittest.TestCase):
                 self.assertRegex(text(path), r"(owner's|Michael's) merge needs a stated reason|"
                                              r"needs the owner's merge says why")
 
+    def test_an_owner_merge_is_only_for_a_listed_reason_and_a_path_is_not_one(self):
+        template = text("roles/coder-reference/pr-description.md")
+        rule = template.split("## The merge line", 1)[1]
+        for part in ("The normal line is `auto-merge after CI and the reviewer pass`", "the ticket says the pull request needs the owner's merge, and an owner path is not the only reason it gives",
+                     "it touches Vault, sign-in, permissions, a database or a host", "it changes what merges without him",
+                     '"It touches an owner path" is not a reason on its own'):
+            self.assertIn(part, rule)
+        self.assertIn("Always give a level", template)
+        for path in ("roles/coder.md", "roles/groomer.md", "profiles/routines/coder.md", "skills/groom/SKILL.md"):
+            with self.subTest(path=path):
+                self.assertRegex(text(path), r"(?i)an owner path alone is not (one|a reason)")
+                self.assertNotRegex(text(path), r"risk that stays medium|workflow (change|file) (in a repository )?where his merge is the rule")
+        for path in ("roles/coder.md", "roles/groomer.md"):
+            self.assertIn("(coder-reference/pr-description.md#the-merge-line)", text(path))
+        self.assertIn('"The merge line" of roles/coder-reference/pr-description.md', text("profiles/routines/coder.md"))
+        self.assertIn("Every description gives a risk level", text("roles/coder.md"))
+
     def test_groomer_splits_a_risky_ticket_into_ordered_children(self):
         t = text("skills/groom/SKILL.md")
         self.assertIn("**Risk.** Fails with class `too big`", t)

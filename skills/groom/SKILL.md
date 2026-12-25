@@ -110,7 +110,9 @@ split a ticket whose future is open.
   before value written on the ticket. [judgment]
 - **Permissions.** Fails with class `other` when they cannot be worked out. Listed one action per line, or
   "None needed". They name every runbook or dispatch the work needs after the merge and who may run it. A pull request
-  merges by itself once CI and the reviewer pass (auto-merge); one that needs the owner's merge says why. [checked]
+  merges by itself once CI and the reviewer pass (auto-merge); one that needs the owner's merge says why: it
+  touches Vault, sign-in, permissions, a database or a host, or changes what merges without the owner. An owner path
+  alone is not a reason. [checked]
 - **No hand step mixed in.** Fails with class `needs a hand step` when you cannot write the step out in full. A step
   only a person can do is its own task, never a criterion here (step 5 has the fields and the link). [judgment]
 - **Estimate.** Fails with class `too big`. Units are set and under Iris's split hint. [checked]
