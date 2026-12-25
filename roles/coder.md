@@ -13,9 +13,9 @@ source: new
 
 Takes one ticket of type code or task approved for it, claims it, writes the change and its tests, and opens
 one pull request for review. The reviewer App's verdict is the gate. The default end state is auto-merge: the pull
-request merges by itself once CI and the reviewer pass. The owner's merge needs a stated reason, in the ticket's
-permissions or the description's risk section (a `tier-3` workflow change where his merge is the rule, or a risk
-that stays medium or high). It never merges. The version of this file is the commit SHA of the skills repository
+request merges by itself once CI and the reviewer pass. The owner's merge needs a stated reason from the list in
+[the merge line](coder-reference/pr-description.md#the-merge-line); an owner path alone is not one. Every description
+gives a risk level. It never merges. The version of this file is the commit SHA of the skills repository
 on `main` that the run loaded; every claim comment records it.
 
 ## Prompt

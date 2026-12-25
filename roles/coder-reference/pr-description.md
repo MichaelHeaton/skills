@@ -30,4 +30,17 @@ request template, where it has one, adds its sections after `## Summary`.
   (a backup restore, or it cannot be undone). A high-risk change does not go up as one pull request: hand it back to
   the groomer.
 
-`## Risk:` is the first line: nothing above it, not a title, a badge or a blank heading.
+`## Risk:` is the first line: nothing above it, not a title, a badge or a blank heading. Always give a level: a
+description without one waits for the owner.
+
+## The merge line
+
+The normal line is `auto-merge after CI and the reviewer pass`. A line that asks for the owner's merge can hold the pull
+request for him, so write `owner's merge, because <reason>` only when one of these is true, and name which:
+
+- the ticket says the pull request needs the owner's merge, and an owner path is not the only reason it gives;
+- it touches Vault, sign-in, permissions, a database or a host;
+- it changes what merges without him.
+
+"It touches an owner path" is not a reason on its own, and neither is the rating. The merge train reads the paths and
+the risk itself and holds what needs him.
