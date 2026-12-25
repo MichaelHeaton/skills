@@ -90,7 +90,8 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    Keep it to the files the Nit rows name, do not merge the default branch in unless it conflicts or a required
    check needs it, and pass `--behind-ok` to the pre-push gate: PR Review Sweep then keeps the approval once the
    required checks pass (homelab-infra runbook `pr-review-sweep`, Nit fixes with no second review, which also lists
-   the pushes that get a full review anyway). The merge waits only a limited time for this push, so do it at once.
+   the pushes that get a full review anyway). The merge does not wait for this push, so do it at once. If Agent Author
+   PR refuses it because it would drop the approval or the pull request merged, stop and do not send it again.
    Read a failing check's log before fixing it: a Woodpecker check (its status links to
    woodpecker.specterrealm.com) through the agent connector's read-only `woodpecker_step_log` (`repo` the repository
    name, `pipeline` the number at the end of the status link, `step` the failing step or left out for every step); a

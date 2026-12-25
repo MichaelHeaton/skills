@@ -111,7 +111,7 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
      missing required check, a conflict and an unmet criterion are tagged Important, never Nit.
    - A review whose only open findings are Nits is `Verdict: ready to merge`. List every Nit for the coder, as a
      Findings row and a line comment, and name in its Where cell, in backticks, every file its fix may touch. On a
-     pull request by the coding-agents App the coder fixes them in the same pull request, within a time limit, with no
+     pull request by the coding-agents App the coder fixes them in the same pull request, while the merge does not wait, with no
      second model review; on one Michael opened, they are left for him to act on.
    - Otherwise `Verdict: changes needed`. On a pull request by the coding agents App this starts the coder (at most 3
      rounds); on any other author no coder will fix it, so write the findings for the owner.
