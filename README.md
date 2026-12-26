@@ -40,7 +40,7 @@ Tests: `python3 -m unittest scripts.tests.test_gateway_skills scripts.tests.test
 
 ## Grooming
 
-[skills/groom](skills/groom/SKILL.md) is the Groom lane: it takes one accepted ticket of any type and ends with it groomed, split, handed back with one reason class, or recommended for closing. A person can run it by hand; the role [roles/groomer.md](roles/groomer.md) runs it on code and bug tickets and adds only the agent's scope, access and stops. Each check is marked checked (a rule a program could decide) or judgment. Tests: `python3 -m unittest scripts.tests.test_skill_groom`; scenarios: `python3 scripts/skill_fixtures.py --skill groom`. [scripts/groom_check.py](scripts/groom_check.py) decides the checked rules from saved ticket JSON and the skill runs it first; a new checked rule fails `python3 -m unittest scripts.tests.test_groom_check` until the script knows it.
+[skills/groom](skills/groom/SKILL.md) is the Groom lane: it takes one accepted ticket of any type and ends with it groomed, split, handed back with one reason class, or recommended for closing. A person can run it by hand; the role [roles/groomer.md](roles/groomer.md) runs it on code and bug tickets and adds only the agent's scope, access and stops. Each check is marked checked (a rule a program could decide) or judgment. Tests: `python3 -m unittest scripts.tests.test_skill_groom`; scenarios: `python3 scripts/skill_fixtures.py --skill groom`. [scripts/groom_check.py](scripts/groom_check.py) decides the checked rules from saved ticket JSON and the skill runs it first (it exits 2 when the ticket lacks `blocked_by`, `waits`, `waiting` or `lease`, or a linked one lacks `blocked_by`); a new checked rule fails `python3 -m unittest scripts.tests.test_groom_check` until the script knows it.
 
 ## Update risk evaluation
 
@@ -229,8 +229,9 @@ prints what to fix when:
   the hit, or list the token in the description under `## Old wording kept on purpose` as a bullet naming it with
   a reason of a few words; the section is not checked as a description of the diff. It runs only with `--body`.
   Prose that no longer holds but does not carry the old token stays with the reviewer;
-- **the ticket** (`--ticket ticket.json --run-id <session id>`, the coder's fresh `get_ticket` read) shows a hold,
-  a close, a block or a wait other than Iris's automatic `pr` wait; an owner comment since the claim that no comment
+- **the ticket** (`--ticket ticket.json --run-id <session id>`, the coder's fresh `get_ticket` read) lacks
+  `status`, `blocked_by`, `waits`, `waiting` or `lease` (there and empty means none; a held `lease` does not refuse), or shows
+  a hold, a close, a block or a wait other than Iris's automatic `pr` wait; an owner comment since the claim that no comment
   quotes (a short one in a `>` line); a ticked criterion with no comment since the claim that names
   `Criterion N`, quotes its verify command and has a fenced output block; a follow-up or "later" in the description with no ticket ref; or a change to an
   approved file under `docs/design/` with no `sign-off: approved` line in an owner comment;

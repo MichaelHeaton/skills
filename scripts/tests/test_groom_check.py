@@ -16,7 +16,8 @@ SKILL = (ROOT / "skills" / "groom" / "SKILL.md").read_text(encoding="utf-8")
 def ticket(**over):
     base = {"ref": "EX-1", "type": "code", "status": "backlog", "title": "Fix it", "product": "p", "project": "PRJ-1",
             "description": "Change `a/b.py`.", "criteria": [{"text": "done", "verify": "pytest passes"}],
-            "permissions": ["None needed"], "estimate_units": 2}
+            "permissions": ["None needed"], "estimate_units": 2,
+            "blocked_by": [], "waits": [], "waiting": False, "lease": None}
     return {**base, **over}
 
 
@@ -176,6 +177,48 @@ class CommandLine(unittest.TestCase):
     def test_exit_codes_for_a_failed_step_and_an_unreadable_file(self):
         self.assertEqual(self.run_main(json.dumps(ticket(permissions=[])))[0], 1)
         self.assertEqual(self.run_main("not json")[0], 2)
+
+
+class MissingFields(unittest.TestCase):
+    def run_main(self, *tickets):
+        with tempfile.TemporaryDirectory() as d:
+            paths = []
+            for n, data in enumerate(tickets):
+                paths.append(str(Path(d) / f"{n}.json"))
+                Path(paths[-1]).write_text(json.dumps(data))
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = gc.main(paths)
+        return code, out.getvalue(), err.getvalue()
+
+    def without(self, field, **over):
+        data = ticket(**over)
+        del data[field]
+        return data
+
+    def test_a_ticket_without_a_field_stops_the_check_and_names_it(self):
+        for field in ("blocked_by", "waits", "waiting", "lease"):
+            code, out, err = self.run_main(self.without(field))
+            self.assertEqual((code, out), (2, ""), field)
+            self.assertIn(f"EX-1 has no `{field}` field", err)
+
+    def test_a_linked_ticket_without_blocked_by_stops_the_check(self):
+        code, out, err = self.run_main(ticket(), self.without("blocked_by", ref="EX-2"))
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("EX-2 has no `blocked_by` field", err)
+
+    def test_a_linked_ticket_needs_only_blocked_by(self):
+        linked = ticket(ref="EX-2")
+        for field in ("waits", "waiting", "lease"):
+            del linked[field]
+        self.assertEqual(self.run_main(ticket(), linked)[0], 0)
+
+    def test_empty_fields_give_the_same_answer_as_empty_lists(self):
+        plain = self.run_main(ticket(), ticket(ref="EX-2"))
+        self.assertEqual(plain[0], 0)
+        for empty in (None, False):
+            fields = dict.fromkeys(("blocked_by", "waits", "waiting", "lease"), empty)
+            self.assertEqual(self.run_main(ticket(**fields), ticket(ref="EX-2", blocked_by=empty)), plain)
 
 
 class KnowsTheSkill(unittest.TestCase):

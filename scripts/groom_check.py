@@ -3,8 +3,10 @@
 
 Usage: python3 scripts/groom_check.py TICKET.json [LINKED.json ...] [--repo CHECKOUT]
 The first file is the ticket being groomed, the rest the tickets it links to, each as the ticket read returned it
-(with or without its `ticket` wrapper). It never calls Iris. Each line is `<verdict>\t<step>\t<detail>`.
-Exit codes: 0 no step failed, 1 a step failed, 2 a file could not be read as a ticket.
+(with or without its `ticket` wrapper). The first needs `blocked_by`, `waits`, `waiting` and `lease`, each linked
+one `blocked_by`: a field that is there and empty means none, a missing one is an error. It never calls Iris.
+Each line is `<verdict>\t<step>\t<detail>`.
+Exit codes: 0 no step failed, 1 a step failed, 2 a file could not be read as a ticket or lacks a needed field.
 """
 import argparse
 import json
@@ -14,6 +16,8 @@ from pathlib import Path
 
 PASS, FAIL, LOOK = "pass", "fail", "needs a look"
 SPLIT_HINT_UNITS = 8
+TICKET_FIELDS = ("blocked_by", "waits", "waiting", "lease")
+LINKED_FIELDS = ("blocked_by",)
 
 REPO_NAMES = ["agent-terrarium", "agentic-workspace", "ai-skills", "claude-skills", "harness-mods",
               "homelab-dispatch", "homelab-infra", "minecraft-modpack-cp-verdant", "minecraft-modpack-family",
@@ -36,12 +40,15 @@ class Board:
         self.tickets = {t["ref"]: t for t in [*linked, ticket] if t.get("ref")}
 
 
-def load(path):
+def load(path, needed):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if isinstance(data, dict) and isinstance(data.get("ticket"), dict):
         data = data["ticket"]
     if not isinstance(data, dict) or not data.get("ref"):
         raise ValueError(f"{path}: no ticket with a ref")
+    missing = ", ".join(f"`{field}`" for field in needed if field not in data)
+    if missing:
+        raise ValueError(f"{path}: {data['ref']} has no {missing} field, so the check cannot tell it is empty")
     return data
 
 
@@ -308,7 +315,7 @@ def main(argv=None):
         print(f"groom-check: no such checkout: {a.repo}", file=sys.stderr)
         return 2
     try:
-        board = Board(load(a.ticket), [load(p) for p in a.linked])
+        board = Board(load(a.ticket, TICKET_FIELDS), [load(p, LINKED_FIELDS) for p in a.linked])
     except (OSError, ValueError) as e:
         print(f"groom-check: {e}", file=sys.stderr)
         return 2
