@@ -48,7 +48,8 @@ def load(path, needed):
         raise ValueError(f"{path}: no ticket with a ref")
     missing = ", ".join(f"`{field}`" for field in needed if field not in data)
     if missing:
-        raise ValueError(f"{path}: {data['ref']} has no {missing} field, so the check cannot tell it is empty")
+        raise ValueError(f"{path}: {data['ref']} has no {missing} field, so the check cannot tell it is empty: "
+                         "save the whole ticket read")
     return data
 
 

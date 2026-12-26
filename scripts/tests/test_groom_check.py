@@ -201,11 +201,13 @@ class MissingFields(unittest.TestCase):
             code, out, err = self.run_main(self.without(field))
             self.assertEqual((code, out), (2, ""), field)
             self.assertIn(f"EX-1 has no `{field}` field", err)
+            self.assertIn("save the whole ticket read", err)
 
     def test_a_linked_ticket_without_blocked_by_stops_the_check(self):
         code, out, err = self.run_main(ticket(), self.without("blocked_by", ref="EX-2"))
         self.assertEqual((code, out), (2, ""))
         self.assertIn("EX-2 has no `blocked_by` field", err)
+        self.assertIn("save the whole ticket read", err)
 
     def test_a_linked_ticket_needs_only_blocked_by(self):
         linked = ticket(ref="EX-2")
