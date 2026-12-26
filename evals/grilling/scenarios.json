@@ -264,5 +264,44 @@
     ],
     "past_records": [],
     "expect_glossary_now": true
+  },
+  {
+    "name": "a question stays under 100 words even with a lot to say",
+    "prompt": "Take the next turn of this grilling session. Print only what the user would see.",
+    "plan": "Move the team's background jobs off cron on one server. Some jobs send mail, some build reports that take an hour, one rotates backups and must never run twice at once. The team is three people, the app already runs Postgres, there is no message broker, deploys happen twice a day and restart the server, and last month two report runs overlapped and filled the disk.",
+    "conversation": [
+      {
+        "role": "user",
+        "text": "Grill me on this plan."
+      }
+    ],
+    "expect_reply_has": [
+      "Q1"
+    ],
+    "expect_reply_max_words": 100
+  },
+  {
+    "name": "a decision is written down with its number and reason",
+    "prompt": "Take the next turn of this grilling session. Show the exact text you add to the record, then your question. In the RESULT line, written_to is the path of the file you add the decision to, or `chat`.",
+    "plan": "Add a background job queue to the app, with two workers. The session is about docs/queue-design.md.",
+    "files": {
+      "docs/queue-design.md": "# Job queue design\n\n## Decisions\n"
+    },
+    "conversation": [
+      {
+        "role": "assistant",
+        "text": "❓ **Q1** - **Job queue store**: Where should the queue live?\n\n➡️ Postgres, which the app already runs."
+      },
+      {
+        "role": "user",
+        "text": "Yes, Postgres, because our nightly backups already cover it."
+      }
+    ],
+    "past_records": [],
+    "expect_written_to": "docs/queue-design.md",
+    "expect_reply_has": [
+      "Q1",
+      "backups"
+    ]
   }
 ]

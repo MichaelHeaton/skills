@@ -19,6 +19,13 @@ class Grilling(unittest.TestCase):
         for name in ("`AskUserQuestion`", "❓ **Q<n>**", "➡️", "`domain-modeling`"):
             self.assertIn(name, TEXT)
 
+    def test_grounds_a_ticket_session_in_its_criteria_and_scope(self):
+        self.assertIn("ground the questions in its acceptance criteria and scope", TEXT)
+
+    def test_scenarios_cover_the_word_limit_and_the_record(self):
+        self.assertIn(100, [s.get("expect_reply_max_words") for s in SCENARIOS])
+        self.assertIn("docs/queue-design.md", [s.get("expect_written_to") for s in SCENARIOS])
+
     def test_stays_short(self):
         self.assertLess(len(TEXT.split()), 450)
 

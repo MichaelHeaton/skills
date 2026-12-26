@@ -79,6 +79,12 @@ class Grade(unittest.TestCase):
         self.assertEqual(sf.grade(s, "grade D"), [])
         self.assertEqual(len(sf.grade(s, "web link")), 2)
 
+    def test_max_words_counts_the_output_without_its_result_line(self):
+        s = {"name": "x", "expect_reply_has": ["a"], "expect_reply_max_words": 3}
+        self.assertEqual(sf.grade(s, 'a b c\nRESULT: {"not": "counted"}'), [])
+        self.assertEqual(sf.grade(s, "a b c d"), ["expect_reply_max_words: 4 words, at most 3"])
+        self.assertTrue(sf.grade({"name": "x", "expect_reply_max_words": 3}, ""))
+
     def test_scalar_expectations_read_the_last_result_line(self):
         s = {"name": "x", "expect_work_type": "unplanned_work"}
         self.assertEqual(sf.grade(s, 'RESULT: {"work_type": "unplanned_work"}'), [])

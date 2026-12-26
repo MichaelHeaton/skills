@@ -45,5 +45,7 @@ stands. If none does, move on without mentioning the search.
 
 A long session outlives your memory of it. As each answer lands, write down the decision with its number and reason, and
 what is still open: in the design doc or file the session is about, or in the chat when there is none. In a repository, use
-the `domain-modeling` skill as well, so a settled term reaches the glossary in the same turn. Say what should change on a
-ticket before you change it.
+the `domain-modeling` skill as well, so a settled term reaches the glossary in the same turn.
+
+When the session is tied to a ticket, ground the questions in its acceptance criteria and scope. Say what should change on
+it before you change it.
