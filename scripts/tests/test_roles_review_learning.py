@@ -34,6 +34,19 @@ class CoderRule(unittest.TestCase):
         self.assertFalse((ROOT / "roles" / "pr-fixer.md").exists())
 
 
+class CheckableMark(unittest.TestCase):
+    def test_coder_reads_the_checkable_mark_from_the_source_column(self):
+        t = re.sub(r"\s+", " ", role("coder.md"))
+        self.assertIn("A finding whose Source in the review is not `judgement` is `checkable`", t)
+        self.assertNotIn("the reviewer tagged `checkable`", t)
+
+    def test_reviewer_and_layout_say_the_source_carries_the_mark(self):
+        for name, said in (("pr-reviewer.md", "The review shows the mark in the finding's Source"),
+                           ("pr-review-layout.md", "any other Source means `checkable`")):
+            with self.subTest(name):
+                self.assertIn(said, re.sub(r"\s+", " ", role(name)))
+
+
 class ReviewerRule(unittest.TestCase):
     def test_reviewer_marks_every_finding_checkable_or_judgement(self):
         t = re.sub(r"\s+", " ", role("pr-reviewer.md"))

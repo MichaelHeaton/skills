@@ -4,7 +4,8 @@
 The QA role runs this on a skill PR after the PR reviewer approves the current head and before merge (roles/qa.md).
 Scenarios are the files the repo already keeps, evals/<skill>/*.json: a JSON list of objects, each with a `name`,
 the fixture data the skill would otherwise read from a tool, and `expect_*` keys. A role's scenarios,
-evals/<role>/*.json, run against roles/<role>.md when there is no skills/<role>/SKILL.md. How to add one: the
+evals/<role>/*.json, run against roles/<role>.md when there is no skills/<role>/SKILL.md, except routine.json, which
+runs against profiles/routines/<role>.md and the files that prompt reads (ROUTINE_REFERENCES). How to add one: the
 "Skill fixture runs" section of README.md.
 
 Usage:
@@ -37,6 +38,8 @@ PR_REF = re.compile(r"^([\w.-]+)/([\w.-]+)#(\d+)$")
 RESULT_LINE = re.compile(r"^RESULT:\s*(\{.*\})\s*$", re.M)
 DEFAULT_RUNNER = "claude -p --tools '' --strict-mcp-config"
 DEFAULT_RUNS = 3
+ROUTINE_FIXTURE = "routine.json"
+ROUTINE_REFERENCES = {"pr-reviewer": ("roles/pr-reviewer-reference/finding-tickets.md",)}
 
 PROMPT = """You are running the skill below on a test fixture. This is a fixture run, not real work.
 
@@ -61,15 +64,32 @@ RESULT_RULE = "\nEnd your answer with one line: `RESULT: ` then a JSON object wi
 
 
 def skills_from_paths(paths, root=ROOT):
-    """Skill names that the changed paths touch, in first-seen order; a role file counts when evals/<role>/ exists."""
+    """Skill names that the changed paths touch, in first-seen order; a role file counts when evals/<role>/ exists,
+    a routine prompt or one of its references when evals/<role>/routine.json does."""
+    routines = {path: name for name in (d.name for d in (root / "evals").glob("*"))
+                if (root / "evals" / name / ROUTINE_FIXTURE).is_file() for path in routine_paths(name)}
     names = []
     for p in paths:
         m = PATH_SKILL.match(p)
         r = PATH_ROLE.match(p)
-        name = m.group(1) if m else r.group(1) if r and (root / "evals" / r.group(1)).is_dir() else None
+        role = r.group(1) if r and (root / "evals" / r.group(1)).is_dir() else None
+        name = m.group(1) if m else role or routines.get(p)
         if name and name not in names:
             names.append(name)
     return names
+
+
+def routine_paths(name):
+    return (f"profiles/routines/{name}.md", *ROUTINE_REFERENCES.get(name, ()))
+
+
+def source_files(skill, fixture, root=ROOT):
+    """The files whose text one fixture file runs against, or [] when any of them is missing."""
+    if fixture == ROUTINE_FIXTURE:
+        paths = [root / p for p in routine_paths(skill)]
+    else:
+        paths = [source_file(skill, root)]
+    return paths if all(p and p.is_file() for p in paths) else []
 
 
 def source_file(skill, root=ROOT):
@@ -193,14 +213,16 @@ def run(skills, runner=DEFAULT_RUNNER, runs=DEFAULT_RUNS, timeout=600, dry_run=F
             print(f"NO FIXTURES {skill}: no evals/{skill}/*.json", file=out)
             no_fixtures.append(skill)
             continue
-        skill_md = source_file(skill, root)
         for f in files:
             label = f"{skill}/{f.name}"
-            if skill_md is None:
-                print(f"FAIL {label}: skills/{skill}/SKILL.md and roles/{skill}.md are missing", file=out)
+            sources = source_files(skill, f.name, root)
+            if not sources:
+                wanted = (", ".join(routine_paths(skill)) if f.name == ROUTINE_FIXTURE
+                          else f"skills/{skill}/SKILL.md or roles/{skill}.md")
+                print(f"FAIL {label}: missing source file, needs {wanted}", file=out)
                 failed += 1
                 continue
-            skill_text = skill_md.read_text(encoding="utf-8")
+            skill_text = "\n".join(p.read_text(encoding="utf-8") for p in sources)
             for scenario in json.loads(f.read_text(encoding="utf-8")):
                 prompt = build_prompt(skill_text, scenario)
                 name = scenario.get("name", "(unnamed)")
@@ -226,7 +248,7 @@ def run(skills, runner=DEFAULT_RUNNER, runs=DEFAULT_RUNS, timeout=600, dry_run=F
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("paths", nargs="*", help="changed paths (skills/<name>/..., evals/<name>/... or roles/<name>.md)")
+    ap.add_argument("paths", nargs="*", help="changed paths (skills/<name>/..., evals/<name>/..., roles/<name>.md or a routine's files)")
     ap.add_argument("--pr", help="owner/repo#number: read its changed paths with gh api")
     ap.add_argument("--skill", action="append", default=[], help="a skill name (repeatable)")
     ap.add_argument("--runner", default=DEFAULT_RUNNER)

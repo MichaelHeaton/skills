@@ -86,7 +86,9 @@ example `report_rows`), and at least one `expect_*` key, which the model never s
 
 A role is tested the same way: `evals/<role>/` scenarios run against `roles/<role>.md` when there is no
 `skills/<role>/SKILL.md`, and a changed `roles/<role>.md` counts as a changed skill once that folder exists
-(`evals/coder`, `evals/groomer` and `evals/pr-reviewer` today). Name the allowed values of a `RESULT` key in the
+(`evals/coder`, `evals/groomer` and `evals/pr-reviewer` today). A file named `routine.json` there tests the live
+routine instead: its scenarios run against `profiles/routines/<role>.md` plus the files that prompt reads
+(`ROUTINE_REFERENCES` in the script), and a change to any of those selects the role's scenarios. Name the allowed values of a `RESULT` key in the
 scenario's `prompt`, so a correct answer is not failed for its wording.
 
 A single string counts as a one-item list for `expect_lines`, `_has` and `_lacks`. A scenario fails unless it has at

@@ -67,7 +67,8 @@ ticking only with evidence (rule 8). Then:
 
 ## Skill fixture run (skill pull requests)
 
-A pull request in this repository that changes a skill (`skills/<name>/` or `evals/<name>/`) also gets a fixture run
+A pull request in this repository that changes a skill (`skills/<name>/` or `evals/<name>/`), or a role or routine
+file that has scenarios (README.md, Skill fixture runs), also gets a fixture run
 before merge, so the expensive model run happens once, on the version the reviewer approved, and not on every review
 round. Cheap structural checks stay with the coder and CI. This is the one case where this role reads an open pull
 request instead of a merged one; it still changes nothing in it.

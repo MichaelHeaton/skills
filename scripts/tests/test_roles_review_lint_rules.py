@@ -18,9 +18,11 @@ def routine_prompt():
     return re.sub(r"\s+", " ", re.search(r"```text\n(.*?)\n```", text, re.S).group(1))
 
 
-ROLE = flat("roles/pr-reviewer.md")
+FILING = "roles/pr-reviewer-reference/finding-tickets.md"  # the one copy of the filing steps, for the role and the routine
+ROLE = flat("roles/pr-reviewer.md") + " " + flat(FILING)
 MANAGED = flat("profiles/managed-agents/agents/pr-reviewer.md")
-ROUTINE = routine_prompt()
+PROMPT = routine_prompt()
+ROUTINE = PROMPT + " " + flat(FILING)
 ALL = {"role": ROLE, "managed": MANAGED, "routine": ROUTINE}
 
 
@@ -54,7 +56,7 @@ class LintRuleTickets(unittest.TestCase):
     def test_dedupe_searches_first_and_never_reads_an_error_as_not_found(self):
         for name, text in ALL.items():
             with self.subTest(name):
-                self.assertIn("search open SKILLS tickets labeled `lint-rule` whose title starts `Lint rule:`", text)
+                self.assertIn("search open skills tickets labeled `lint-rule` whose title starts `lint rule:`", text.lower())
                 self.assertIn("<repo>#<pr> @ <sha>: <path:line>", text)
                 self.assertIn("not found", text)
                 self.assertIn("unfiled rule", text)
@@ -63,7 +65,7 @@ class LintRuleTickets(unittest.TestCase):
         for name, text in (("role", ROLE), ("routine", ROUTINE)):
             with self.subTest(name):
                 for part in ("labels `lint-rule`, `code-review` and `friction`", "product skills", "priority low",
-                             "the proposed hook", "false-positive risks"):
+                             "proposed hook", "false-positive risks"):
                     self.assertIn(part, text)
 
     def test_new_rule_ticket_names_its_origin(self):
@@ -76,18 +78,17 @@ class LintRuleTickets(unittest.TestCase):
         self.assertGreaterEqual(ROLE.count("origin the pull request's ticket"), 2, "step 7 and the Access entry")
 
     def test_repo_specific_checks_stay_per_repo(self):
-        self.assertIn("A check only one repository can run", ROLE)
-        self.assertIn("A check only one repository can run stays a prevention ticket", ROUTINE)
+        self.assertIn("**Only this repository can run the check**", flat(FILING))
+        self.assertIn("the prevention ticket is enough, for a repo-local hook", flat(FILING))
         self.assertIn("a check only one repository can run, keeps only its prevention ticket", MANAGED)
 
     def test_reviewer_never_grooms_or_closes_rule_tickets(self):
-        self.assertIn("Do not groom, approve for the coder, change the priority of or close a `Lint rule:` ticket", ROLE)
-        self.assertIn("Never groom, approve for the coder, change the priority of or close a `Lint rule:` ticket",
-                      ROUTINE)
+        self.assertIn("Never groom, fix, approve for the coder, change the priority of or close any of them", flat(FILING))
 
     def test_api_runner_lists_the_rule_instead_of_filing(self):
-        self.assertIn("On the API runner, which has no ticket create, file no `Lint rule:` ticket and list each rule "
-                      "you would file", ROUTINE)
+        self.assertIn("It has no report tool and no ticket create", PROMPT)
+        self.assertIn("file no class, prevention or lint-rule ticket, and list the unfiled class counts, causes with "
+                      "their checks, and lint rules (cause and proposed hook) in the step 6 comment", PROMPT)
 
     def test_access_lists_the_lint_rule_writes_and_nothing_else(self):
         self.assertIn("create a lint-rule ticket in SKILLS", ROLE)
@@ -97,7 +98,7 @@ class LintRuleTickets(unittest.TestCase):
         self.assertIn("create nothing else", ROLE)
         self.assertIn("create a lint-rule ticket in SKILLS", MANAGED)
         self.assertIn("create nothing else", MANAGED)
-        self.assertIn("create nothing else", ROUTINE)
+        self.assertIn("create nothing else", PROMPT)
 
     def test_ticket_comment_reports_lint_rules(self):
         self.assertIn("lint rules <hooks named, Lint rule refs filed or linked, unfiled rules, repo not on shared lint "
@@ -105,7 +106,7 @@ class LintRuleTickets(unittest.TestCase):
         self.assertIn("and the lint rules (hooks named as covering a finding", ROLE)
 
     def test_reason_is_recorded_in_a_decision_file(self):
-        self.assertIn("docs/decisions/review-findings-need-checks.md", ROLE)
+        self.assertIn("docs/decisions/review-findings-need-checks.md", flat(FILING))
         decision = flat("docs/decisions/review-findings-need-checks.md")
         self.assertIn("Shared lint rules from repeated findings", decision)
 

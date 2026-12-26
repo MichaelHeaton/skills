@@ -19,9 +19,11 @@ def routine_prompt():
     return re.sub(r"\s+", " ", re.search(r"```text\n(.*?)\n```", text, re.S).group(1))
 
 
-ROLE = flat("roles/pr-reviewer.md")
+FILING = "roles/pr-reviewer-reference/finding-tickets.md"  # the one copy of the filing steps, for the role and the routine
+ROLE = flat("roles/pr-reviewer.md") + " " + flat(FILING)
 MANAGED = flat("profiles/managed-agents/agents/pr-reviewer.md")
-ROUTINE = routine_prompt()
+PROMPT = routine_prompt()
+ROUTINE = PROMPT + " " + flat(FILING)
 ALL = {"role": ROLE, "managed": MANAGED, "routine": ROUTINE}
 TITLE = "Prevent (<repo>): <cause>"
 
@@ -37,7 +39,7 @@ class PreventionTicket(unittest.TestCase):
     def test_ticket_names_the_specific_check(self):
         for name, text in ALL.items():
             with self.subTest(name):
-                self.assertIn("names the specific check that would have caught", text)
+                self.assertRegex(text, "names the specific check that would have caught")
                 for kind in ("a test", "a lint rule", "an AGENTS.md line", "a CI check"):
                     self.assertIn(kind, text)
 
@@ -55,21 +57,21 @@ class PreventionTicket(unittest.TestCase):
     def test_lookup_error_is_never_read_as_not_found(self):
         for name, text in ALL.items():
             with self.subTest(name):
-                self.assertIn("Never read an error as \"not found\"", text)
+                self.assertIn("never read an error as \"not found\"", text.lower())
 
     def test_routine_allows_only_class_and_prevention_tickets_beyond_comments(self):
         # Class tickets are allowed too: the role's Access section records the owner's decision.
-        self.assertIn("create nothing but class, prevention and lint-rule tickets", ROUTINE)
+        self.assertIn("create nothing but class, prevention and lint-rule tickets", PROMPT)
         self.assertNotIn("Never use any other Iris write:", ROUTINE)
-        self.assertIn("never change a ticket's status, labels, criteria, waits or any other field", ROUTINE)
+        self.assertIn("Never change a ticket's status, labels, criteria, waits or any other field", PROMPT)
 
     def test_routine_files_only_for_findings_new_in_this_round(self):
         # A finding kept open in step 4, or posted again after a description change (step 2), must not add another
         # comment and link to its prevention ticket each round, or repeat counts go up for the same finding.
-        self.assertIn("give every finding new in this round (Nits included) one prevention ticket", ROUTINE)
-        self.assertIn("A finding already posted in an earlier round, whether kept open in step 4 or posted again in a "
-                      "step 2 description-change review, gets no new class, prevention or lint-rule comment or link", ROUTINE)
-        self.assertIn("its row keeps the class, fix-at and `prevent: <REF>` it had", ROUTINE)
+        self.assertIn("when a finding is new in this round (Nits included), follow roles/pr-reviewer-reference/finding-tickets.md before you post", PROMPT)
+        self.assertIn("A finding already posted in an earlier round, whether kept open here or posted again after a "
+                      "description change, gets no new class, prevention or lint-rule comment or link", PROMPT)
+        self.assertIn("its row keeps the class, fix-at and `prevent: <REF>` it had", PROMPT)
 
     def test_class_tickets_stay(self):
         # Chesterton's fence: the class count stays; prevention tickets sit under it.
@@ -84,22 +86,19 @@ class OnePerCause(unittest.TestCase):
                 self.assertIn("same class and the same check would catch both", text)
                 self.assertIn("Search before filing", text)
         self.assertIn("A known cause gets no new ticket", ROUTINE)
-        self.assertIn("A known cause: file no new ticket", ROLE)
         self.assertIn("instead of a new ticket", MANAGED)
 
     def test_merged_into_ticket_is_reachable(self):
-        self.assertIn("closed prevention links and following each one's `duplicate_of`", ROUTINE)
+        self.assertIn("closed prevention links and follow each one's `duplicate_of` to an open ticket", ROUTINE)
         self.assertIn("closed prevention links and", " ".join(ROLE.split()))
         self.assertIn("`duplicate_of`", MANAGED)
 
     def test_code_check_is_filed_as_a_code_ticket(self):
-        self.assertIn("the ticket is type code, with origin the PR's ticket", ROUTINE)
-        self.assertIn("criteria each with a verify line", ROUTINE)
-        self.assertIn("it is type task", ROUTINE)
-        self.assertIn("type `code`, so the coder can take it", ROLE)
-        self.assertIn("origin is the pull request's ticket", ROLE)
-        self.assertIn("criteria, each with a verify line", ROLE)
-        self.assertIn("**Rule or wording only**", ROLE)
+        filing = flat(FILING)
+        self.assertIn("type `code`, with origin the pull request's ticket (Iris refuses a code ticket without an origin) "
+                      "and criteria each with a verify line", filing)
+        self.assertIn("**when its check is a rule or wording only** (an AGENTS.md, REVIEW.md or role-file line): type "
+                      "`task`", filing)
         for name, text in (("role", ROLE), ("managed", MANAGED)):
             with self.subTest(name):
                 self.assertIn("type `code` with origin the pull request's ticket and criteria with verify lines when "
@@ -128,7 +127,8 @@ class OnePerCause(unittest.TestCase):
 
     def test_reason_is_recorded_next_to_the_prompt(self):
         header = flat("profiles/routines/pr-reviewer.md").split("## Prompt")[0]
-        self.assertIn("The coder takes only code and bug tickets", header)
+        self.assertIn("docs/decisions/pr-reviewer-routine.md", header)
+        self.assertIn("The coder takes only code and bug tickets", flat("docs/decisions/pr-reviewer-routine.md"))
 
 
 if __name__ == "__main__":
