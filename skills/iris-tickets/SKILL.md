@@ -3,35 +3,38 @@ name: iris-tickets
 description: "Files or updates Iris tickets with the right work_type. Use whenever you create, file, triage or edit an Iris ticket, or when work is interrupted by something unplanned or you hit friction and need to record it. Always sets work_type; interrupts and on-the-spot friction are unplanned_work. Also use when giving someone a link to an Iris object (ticket, project, space, contact, wiki page, product or file)."
 ---
 
-# Iris tickets: work-type rules
+# Iris tickets
 
-Whenever you file or touch an Iris ticket, make sure it carries the correct `work_type`. The goal is that every ticket's `work_type` says truthfully whether the work was planned.
+The Iris tools say how each call works, and a refused call says what is missing. This is what they leave out.
 
-## Rules
+## Work type
 
-1. **Always set `work_type`.** Set it when you file a ticket, and check it when you edit one. Never leave it at a default or blank, and never copy it from the ticket you were working on without checking.
-2. **Anything that interrupts planned work is `unplanned_work`.** This includes friction you pick up on the spot: a tool, access or skill that blocks, slows or frustrates you mid-task, a broken check you trip over, or a request that has to be handled now and takes you off the planned task. File it as `unplanned_work`, not `internal_projects`, even if you fix it in the same sitting.
-3. **Planned work keeps its planned type.** A feature, improvement or chore someone asked for ahead of time, or that was groomed into the backlog before you started, is not unplanned, even when the request reaches you in the middle of other work and is for later. Do not mark it `unplanned_work` just because it is urgent.
-4. **Pick from the four Iris values.** Never invent one:
-   - `business_projects`: planned work for a customer or the business.
-   - `internal_projects`: planned work on our own systems, tools and skills.
-   - `changes`: a planned, routine change to something that already runs.
-   - `unplanned_work`: anything that interrupted planned work (rule 2).
-5. **When unsure, ask which came first.** If the work existed as a plan before the interruption, it is planned. If it appeared because something got in the way of a plan, it is unplanned.
+Set `work_type` on every ticket you file, and check it on every one you edit, so it says truthfully whether the work was
+planned. Which came first, the plan or the interruption?
 
-## Done
-
-The ticket you filed or edited shows a `work_type` you can justify with rule 2 or 3.
+- `unplanned_work`: it got in the way of a plan. That includes friction you hit mid-task, even when you fix it at once.
+- `internal_projects`: planned work on our own systems, tools and skills, features included. Urgent work is still planned
+  when it was asked for ahead, and so is a request that reaches you mid-task for later.
+- `business_projects`: planned work that an outside customer or the business asked for.
+- `changes`: a planned, routine change to something that already runs.
 
 ## Links
 
-Never guess a link. Use a link a tool returned, or a path listed in [references/links.md](references/links.md); read
-that file before you write one. For anything else, give the ref without a link.
+Give a link only when a tool returned it, or when the object's kind has a row in [references/links.md](references/links.md);
+read that file first. The kind decides, not how the ref looks. For any other kind, give the ref, say it has no link, and
+write no address at all.
+
+## House rules
+
+- **Work that turned out not to be needed** closes as `cancelled`, not `completed`. `completed` on code or bug needs a
+  merged pull request.
+- **A ticket sitting at `pr_open`** may have a pull request that merged. Look at the pull request before you call the work
+  unfinished; if it merged, record the merge and move the ticket on.
+- **A step only a person can do** gets the label `needs-lan-cli` when it needs a terminal on the home network, or
+  `needs-active-session` when the person only has to be in a live session, for example to approve a tool call.
+- **A project's tickets** come from a search with `project = PRJ-n`. Reading the project itself returns everything in it.
+- **When your changes show under a person's name**, say in the comment which session you are.
 
 ## Not covered yet
 
 Prevention answers and recurrence links for unplanned work depend on fields that Iris has not defined yet. This skill says nothing about them until those fields exist.
-
-## Evals
-
-Scenarios are in `evals/iris-tickets/scenarios.json`. Run each prompt against an agent that has this skill and check its `expect_*` keys: the `work_type` it files, or the link it gives.
