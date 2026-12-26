@@ -95,7 +95,8 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
 
    Also mark every finding `checkable` (a test or linter could catch that class of problem, so the coder adds one)
    or `judgement` (design, wording or a call only a reviewer can make), and name the check on the prevention
-   ticket of a `checkable` one. Give every finding a class and a fix-at from [review-finding-classes.md](review-finding-classes.md)
+   ticket of a `checkable` one. The review shows the mark in the finding's Source: `judgement` is judgement, and a
+   rule or a criterion is checkable. Give every finding a class and a fix-at from [review-finding-classes.md](review-finding-classes.md)
    (use `other` when no class fits). The fix-at is one of `linter`, `coder-hook`, `rule`, `grooming` or `none`. Write
    both in the finding's row (for example `[missing-test / coder-hook]`). Do step 7 before you send the review, so each
    finding that has a prevention ticket ends with `prevent: <REF>` in its row.

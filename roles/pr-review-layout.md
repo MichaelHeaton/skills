@@ -97,7 +97,8 @@ The Source cell is exactly one of these forms, and the finding's line comment na
   quoted or named as that file words it (a heading, a numbered rule or the rule's own words), not paraphrased.
 - `ticket: criterion <n>`: an acceptance criterion of the pull request's ticket, numbered from 1 in the ticket's order.
 - `judgement`: a call only a reviewer can make. This is the same as the reviewer's `judgement` mark, and the two
-  agree: Source `judgement` if and only if the finding is marked `judgement`.
+  agree: Source `judgement` if and only if the finding is marked `judgement`. The review has no other place for the
+  mark: any other Source means `checkable`.
 
 A `✅ Fixed` row keeps the Source the finding had. PR Review Post matches finding rows by their prefix only and does
 not read `findings_table_header` or `source_forms`, so the fourth column needs no change there and no new `version`.

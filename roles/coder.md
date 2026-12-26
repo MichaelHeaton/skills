@@ -79,7 +79,8 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    (a) add a test or deterministic check that fails on the old code and passes on the fix, naming the finding in
    the test (its name or a comment), so the same class of problem is caught before review next time; or
    (b) say why no deterministic check fits (judgement, design, wording) and record the finding as `judgement`.
-   A finding the reviewer tagged `checkable` needs (a), or a reason on the thread why it cannot be checked. Run the
+   A finding whose Source in the review is not `judgement` is `checkable`: it needs (a), or a reason on the thread
+   why it cannot be checked. Run the
    new test against the old code and keep the failing output, then against the fix. Never weaken, skip, disable or
    loosen an existing test or check to make a finding go away; a check that is wrong is fixed in its own change
    with a reason on the ticket. A finding you defer goes to a linked ticket, named on the thread. Stop after three
