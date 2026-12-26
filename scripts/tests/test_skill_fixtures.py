@@ -3,6 +3,7 @@ fail per scenario; a skill with no scenarios is reported as no fixtures, not as 
 Run: python3 -m unittest scripts.tests.test_skill_fixtures -v"""
 import io
 import json
+import re
 import shlex
 import sys
 import tempfile
@@ -103,7 +104,7 @@ class Routine(unittest.TestCase):
             for path in ("profiles/routines/pr-reviewer.md", "roles/pr-reviewer-reference/finding-tickets.md"):
                 with self.subTest(path=path):
                     self.assertEqual(sf.skills_from_paths([path], root), ["pr-reviewer"])
-            self.assertEqual(sf.skills_from_paths(["profiles/routines/coder.md"], root), [])
+            self.assertEqual(sf.skills_from_paths(["profiles/routines/groomer.md"], root), [])
 
     def test_a_missing_reference_fails_the_routine_scenarios(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -118,6 +119,17 @@ class Routine(unittest.TestCase):
         texts = [p.read_text(encoding="utf-8") for p in sf.source_files("pr-reviewer", "routine.json")]
         self.assertIn("You are the PR reviewer agent", texts[0])
         self.assertIn("# Tickets for review findings", texts[1])
+
+    def test_every_file_the_coder_prompt_names_is_loaded_and_selects_its_scenarios(self):
+        prompt = (sf.ROOT / "profiles" / "routines" / "coder.md").read_text(encoding="utf-8")
+        named = {f"roles/coder-reference/{name}" for name in re.findall(r"([\w-]+\.md)", prompt)
+                 if (sf.ROOT / "roles" / "coder-reference" / name).is_file()}
+        self.assertTrue(named)
+        self.assertEqual(named - set(sf.routine_paths("coder")), set())
+        for path in sorted(named):
+            with self.subTest(path=path):
+                self.assertEqual(sf.skills_from_paths([path]), ["coder"])
+        self.assertTrue(sf.source_files("coder", "routine.json"))
 
 
 class Grade(unittest.TestCase):

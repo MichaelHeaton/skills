@@ -49,13 +49,11 @@ RULES = read("rules/coordinator-agent-rules.md")
 REVIEWER_FILES = {"routine": REVIEWER_ROUTINE, "role": REVIEWER_ROLE, "managed": MANAGED}
 
 
-
 OPEN_PR = CODER_CASES["open-pull-request"]
 MERGE_MAIN = CODER_CASES["merge-main"]
 
 
 def section(text, heading):
-    """The text under one `## heading` of a reference file, on one line."""
     match = re.search(rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)", text, re.S | re.M)
     assert match, f"no section {heading!r}"
     return re.sub(r"\s+", " ", match.group(1))
