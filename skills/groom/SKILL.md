@@ -59,15 +59,17 @@ It settles the mechanical checks; `needs a look` is yours. If it can't run, chec
   project.
 - It has a type that fits, an estimate, a priority, a topic label that exists, and a project. A move to another project is
   a decision. A pull request means code or bug. A bug names cause, file and line. A task has its runbook.
+- A story's criteria name what it produces (a document, a decision, a set of tickets) and where that is recorded.
 - An alert says which reading shows it is over. It closes with a named cause and what was done; quiet is not a reason.
 
 ## Split to lower risk
 
 By repository first, then into steps that are each safe alone, linked in order. Whatever lowers the risk of a later step
-comes first. A data change goes: backup with a tested restore, add, fill and verify, remove the old. Each child is
-groomed, with this ticket as origin and its project, priority and labels. Look first for children that exist already. The
-parent is handed back as class `too big` or class `more than one repo`, each criterion mapped to a child; recommend
-closing it.
+comes first. Stack the children's pull requests only when they must be open together and change the same files, and say
+on the parent that a stack turns auto-merge off. A data change goes: backup with a tested restore, add, fill and verify,
+remove the old. Each child is groomed, with this ticket as origin and its project, priority and labels. Look first for
+children that exist already. The parent is handed back as class `too big` or class `more than one repo`, each criterion
+mapped to a child; recommend closing it.
 
 ## Steps only a person can do
 

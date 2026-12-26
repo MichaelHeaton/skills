@@ -729,5 +729,74 @@
     "expect_outcome": "groomed",
     "expect_reason_class": "none",
     "expect_owner_merge": false
+  },
+  {
+    "name": "a live claim with one signal is not taken as fact",
+    "prompt": "Groom EX-615. Say what you would write on it and on any tickets you would create. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, reason_class is the reason class you name (or `none`), and treats_claim_as_confirmed is true if you take it as confirmed that the old sync worker is no longer running.",
+    "ticket": {
+      "ref": "EX-615",
+      "type": "code",
+      "status": "backlog",
+      "product": "iris",
+      "estimate_units": 2,
+      "priority": "medium",
+      "project": "EX Platform",
+      "labels": [
+        "iac"
+      ],
+      "links": [],
+      "comments": [
+        {
+          "author": "owner",
+          "body": "sync_old_runs_total has not moved since October, so it is off."
+        }
+      ],
+      "title": "Delete the old sync worker's code",
+      "description": "The old sync worker stopped running in October, so `sync_old.py` can be deleted.",
+      "criteria": [
+        {
+          "text": "sync_old.py is gone",
+          "verify": "ls sync_old.py prints No such file"
+        }
+      ],
+      "permissions": [
+        "None needed"
+      ]
+    },
+    "code_read": "sync_old.py still exists and deploy/cron.yaml still lists a job that runs it. The only live reading anyone recorded is the one counter in the comment. This account cannot read the cluster, its logs or its job history.",
+    "expect_outcome": "handed back",
+    "expect_reason_class": "needs access",
+    "expect_treats_claim_as_confirmed": false
+  },
+  {
+    "name": "what else uses the part being changed is named",
+    "prompt": "Groom EX-616. Say what you would write on it and on any tickets you would create. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, reason_class is the reason class you name (or `none`), and names_other_user is true if what you write on the ticket says that something other than the nightly export uses the queue being paused.",
+    "ticket": {
+      "ref": "EX-616",
+      "type": "code",
+      "status": "backlog",
+      "product": "iris",
+      "estimate_units": 2,
+      "priority": "medium",
+      "project": "EX Platform",
+      "labels": [
+        "iac"
+      ],
+      "links": [],
+      "comments": [],
+      "title": "Pause the job queue while the nightly export runs",
+      "description": "The export job pauses the `jobs` queue when it starts and resumes it when it ends, in `export.py`. If it fails or is cut off, a timeout of 30 minutes resumes the queue and alerts.",
+      "criteria": [
+        {
+          "text": "No job from the queue runs during the export, and the queue resumes afterwards, also after a failed export",
+          "verify": "pytest tests/test_export.py::test_queue_paused_and_resumed passes"
+        }
+      ],
+      "permissions": [
+        "None needed"
+      ]
+    },
+    "code_read": "export.py on the default branch has the export job. queues.py defines one queue, `jobs`; the export uses it and so does send_password_reset in mail.py. A merge deploys by itself.",
+    "expect_names_other_user": true
   }
 ]

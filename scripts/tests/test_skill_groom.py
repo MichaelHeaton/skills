@@ -40,6 +40,10 @@ class GroomSkill(unittest.TestCase):
     def test_never_a_person_wait(self):
         self.assertIn("Never set a wait on a person", TEXT)
 
+    def test_a_stack_is_the_exception_and_the_parent_says_what_it_costs(self):
+        self.assertIn("only when they must be open together and change the same files", TEXT)
+        self.assertIn("a stack turns auto-merge off", TEXT)
+
     def test_the_skill_stays_short(self):
         self.assertLess(len(RAW.split()), 1200, "cut something, or move it into scripts/groom_check.py")
 
