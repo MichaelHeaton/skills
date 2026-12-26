@@ -60,6 +60,13 @@ class SystemsManifestTest(unittest.TestCase):
         unknown = sorted(set(self.skills) - on_disk)
         self.assertEqual(unknown, [], f"manifest ids with no skills/<id>/SKILL.md: {', '.join(unknown)}")
 
+    def test_every_plugin_skill_has_a_skill_file(self):
+        marketplace = load(ROOT / ".claude-plugin" / "marketplace.json")
+        listed = [path for plugin in marketplace["plugins"] for path in plugin["skills"]]
+        self.assertTrue(listed, "the plugin lists no skills")
+        missing = [path for path in listed if not (ROOT / path / "SKILL.md").is_file()]
+        self.assertEqual(missing, [], f"plugin skills with no SKILL.md: {', '.join(missing)}")
+
     def test_every_skill_names_at_least_one_known_system(self):
         for skill, assigned in self.skills.items():
             with self.subTest(skill=skill):

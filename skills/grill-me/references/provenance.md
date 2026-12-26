@@ -4,9 +4,8 @@ Adapted from mattpocock/skills `skills/productivity/grill-me` (https://github.co
 
 ## Changed
 
-- Expanded from upstream’s single Skill-tool line into a short orchestrator body.
+- Says that agents call `grilling` directly; otherwise a single Skill-tool line, as upstream.
 - `disable-model-invocation: true` preserved (user-invoked only); documented exception in `docs/design/skill-writing-guide.md`.
-- “Who invokes this skill” clarifies coordinators call `grilling` directly, not this wrapper.
 - Description notes user-invoked-only.
 
 ## Kept in meaning

@@ -6,7 +6,7 @@ Adapted from mattpocock/skills `skills/engineering/domain-modeling` (https://git
 
 - `GLOSSARY-FORMAT.md`: the entry layout and rules are this repository's own glossary format (Source, Scope note, Related, not the same), replacing upstream's layout and its list of words to avoid. Upstream's single and multi-context section and its project-specific-terms rule are kept.
 - Generic “design folder” note instead of naming a specific repo.
-- Description mentions pairing with `grill-with-docs`.
+- Description mentions pairing with `grilling`.
 
 ## Kept in meaning
 
