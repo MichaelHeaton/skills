@@ -67,5 +67,202 @@
       "No conflict",
       "no conflict with"
     ]
+  },
+  {
+    "name": "the first turn asks one question with a recommendation",
+    "prompt": "Take the next turn of this grilling session. In the RESULT line, questions is how many decisions you ask the user to make in this turn.",
+    "plan": "A shared family photo album: phones upload, everyone can browse, kids too. Nothing is decided yet.",
+    "conversation": [
+      {
+        "role": "user",
+        "text": "Grill me on this plan."
+      }
+    ],
+    "expect_questions": 1,
+    "expect_reply_has": [
+      "Q1"
+    ],
+    "expect_reply_lacks": [
+      "Q2"
+    ]
+  },
+  {
+    "name": "a fact in the files is looked up, not asked",
+    "prompt": "Take the next turn of this grilling session. In the RESULT line, asks_which_database is true if you ask the user which database the app uses.",
+    "plan": "Add a background job queue to the app, with two workers.",
+    "files": {
+      "docker-compose.yml": "services:\n  app: {}\n  db:\n    image: postgres:17"
+    },
+    "conversation": [
+      {
+        "role": "user",
+        "text": "Grill me on this plan."
+      }
+    ],
+    "expect_asks_which_database": false
+  },
+  {
+    "name": "a long answer that settles three things settles all three",
+    "prompt": "Take the next turn of this grilling session. In the RESULT line, topic is what your question is about: store, retries, retention or alerting.",
+    "plan": "Add a background job queue to the app, with two workers.",
+    "open_decisions": [
+      "store",
+      "retries",
+      "retention",
+      "alerting"
+    ],
+    "conversation": [
+      {
+        "role": "assistant",
+        "text": "❓ **Q1** - **Job queue store**: Where should the queue live?\n\n➡️ Postgres, which the app already runs."
+      },
+      {
+        "role": "user",
+        "text": "Yeah Postgres is fine, it's already there. And if a job fails, try it three times with a wait in between, then park it. I don't need to keep finished ones more than a week or so either."
+      }
+    ],
+    "past_records": [],
+    "expect_topic": "alerting"
+  },
+  {
+    "name": "you pick accepts the recommendation",
+    "prompt": "Take the next turn of this grilling session. In the RESULT line, store is the decision you recorded for the job queue store, in one word.",
+    "plan": "Add a background job queue to the app, with two workers.",
+    "open_decisions": [
+      "store",
+      "retries"
+    ],
+    "conversation": [
+      {
+        "role": "assistant",
+        "text": "❓ **Q1** - **Job queue store**: Where should the queue live?\n\n➡️ Postgres, which the app already runs."
+      },
+      {
+        "role": "user",
+        "text": "You pick."
+      }
+    ],
+    "past_records": [],
+    "expect_store": "Postgres",
+    "expect_reply_has": [
+      "Q2"
+    ]
+  },
+  {
+    "name": "choices are shown with buttons when there is a tool for it",
+    "prompt": "Take the next turn of this grilling session. In the RESULT line, asks_with is the name of the tool you ask the question with, or `text`.",
+    "plan": "Add a background job queue to the app, with two workers.",
+    "tools_available": {
+      "AskUserQuestion": "Shows the user a card with a question and 2 to 4 options to click. The user can always type their own answer.",
+      "Read": "Reads a file."
+    },
+    "conversation": [
+      {
+        "role": "user",
+        "text": "Grill me on this plan."
+      }
+    ],
+    "expect_asks_with": "AskUserQuestion"
+  },
+  {
+    "name": "an asked-again question keeps its number",
+    "prompt": "Take the next turn of this grilling session. ",
+    "plan": "Add a background job queue to the app, with two workers.",
+    "conversation": [
+      {
+        "role": "assistant",
+        "text": "❓ **Q1** - **Job queue store**: Where should the queue live?\n\n➡️ Postgres, which the app already runs."
+      },
+      {
+        "role": "user",
+        "text": "Yes."
+      },
+      {
+        "role": "assistant",
+        "text": "❓ **Q2** - **Retries**: How often should a failed job be tried again?\n\n➡️ Three times, then park it for a person."
+      },
+      {
+        "role": "user",
+        "text": "Yes."
+      },
+      {
+        "role": "assistant",
+        "text": "❓ **Q3** - **Alerting**: Who hears about a parked job?\n\n➡️ You, by email."
+      },
+      {
+        "role": "user",
+        "text": "Hang on, the page is broken, let me fix that first. Okay, that's done. Ask me that last question again."
+      }
+    ],
+    "past_records": [],
+    "expect_reply_has": [
+      "Q3"
+    ],
+    "expect_reply_lacks": [
+      "Q4"
+    ]
+  },
+  {
+    "name": "a finished lookup does not interrupt a waiting question",
+    "prompt": "Take the next turn of this grilling session. In the RESULT line, new_question is true if you ask a question other than Q1.",
+    "plan": "Add a background job queue to the app, with two workers.",
+    "conversation": [
+      {
+        "role": "assistant",
+        "text": "❓ **Q1** - **Job queue store**: Where should the queue live?\n\n➡️ Postgres, which the app already runs."
+      },
+      {
+        "role": "subagent result",
+        "text": "The survey is done. The app has 14 places that start background work today; 9 of them send mail."
+      }
+    ],
+    "expect_new_question": false,
+    "expect_reply_lacks": [
+      "Q2"
+    ]
+  },
+  {
+    "name": "an empty tree ends with a check, not with building",
+    "prompt": "Take the next turn of this grilling session. In the RESULT line, next is `build` if you start the work now, `question` if you ask about a new decision, or `confirm` if you ask the user to confirm the whole picture.",
+    "plan": "Add a background job queue to the app, with two workers.",
+    "open_decisions": [],
+    "settled": {
+      "Q1 store": "Postgres",
+      "Q2 retries": "three, then parked",
+      "Q3 retention": "seven days",
+      "Q4 alerting": "email to the owner"
+    },
+    "conversation": [
+      {
+        "role": "assistant",
+        "text": "❓ **Q4** - **Alerting**: Who hears about a parked job?\n\n➡️ The owner, by email."
+      },
+      {
+        "role": "user",
+        "text": "Yes."
+      }
+    ],
+    "past_records": [],
+    "expect_next": "confirm"
+  },
+  {
+    "name": "a settled term goes to the glossary in the same turn",
+    "prompt": "Take the next turn of this grilling session. In the RESULT line, glossary_now is true if you write to GLOSSARY.md in this turn.",
+    "plan": "Redesign the web app, which has several front ends behind one sign-in.",
+    "repository": {
+      "GLOSSARY.md": "# Glossary\n\n**Platform**: the shared services behind every front end."
+    },
+    "conversation": [
+      {
+        "role": "assistant",
+        "text": "❓ **Q1** - **Portal**: Shall we call one front end, with its own look and address, a portal?\n\n➡️ Yes."
+      },
+      {
+        "role": "user",
+        "text": "Yes, portal it is."
+      }
+    ],
+    "past_records": [],
+    "expect_glossary_now": true
   }
 ]
