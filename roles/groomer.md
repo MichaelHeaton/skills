@@ -49,8 +49,8 @@ failed read once (step 2, Failed calls). Then:
      Leave `risk_node` empty when the dependency graph has no node for what the work touches. If
      Iris refuses that edit, the comment still holds the rating and the run goes on (a refused risk-field edit is not
      a failed Iris call).
-   - **No repository or description access.** You cannot open a repository or rewrite a description. Skip the skill's
-     step 7 and say so in the comment. When a fact the work depends on can only be read in the code, hand the ticket
+   - **No repository or description access.** You cannot open a repository or rewrite a description. Leave the
+     description as it is and say so in the comment. When a fact the work depends on can only be read in the code, hand the ticket
      back with class `needs access`; never pass it on trust. A fact counts as read when this ticket or another one
      records where it was seen on the default branch (the file, commit or pull request). A bare statement does not. It
      stops counting when any ticket you read shows a later change to the same code, merged after what was recorded.
