@@ -143,8 +143,8 @@ profile files may carry their own extra frontmatter; model-invoked skills do not
 ([decision](../decisions/gateway-skill-front-matter.md)).
 
 **Exception — user-invoked orchestrators.** Skills that only run when a person types `/name` (not when the model
-autoloads) may add `disable-model-invocation: true`, following the Pocock composable pattern (`grill-me`,
-`grill-with-docs`). That key is invocation wiring, not provenance; do not put adaptation metadata in frontmatter.
+autoloads) may add `disable-model-invocation: true`, following the Pocock composable pattern
+(`grill-me`). That key is invocation wiring, not provenance; do not put adaptation metadata in frontmatter.
 Coordinator agents call the **model** skills (`grilling`, `domain-modeling`, …) directly; they never load a
 user wrapper.
 

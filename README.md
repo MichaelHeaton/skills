@@ -80,6 +80,7 @@ example `report_rows`), and at least one `expect_*` key, which the model never s
 
 - `expect_lines`: lines that must appear in the output, in this order.
 - `expect_<anything>_has` / `expect_<anything>_lacks`: strings that must or must not appear.
+- `expect_<anything>_max_words`: a number; the output, its `RESULT:` line aside, has at most that many words.
 - any other `expect_<key>` (a string, number, list or object): the run must end with a `RESULT: {...}` JSON line
   whose `<key>` equals the value.
 
@@ -89,7 +90,8 @@ A role is tested the same way: `evals/<role>/` scenarios run against `roles/<rol
 scenario's `prompt`, so a correct answer is not failed for its wording.
 
 A single string counts as a one-item list for `expect_lines`, `_has` and `_lacks`. A scenario fails unless it has at
-least one expectation the output must match (only `_lacks` keys or empty lists would pass on empty output). A skill's
+least one expectation the output must match (only `_lacks` or `_max_words` keys or empty lists would pass on empty
+output). A skill's
 unit test in `scripts/tests/` usually reads the same file, so keep the two in step. Tests:
 `python3 -m unittest scripts.tests.test_skill_fixtures`.
 

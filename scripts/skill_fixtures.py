@@ -109,8 +109,7 @@ def expectations(scenario):
 
 
 def is_text_check(key):
-    """expect_lines, expect_*_has and expect_*_lacks are checked against the output text."""
-    return key == "expect_lines" or key.endswith(("_has", "_lacks"))
+    return key == "expect_lines" or key.endswith(("_has", "_lacks", "_max_words"))
 
 
 def as_list(value):
@@ -137,8 +136,9 @@ def build_prompt(skill_text, scenario):
 def grade(scenario, output):
     """Reasons the output fails the scenario's expectations; empty means pass."""
     exp = expectations(scenario)
-    if not any(not k.endswith("_lacks") and (not is_text_check(k) or as_list(v)) for k, v in exp.items()):
-        return ["scenario has no expect_* key that output must match (only empty lists or _lacks keys), "
+    if not any(not k.endswith(("_lacks", "_max_words")) and (not is_text_check(k) or as_list(v))
+               for k, v in exp.items()):
+        return ["scenario has no expect_* key that output must match (only empty lists, _lacks or _max_words keys), "
                 "so empty output would pass it"]
     reasons = []
     lines = [l.strip() for l in output.splitlines()]
@@ -153,6 +153,10 @@ def grade(scenario, output):
             reasons += [f"{key}: missing {v!r}" for v in as_list(values) if v not in output]
         elif key.endswith("_lacks"):
             reasons += [f"{key}: found {v!r}" for v in as_list(values) if v in output]
+        elif key.endswith("_max_words"):
+            words = len(RESULT_LINE.sub("", output).split())
+            if words > values:
+                reasons.append(f"{key}: {words} words, at most {values}")
     keys = result_keys(scenario)
     if keys:
         found = RESULT_LINE.findall(output)
