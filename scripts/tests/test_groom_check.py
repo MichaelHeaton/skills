@@ -1,4 +1,4 @@
-"""groom_check.py decides each [checked] step of the groom skill and knows every one the skill marks.
+"""groom_check.py decides the groom skill's mechanical checks, and the skill runs it.
 Run: python3 -m unittest scripts.tests.test_groom_check -v"""
 import contextlib
 import io
@@ -221,18 +221,9 @@ class MissingFields(unittest.TestCase):
             self.assertEqual(self.run_main(ticket(**fields), ticket(ref="EX-2", blocked_by=empty)), plain)
 
 
-class KnowsTheSkill(unittest.TestCase):
-    def test_every_checked_step_of_the_skill_is_known(self):
-        self.assertEqual(gc.unknown_checked_steps(SKILL), [], "teach scripts/groom_check.py these [checked] steps")
-        for _, marker, _ in gc.STEPS:
-            self.assertIn(f"- {marker}", SKILL)
-
-    def test_a_checked_step_the_script_does_not_know_is_named(self):
-        added = SKILL.replace("### 7.", "- **Backup taken.** A backup is named. [checked]\n\n### 7.")
-        self.assertEqual(gc.unknown_checked_steps(added), ["**Backup taken.** A backup is named. [checked]"])
-
+class TheSkillRunsIt(unittest.TestCase):
     def test_the_skill_runs_the_script_first(self):
-        self.assertIn("scripts/groom_check.py", SKILL.split("### 2.")[0])
+        self.assertIn("scripts/groom_check.py", SKILL.split("## A ticket is ready when")[0])
 
 
 if __name__ == "__main__":

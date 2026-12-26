@@ -39,9 +39,9 @@ class RiskFirst(unittest.TestCase):
 
     def test_groomer_splits_a_risky_ticket_into_ordered_children(self):
         t = text("skills/groom/SKILL.md")
-        self.assertIn("**Risk.** Fails with class `too big`", t)
-        self.assertIn("expand, then migrate and verify, then contract", t)
-        self.assertIn("**The parent** is handed back as class `too big`", t)
+        self.assertIn("safe to merge alone, undone by a revert", t)
+        self.assertIn("backup with a tested restore, add, fill and verify, remove the old", t)
+        self.assertIn("parent is handed back as class `too big`", t)
 
     def test_a_refused_risk_field_edit_does_not_stop_grooming(self):
         t = text("roles/groomer.md")

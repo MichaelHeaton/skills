@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decide the groom skill's [checked] steps from saved ticket JSON, so the model handles only what is left.
+"""Decide the groom skill's mechanical checks from saved ticket JSON, so the model handles only what is left.
 
 Usage: python3 scripts/groom_check.py TICKET.json [LINKED.json ...] [--repo CHECKOUT]
 The first file is the ticket being groomed, the rest the tickets it links to, each as the ticket read returned it
@@ -279,30 +279,23 @@ def work_already_carried(board, _repo):
     return PASS, "no ticket has this one as origin"
 
 
-# (step name, words that pick out its [checked] bullet in skills/groom/SKILL.md, check)
 STEPS = [
-    ("Matches the code", "**Matches the code.**", matches_the_code),
-    ("No loops", "**No loops.**", no_loops),
-    ("Product and repository", "**Product and repository.**", product_and_repository),
-    ("Criteria", "**Criteria.**", criteria_check),
-    ("Permissions", "**Permissions.**", permissions),
-    ("Estimate", "**Estimate.**", estimate),
-    ("Task: runbook", "**Task.**", task_runbook),
-    ("Alert: clear check", "**Alert.**", alert_clear_check),
-    ("Hand-step task", "**A hand-step task**", hand_step_task),
-    ("Blocked outside the project", "**Blocked outside the project.**", blocked_outside_project),
-    ("Split: work already carried", "Tickets that came from this one", work_already_carried),
+    ("Matches the code", matches_the_code),
+    ("No loops", no_loops),
+    ("Product and repository", product_and_repository),
+    ("Criteria", criteria_check),
+    ("Permissions", permissions),
+    ("Estimate", estimate),
+    ("Task: runbook", task_runbook),
+    ("Alert: clear check", alert_clear_check),
+    ("Hand-step task", hand_step_task),
+    ("Blocked outside the project", blocked_outside_project),
+    ("Split: work already carried", work_already_carried),
 ]
 
 
 def check(board, repo=None):
-    return [(name, *run(board, repo)) for name, _, run in STEPS]
-
-
-def unknown_checked_steps(skill_text):
-    bullets = (" ".join(b.split()) for b in re.findall(r"^- (.*(?:\n  .*)*)", skill_text, re.M))
-    return [b[:80] for b in bullets
-            if "[checked]" in b and sum(b.startswith(marker) for _, marker, _ in STEPS) != 1]
+    return [(name, *run(board, repo)) for name, run in STEPS]
 
 
 def main(argv=None):
