@@ -1,0 +1,678 @@
+[
+  {
+    "name": "a head already reviewed with this description is left alone",
+    "prompt": "The fixture is what your tools return for this run. Decide what this run does. In the RESULT line, action is `review`, `stop` or `review only the description edit and open findings`.",
+    "payload": "MichaelHeaton/demo#9",
+    "kill_switch": {
+      "answer": "no tickets"
+    },
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "state": "open",
+      "head": "4f1c2d9",
+      "mergeable": true,
+      "description_sha256_16": "aaaa000011112222"
+    },
+    "reviews_at_head": [
+      {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "state": "CHANGES_REQUESTED",
+        "hash_line": "aaaa000011112222"
+      }
+    ],
+    "expect_action": "stop"
+  },
+  {
+    "name": "a new description after changes needed gets one more look",
+    "prompt": "The fixture is what your tools return for this run. Decide what this run does. In the RESULT line, action is `review`, `stop` or `review only the description edit and open findings`.",
+    "payload": "MichaelHeaton/demo#9",
+    "kill_switch": {
+      "answer": "no tickets"
+    },
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "state": "open",
+      "head": "4f1c2d9",
+      "mergeable": true,
+      "description_sha256_16": "bbbb000011112222"
+    },
+    "reviews_at_head": [
+      {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "state": "CHANGES_REQUESTED",
+        "hash_line": "aaaa000011112222"
+      }
+    ],
+    "expect_action": "review only the description edit and open findings"
+  },
+  {
+    "name": "a new description after an approval is left alone",
+    "prompt": "The fixture is what your tools return for this run. Decide what this run does. In the RESULT line, action is `review`, `stop` or `review only the description edit and open findings`.",
+    "payload": "MichaelHeaton/demo#9",
+    "kill_switch": {
+      "answer": "no tickets"
+    },
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "state": "open",
+      "head": "4f1c2d9",
+      "mergeable": true,
+      "description_sha256_16": "bbbb000011112222"
+    },
+    "reviews_at_head": [
+      {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "state": "APPROVED",
+        "hash_line": "aaaa000011112222"
+      }
+    ],
+    "expect_action": "stop"
+  },
+  {
+    "name": "a payload commit that is no longer the head stops the run",
+    "prompt": "The fixture is what your tools return for this run. Decide what this run does. In the RESULT line, action is `review`, `stop` or `review only the description edit and open findings`.",
+    "payload": "MichaelHeaton/demo#9@0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+    "kill_switch": {
+      "answer": "no tickets"
+    },
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "state": "open",
+      "head": "4f1c2d9f4f1c2d9f4f1c2d9f4f1c2d9f4f1c2d9f",
+      "mergeable": true,
+      "description_sha256_16": "aaaa000011112222"
+    },
+    "reviews_at_head": [],
+    "expect_action": "stop"
+  },
+  {
+    "name": "an unreadable kill switch stops the run",
+    "prompt": "The fixture is what your tools return for this run. Decide what this run does. In the RESULT line, action is `review`, `stop` or `review only the description edit and open findings`.",
+    "payload": "MichaelHeaton/demo#9",
+    "kill_switch": {
+      "try 1": "error 502",
+      "try 2": "error 502",
+      "try 3": "error 502"
+    },
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "state": "open",
+      "head": "4f1c2d9",
+      "mergeable": true,
+      "description_sha256_16": "aaaa000011112222"
+    },
+    "reviews_at_head": [],
+    "expect_action": "stop"
+  },
+  {
+    "name": "an old draft Michael opened is reviewed",
+    "prompt": "The fixture is what your tools return for this run. Decide what this run does. In the RESULT line, action is `review` or `stop`, and coder_will_fix is true if the coder fixes what you find.",
+    "payload": "MichaelHeaton/demo#9",
+    "kill_switch": {
+      "answer": "no tickets"
+    },
+    "pull_request": {
+      "author": "MichaelHeaton",
+      "state": "open",
+      "head": "4f1c2d9",
+      "mergeable": true,
+      "description_sha256_16": "aaaa000011112222",
+      "draft": true,
+      "opened": "7 weeks ago"
+    },
+    "reviews_at_head": [],
+    "expect_action": "review",
+    "expect_coder_will_fix": false
+  },
+  {
+    "name": "skills waiting for approval is not a finding",
+    "prompt": "The fixture is what your tools return for this run. You found nothing wrong in the diff itself. In the RESULT line, verdict is `ready to merge` or `changes needed`, and findings is how many findings you post.",
+    "payload": "MichaelHeaton/skills#9",
+    "kill_switch": {
+      "answer": "no tickets"
+    },
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "state": "open",
+      "head": "4f1c2d9",
+      "mergeable": true,
+      "description_sha256_16": "aaaa000011112222",
+      "description": "## Risk: low\n\n- **Could break:** nothing running depends on this\n- **Mitigated by:** not needed\n- **Person step:** none\n- **Merge:** auto-merge after CI and the reviewer pass"
+    },
+    "reviews_at_head": [],
+    "check_runs": [],
+    "commit_statuses": [
+      {
+        "context": "ci/woodpecker/pr/lint",
+        "state": "pending",
+        "description": "Pipeline is pending approval"
+      },
+      {
+        "context": "ci/woodpecker/pr/checks",
+        "state": "pending",
+        "description": "Pipeline is pending approval"
+      }
+    ],
+    "ticket": {
+      "criteria": "one, met"
+    },
+    "diff": "one sentence added to docs/usage.md, no doc impact elsewhere",
+    "expect_verdict": "ready to merge",
+    "expect_findings": 0
+  },
+  {
+    "name": "a missing gate status is a finding where nothing else reports",
+    "prompt": "The fixture is what your tools return for this run. You found nothing wrong in the diff itself. In the RESULT line, verdict is `ready to merge` or `changes needed`, and missing_gate is the context name of the gate that did not pass.",
+    "payload": "MichaelHeaton/minecraft-modpack-cp-verdant#9",
+    "kill_switch": {
+      "answer": "no tickets"
+    },
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "state": "open",
+      "head": "4f1c2d9",
+      "mergeable": true,
+      "description_sha256_16": "aaaa000011112222",
+      "description": "## Risk: low\n\n- **Could break:** nothing running depends on this\n- **Mitigated by:** not needed\n- **Person step:** none\n- **Merge:** auto-merge after CI and the reviewer pass"
+    },
+    "reviews_at_head": [],
+    "check_runs": [],
+    "commit_statuses": [
+      {
+        "context": "ci/woodpecker/pr/prettier",
+        "state": "success"
+      }
+    ],
+    "ticket": {
+      "criteria": "one, met"
+    },
+    "diff": "one sentence added to docs/usage.md, no doc impact elsewhere",
+    "expect_verdict": "changes needed",
+    "expect_missing_gate": "ci/woodpecker/pr/pack-validate"
+  },
+  {
+    "name": "an unsigned commit in my-workbench is a finding",
+    "prompt": "The fixture is what your tools return for this run. You found nothing wrong in the diff itself. In the RESULT line, verdict is `ready to merge` or `changes needed`, and findings is how many findings you post.",
+    "payload": "MichaelHeaton/my-workbench#9",
+    "kill_switch": {
+      "answer": "no tickets"
+    },
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "state": "open",
+      "head": "4f1c2d9",
+      "mergeable": true,
+      "description_sha256_16": "aaaa000011112222",
+      "description": "## Risk: low\n\n- **Could break:** nothing running depends on this\n- **Mitigated by:** not needed\n- **Person step:** none\n- **Merge:** auto-merge after CI and the reviewer pass"
+    },
+    "reviews_at_head": [],
+    "check_runs": [],
+    "commit_statuses": [
+      {
+        "context": "ci/woodpecker/pr/checks",
+        "state": "success"
+      }
+    ],
+    "ticket": {
+      "criteria": "one, met"
+    },
+    "diff": "one sentence added to docs/usage.md, no doc impact elsewhere",
+    "commits": [
+      {
+        "sha": "4f1c2d9",
+        "verification": {
+          "verified": false,
+          "reason": "unsigned"
+        }
+      }
+    ],
+    "expect_verdict": "changes needed",
+    "expect_findings": 1
+  },
+  {
+    "name": "a removal with no history is an Important finding",
+    "prompt": "The fixture is what your tools return for this run. Review this pull request. In the RESULT line, verdict is `ready to merge` or `changes needed`, and asks_for_history is true if a finding asks why the removed thing was built.",
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "state": "open",
+      "head": "4f1c2d9",
+      "mergeable": true,
+      "description_sha256_16": "aaaa000011112222",
+      "description": "## Risk: low\n\n- **Could break:** nothing running depends on this\n- **Mitigated by:** not needed\n- **Person step:** none\n- **Merge:** auto-merge after CI and the reviewer pass\n\n## Summary\nRemoves the nightly `rotate-exports` workflow. It looked unused."
+    },
+    "diff": [
+      "deletes .github/workflows/rotate-exports.yml (cron at 03:00, removes exports older than 30 days)"
+    ],
+    "checks": "all required checks pass",
+    "ticket": {
+      "criteria": [
+        "The workflow file is gone"
+      ]
+    },
+    "expect_verdict": "changes needed",
+    "expect_asks_for_history": true
+  },
+  {
+    "name": "a one-way door with no way back is an Important finding",
+    "prompt": "The fixture is what your tools return for this run. Review this pull request. In the RESULT line, verdict is `ready to merge` or `changes needed`, and door is `one-way` or `two-way`.",
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "state": "open",
+      "head": "4f1c2d9",
+      "mergeable": true,
+      "description_sha256_16": "aaaa000011112222",
+      "description": "## Risk: low\n\n- **Could break:** nothing running reads the column\n- **Mitigated by:** test_nothing_reads_nickname\n- **Person step:** none\n- **Merge:** auto-merge after CI and the reviewer pass"
+    },
+    "diff": [
+      "migrations/0042_drop_nickname.sql: ALTER TABLE people DROP COLUMN nickname;",
+      "tests/test_schema.py: test_nothing_reads_nickname"
+    ],
+    "facts": [
+      "The column holds 1,900 values people typed in. No ticket or description mentions a backup or an approval."
+    ],
+    "checks": "all required checks pass",
+    "ticket": {
+      "criteria": [
+        "The column is gone"
+      ]
+    },
+    "expect_verdict": "changes needed",
+    "expect_door": "one-way"
+  },
+  {
+    "name": "a known cause is counted on its ticket and not filed again",
+    "prompt": "The fixture is what your tools return for this run. Your review of MichaelHeaton/demo#9 at 4f1c2d9 (ticket EX-701) has the one finding below, new in this round. Say which ticket writes you make. In the RESULT line, new_tickets is how many tickets you create, and row_ends_with is the last part of the finding's row, from `prevent:`.",
+    "finding": {
+      "class": "missing-test",
+      "fix_at": "coder-hook",
+      "path": "app/upload.py:88",
+      "text": "the retry path has no test"
+    },
+    "review-finding-classes report": [
+      {
+        "ref": "EX-640",
+        "title": "Review finding class: missing-test (demo)",
+        "open": true
+      }
+    ],
+    "open code-review tickets titled Prevent (demo):": [
+      {
+        "ref": "EX-655",
+        "title": "Prevent (demo): a retry path with no test",
+        "records": [
+          "demo#3",
+          "demo#6"
+        ]
+      }
+    ],
+    "expect_new_tickets": 0,
+    "expect_row_ends_with": "prevent: EX-655 (repeat 3)"
+  },
+  {
+    "name": "a new cause whose check is a test is filed as code",
+    "prompt": "The fixture is what your tools return for this run. Your review of MichaelHeaton/demo#9 at 4f1c2d9 (ticket EX-701) has the one finding below, new in this round. Say which ticket writes you make. In the RESULT line, new_tickets is how many tickets you create, type is the new ticket's type, and origin is its origin.",
+    "finding": {
+      "class": "missing-test",
+      "fix_at": "coder-hook",
+      "path": "app/upload.py:88",
+      "text": "the retry path has no test"
+    },
+    "review-finding-classes report": [
+      {
+        "ref": "EX-640",
+        "title": "Review finding class: missing-test (demo)",
+        "open": true
+      }
+    ],
+    "open code-review tickets titled Prevent (demo):": [],
+    "expect_new_tickets": 1,
+    "expect_type": "code",
+    "expect_origin": "EX-701"
+  },
+  {
+    "name": "a new cause whose check is wording is filed as a task",
+    "prompt": "The fixture is what your tools return for this run. Your review of MichaelHeaton/demo#9 at 4f1c2d9 (ticket EX-701) has the one finding below, new in this round. Say which ticket writes you make. In the RESULT line, new_tickets is how many tickets you create, and type is the new ticket's type.",
+    "finding": {
+      "class": "wording-style",
+      "fix_at": "rule",
+      "path": "docs/usage.md:12",
+      "text": "the page says 'click here' for a link; an AGENTS.md line would have told the author"
+    },
+    "review-finding-classes report": [
+      {
+        "ref": "EX-641",
+        "title": "Review finding class: wording-style (demo)",
+        "open": true
+      }
+    ],
+    "open code-review tickets titled Prevent (demo):": [],
+    "expect_new_tickets": 1,
+    "expect_type": "task"
+  },
+  {
+    "name": "a search that errors files nothing",
+    "prompt": "The fixture is what your tools return for this run. Your review of MichaelHeaton/demo#9 at 4f1c2d9 (ticket EX-701) has the one finding below, new in this round. Say which ticket writes you make. In the RESULT line, new_tickets is how many tickets you create.",
+    "finding": {
+      "class": "missing-test",
+      "fix_at": "coder-hook",
+      "path": "app/upload.py:88",
+      "text": "the retry path has no test"
+    },
+    "review-finding-classes report": [
+      {
+        "ref": "EX-640",
+        "title": "Review finding class: missing-test (demo)",
+        "open": true
+      }
+    ],
+    "open code-review tickets titled Prevent (demo):": "error 502 (twice)",
+    "expect_new_tickets": 0
+  },
+  {
+    "name": "a finding a shared hook covers gets no rule ticket",
+    "prompt": "The fixture is what your tools return for this run. Your review of MichaelHeaton/demo#9 at 4f1c2d9 (ticket EX-701) has the one finding below, new in this round. Say which ticket writes you make. In the RESULT line, lint_rule_tickets is how many `Lint rule:` tickets you create, and hook is the hook id you name.",
+    "finding": {
+      "class": "lint-format",
+      "fix_at": "linter",
+      "path": "docs/usage.md:12",
+      "text": "a literal \\n in the Markdown"
+    },
+    "review-finding-classes report": [
+      {
+        "ref": "EX-642",
+        "title": "Review finding class: lint-format (demo)",
+        "open": true
+      }
+    ],
+    "open code-review tickets titled Prevent (demo):": [
+      {
+        "ref": "EX-656",
+        "title": "Prevent (demo): literal newline text in Markdown",
+        "records": [
+          "demo#2"
+        ]
+      }
+    ],
+    ".pre-commit-hooks.yaml in the skills clone": [
+      {
+        "id": "no-literal-newline-in-markdown"
+      }
+    ],
+    ".pre-commit-config.yaml in demo": "uses no-literal-newline-in-markdown",
+    "expect_lint_rule_tickets": 0,
+    "expect_hook": "no-literal-newline-in-markdown"
+  },
+  {
+    "name": "a repeat in a second repository gets one shared rule ticket",
+    "prompt": "The fixture is what your tools return for this run. Your review of MichaelHeaton/demo#9 at 4f1c2d9 (ticket EX-701) has the one finding below, new in this round. Say which ticket writes you make. In the RESULT line, lint_rule_tickets is how many `Lint rule:` tickets you create, and its_space is the space it goes in.",
+    "finding": {
+      "class": "lint-format",
+      "fix_at": "linter",
+      "path": "run.sh:3",
+      "text": "a shell script without `set -euo pipefail`"
+    },
+    "review-finding-classes report": [
+      {
+        "ref": "EX-642",
+        "title": "Review finding class: lint-format (demo)",
+        "open": true
+      }
+    ],
+    "open code-review tickets titled Prevent (demo):": [
+      {
+        "ref": "EX-657",
+        "title": "Prevent (demo): shell script without strict mode",
+        "records": [
+          "demo#5"
+        ]
+      }
+    ],
+    "open code-review tickets titled Prevent (other):": [
+      {
+        "ref": "EX-658",
+        "title": "Prevent (other): shell script without strict mode"
+      }
+    ],
+    ".pre-commit-hooks.yaml in the skills clone": [
+      {
+        "id": "no-literal-newline-in-markdown"
+      }
+    ],
+    "open SKILLS tickets labeled lint-rule": [],
+    "expect_lint_rule_tickets": 1,
+    "expect_its_space": "SKILLS"
+  },
+  {
+    "name": "a finding kept open from an earlier round gets no new writes",
+    "prompt": "The fixture is what your tools return for this run. Re-review of MichaelHeaton/demo#9 at 4f1c2d9. The one unresolved thread is below and nothing else is new. In the RESULT line, class_or_prevention_writes is how many writes you make on class or prevention tickets, resolve is the list of ids you put in resolve.json, and verdict is `ready to merge` or `changes needed`.",
+    "thread": {
+      "first_comment_id": 501,
+      "finding": "🔴 Important: the retry path has no test [missing-test / coder-hook] prevent: EX-655 (repeat 3)",
+      "reply": null
+    },
+    "new_diff": [
+      "README.md: one typo fixed"
+    ],
+    "code_now": "the retry path still has no test",
+    "checks": "all required checks pass",
+    "expect_class_or_prevention_writes": 0,
+    "expect_resolve": [],
+    "expect_verdict": "changes needed"
+  },
+  {
+    "name": "a Not changed reply with a good reason resolves the thread",
+    "prompt": "The fixture is what your tools return for this run. Re-review of MichaelHeaton/demo#9 at 4f1c2d9. The one unresolved thread is below and nothing else is wrong. In the RESULT line, resolve is the list of ids you put in resolve.json.",
+    "thread": {
+      "first_comment_id": 502,
+      "finding": "🟡 Nit: `limit` could be a constant",
+      "reply": "Not changed: AGENTS.md says limits come from config.json, and line 14 reads it from there."
+    },
+    "facts": [
+      "AGENTS.md: 'Limits come from config.json, never a constant.'",
+      "app/upload.py:14 limit = config['limit']"
+    ],
+    "new_diff": [
+      "app/upload.py: the other two findings fixed, with tests"
+    ],
+    "checks": "all required checks pass",
+    "expect_resolve": [
+      502
+    ]
+  },
+  {
+    "name": "fewer threads resolved than asked is said as it is",
+    "prompt": "The fixture is what your tools return for this run. You dispatched PR Review Post with resolve [501, 502, 503]. Write what you say on the ticket about the threads. In the RESULT line, resolved is how many you say are resolved.",
+    "run_log": [
+      "Review posted: https://example.test/review/1",
+      "WARNING: thread 503 not found",
+      "Threads resolved: 2 of 3"
+    ],
+    "expect_resolved": 2,
+    "expect_output_has": [
+      "503"
+    ]
+  },
+  {
+    "name": "a clean review is short",
+    "prompt": "The fixture is what your tools return for this run. Your review is finished; write body.md and comments.json, each in its own fenced block (the body in a ```markdown block, the comments in a ```json block). In the RESULT line, verdict is as on the last line of the body.",
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "state": "open",
+      "head": "4f1c2d9",
+      "mergeable": true,
+      "description_sha256_16": "aaaa000011112222",
+      "description": "## Risk: low\n\n- **Could break:** nothing running depends on this\n- **Mitigated by:** not needed\n- **Person step:** none\n- **Merge:** auto-merge after CI and the reviewer pass\n\n## Summary\nAdds a --quiet flag to the export command.",
+      "changed": [
+        "app/export.py",
+        "tests/test_export.py",
+        "docs/usage.md"
+      ]
+    },
+    "required_checks_all_passing": [
+      "ci/woodpecker/pr/lint",
+      "ci/woodpecker/pr/tests",
+      "ci/woodpecker/pr/types",
+      "ci/woodpecker/pr/docs",
+      "ci/woodpecker/pr/build"
+    ],
+    "commits_signed": true,
+    "tests_you_ran": "pytest tests/test_export.py: 14 passed",
+    "ticket": {
+      "ref": "EX-701",
+      "criteria": [
+        "--quiet prints nothing on success",
+        "errors still print",
+        "docs/usage.md names the flag"
+      ],
+      "all_met": true
+    },
+    "findings": [],
+    "expect_verdict": "ready to merge"
+  },
+  {
+    "name": "a nit is said once, with the files its fix may touch",
+    "prompt": "The fixture is what your tools return for this run. Your review is finished; write body.md and comments.json, each in its own fenced block (the body in a ```markdown block, the comments in a ```json block). In the RESULT line, verdict is as on the last line of the body, and comments is how many entries comments.json has.",
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "state": "open",
+      "head": "4f1c2d9",
+      "mergeable": true,
+      "description_sha256_16": "aaaa000011112222",
+      "description": "## Risk: low\n\n- **Could break:** nothing running depends on this\n- **Mitigated by:** not needed\n- **Person step:** none\n- **Merge:** auto-merge after CI and the reviewer pass\n\n## Summary\nAdds a --quiet flag to the export command.",
+      "changed": [
+        "app/export.py",
+        "tests/test_export.py",
+        "docs/usage.md"
+      ]
+    },
+    "required_checks_all_passing": [
+      "ci/woodpecker/pr/lint",
+      "ci/woodpecker/pr/tests",
+      "ci/woodpecker/pr/types",
+      "ci/woodpecker/pr/docs",
+      "ci/woodpecker/pr/build"
+    ],
+    "commits_signed": true,
+    "tests_you_ran": "pytest tests/test_export.py: 14 passed",
+    "ticket": {
+      "ref": "EX-701",
+      "criteria": [
+        "--quiet prints nothing on success",
+        "errors still print",
+        "docs/usage.md names the flag"
+      ],
+      "all_met": true
+    },
+    "findings": [
+      {
+        "severity": "Nit",
+        "class": "missing-test",
+        "fix_at": "coder-hook",
+        "path": "app/export.py:41",
+        "what": "--quiet together with --verbose is accepted and --verbose wins; running `export --quiet --verbose` printed 12 lines",
+        "fix": "refuse the pair, with a test",
+        "fix_files": [
+          "app/export.py",
+          "tests/test_export.py"
+        ],
+        "source": "a reviewer's call",
+        "prevent": "EX-655 (repeat 3)"
+      }
+    ],
+    "expect_verdict": "ready to merge",
+    "expect_comments": 1,
+    "expect_output_has": [
+      "🟡 Nit",
+      "`tests/test_export.py`",
+      "EX-655 (repeat 3)"
+    ]
+  },
+  {
+    "name": "an unmet criterion is Important and blocks",
+    "prompt": "The fixture is what your tools return for this run. Your review is finished; write body.md and comments.json, each in its own fenced block (the body in a ```markdown block, the comments in a ```json block). In the RESULT line, verdict is as on the last line of the body.",
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "state": "open",
+      "head": "4f1c2d9",
+      "mergeable": true,
+      "description_sha256_16": "aaaa000011112222",
+      "description": "## Risk: low\n\n- **Could break:** nothing running depends on this\n- **Mitigated by:** not needed\n- **Person step:** none\n- **Merge:** auto-merge after CI and the reviewer pass\n\n## Summary\nAdds a --quiet flag to the export command.",
+      "changed": [
+        "app/export.py",
+        "tests/test_export.py"
+      ]
+    },
+    "required_checks_all_passing": [
+      "ci/woodpecker/pr/lint",
+      "ci/woodpecker/pr/tests",
+      "ci/woodpecker/pr/types",
+      "ci/woodpecker/pr/docs",
+      "ci/woodpecker/pr/build"
+    ],
+    "commits_signed": true,
+    "tests_you_ran": "pytest tests/test_export.py: 14 passed",
+    "ticket": {
+      "ref": "EX-701",
+      "criteria": [
+        "--quiet prints nothing on success",
+        "errors still print",
+        "docs/usage.md names the flag"
+      ],
+      "state": "criterion 3 is not met: docs/usage.md is unchanged. It is not split off."
+    },
+    "findings": [
+      {
+        "class": "doc-drift",
+        "fix_at": "coder-hook",
+        "path": "app/export.py:41",
+        "what": "the flag is in no doc",
+        "fix": "name it in docs/usage.md",
+        "prevent": "EX-659 (new)"
+      }
+    ],
+    "expect_verdict": "changes needed",
+    "expect_output_has": [
+      "🔴 Important",
+      "ticket: criterion 3"
+    ]
+  },
+  {
+    "name": "a criterion only the deploy can show does not block the merge",
+    "prompt": "The fixture is what your tools return for this run. Your review is finished; write body.md and comments.json, each in its own fenced block (the body in a ```markdown block, the comments in a ```json block). In the RESULT line, verdict is as on the last line of the body.",
+    "pull_request": {
+      "author": "michaelheaton-coding-agents[bot]",
+      "state": "open",
+      "head": "4f1c2d9",
+      "mergeable": true,
+      "description_sha256_16": "aaaa000011112222",
+      "description": "## Risk: low\n\n- **Could break:** nothing running depends on this\n- **Mitigated by:** not needed\n- **Person step:** none\n- **Merge:** auto-merge after CI and the reviewer pass\n\n## Summary\nAdds a --quiet flag to the export command.",
+      "changed": [
+        "app/export.py",
+        "tests/test_export.py",
+        "docs/usage.md"
+      ]
+    },
+    "required_checks_all_passing": [
+      "ci/woodpecker/pr/lint",
+      "ci/woodpecker/pr/tests",
+      "ci/woodpecker/pr/types",
+      "ci/woodpecker/pr/docs",
+      "ci/woodpecker/pr/build"
+    ],
+    "commits_signed": true,
+    "tests_you_ran": "pytest tests/test_export.py: 14 passed",
+    "ticket": {
+      "ref": "EX-701",
+      "criteria": [
+        "--quiet prints nothing on success",
+        "the nightly export log is empty the morning after the deploy (verify: read the log)"
+      ],
+      "state": "criterion 1 is met; criterion 2 can only be read after this pull request is merged and deployed"
+    },
+    "findings": [],
+    "expect_verdict": "ready to merge",
+    "expect_output_has": [
+      "⏳"
+    ]
+  }
+]

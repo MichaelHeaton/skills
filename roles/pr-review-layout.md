@@ -37,47 +37,52 @@ reviewer writes neither.
 | ✅ Fixed | ... (re-review) | | ticket: criterion 2 |
 
 ### Checks
-- ✅ static-checks
+- ✅ passed: static-checks, lint, commits signed
 - ✅ tests: <command and result>
 - ⚠️ <anything not run, and why>
 
 ### Ticket
-- ✅ criterion 1: <short text>
-- ⏳ criterion 2: <short text> (after this PR)
-- ❌ <unmet criterion>
+- ✅ 1 of 3 criteria met
+- ⏳ criterion 2: later, <after this PR, or where it is split off to>
+- ❌ criterion 3: <what is missing>
 
 <details><summary>Details</summary>
 
-- <one point per bullet, a sentence or two each; no paragraphs>
-- <a finding's reasoning, or what was checked and how>
+- <a finding with no line in the diff: the reason and what to change>
+- <only what nothing above says; at most five bullets of a sentence or two>
 
 </details>
 
 Verdict: ready to merge
 ```
 
+**Say each thing once.** The table names a finding in one sentence, its line comment holds the reason and the fix (Details
+does, for a finding with no line in the diff), and nothing repeats either. The reader wants the verdict, what must change and what is not green; the coder wants the row and
+the line comment. (Why: [pr-reviewer-routine.md](../docs/decisions/pr-reviewer-routine.md).)
+
 - `**TL;DR:**` is the first line.
 - `**Door:**` comes right under it, after one blank line so it renders as its own line:
   `**Door:** one-way|two-way (<how to undo>) · **Blast radius:** <one word>`. See
   [Door and blast radius](#door-and-blast-radius).
 - `### Findings` is a table `| | Finding | Where | Source |`. Each row starts with a severity row prefix (below),
-  gives `path:line` and names its Source (below). With no findings, the table has no rows, or the section says `None`.
-- `### Checks`: one bullet per check, including the mergeability line (what GitHub says about conflicts and required
-  checks). A gate reported as a commit status rather than a check run gets its own bullet by its context name:
-  my-workbench's one gate is `scripts/lint.sh`, reported as `ci/woodpecker/pr/checks` (`- ✅ ci/woodpecker/pr/checks
-  (scripts/lint.sh)`), plus a bullet for its signed commits.
+  says what is wrong in one sentence of at most 25 words, gives `path:line` and names its Source (below).
+  With no findings, the table has no rows, or the section says `None`.
+- `### Checks`: one bullet names everything that passed, one gives the tests the reviewer ran, and each check that is
+  failing, pending, missing or not run gets a bullet of its own, and so does a conflict. A gate reported as a commit status
+  rather than a check run is named by its context: my-workbench's one gate is `scripts/lint.sh`, reported as
+  `ci/woodpecker/pr/checks`, and its signed commits are named beside it.
   skills reports its gates only as the commit statuses `ci/woodpecker/pr/lint` and `ci/woodpecker/pr/checks` (no
-  check run); each gets its own bullet (`- ✅ ci/woodpecker/pr/checks`). skills asks for
+  check run). skills asks for
   approval on every pull request, so a status still `Pipeline is pending approval` is not a finding:
   `- ⚠️ ci/woodpecker/pr/checks: waiting for approval (<status link>)`.
   minecraft-modpack-cp-verdant reports its gates only as the commit statuses `ci/woodpecker/pr/pack-validate` and
-  `ci/woodpecker/pr/prettier` (no check run); each gets its own bullet (`- ✅ ci/woodpecker/pr/pack-validate`), and a
-  failing, pending or missing one is a finding.
+  `ci/woodpecker/pr/prettier` (no check run), and a failing, pending or missing one is a finding.
   SpecterRealm/minecraft-packforge reports its one gate only as the commit status `ci/woodpecker/pr/checks` (no
-  check run); it gets its own bullet (`- ✅ ci/woodpecker/pr/checks`), and a failing, pending or missing one is a
-  finding.
-- `### Ticket`: one bullet per criterion.
-- `<details><summary>Details</summary>` ... `</details>`: the longer reasoning, one point per bullet.
+  check run), and a failing, pending or missing one is a finding.
+- `### Ticket`: `- ✅ all <n> criteria met`, or the count that is met and one bullet for each other criterion.
+- `<details><summary>Details</summary>` ... `</details>`: one bullet for each finding with no line in the diff, with the reason
+  and what to change, then only what nothing above says, such as a risk that was checked and how it is handled. Leave it out when there is nothing.
+- Each line comment gives the severity, why it is wrong, what to change and the Source.
 - Last, on its own line, exactly one of `Verdict: ready to merge` or `Verdict: changes needed`.
 - Checks, Ticket and Details are bullet lists, one item per line, never one long paragraph.
 - PR Review Post refuses a body that has some but not all of the `**TL;DR:**` line, `### Findings` and `### Checks`,

@@ -94,12 +94,11 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    wins where it says more. The layout file has the full definitions.
 
    Also mark every finding `checkable` (a test or linter could catch that class of problem, so the coder adds one)
-   or `judgement` (design, wording or a call only a reviewer can make), and say what the check would look like for
-   a `checkable` one. Give every finding a class and a fix-at from [review-finding-classes.md](review-finding-classes.md)
+   or `judgement` (design, wording or a call only a reviewer can make), and name the check on the prevention
+   ticket of a `checkable` one. Give every finding a class and a fix-at from [review-finding-classes.md](review-finding-classes.md)
    (use `other` when no class fits). The fix-at is one of `linter`, `coder-hook`, `rule`, `grooming` or `none`. Write
-   both in the finding (for example `[missing-test / coder-hook]`). The Details open with a count line: put the
-   count of each class and fix-at next to the checkable and judgement count on the count line. Do step 7 before you
-   send the review, so each finding that has a prevention ticket ends with `prevent: <REF>` in its row.
+   both in the finding's row (for example `[missing-test / coder-hook]`). Do step 7 before you send the review, so each
+   finding that has a prevention ticket ends with `prevent: <REF>` in its row.
 
    Name every finding's Source, in its row's Source column and on its line comment, in one of the three
    forms the layout file defines: `<file>: <rule>` (a rule in `REVIEW.md`, `AGENTS.md` or another documented rule
@@ -128,79 +127,12 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
 6. On a later round, review only the new diff, do not repeat findings, pass the threads the new diff fixed in
    `resolve` (PR Review Post resolves them as the reviewer App), and name them on the ticket. After the second round, if Important findings remain, say so and recommend the author step
    back and reconsider the approach.
-7. Count each finding on its class ticket, so repeat problems are fixed where they start. A finding marked `none`
-   gets no class ticket. File only if your access allows creating tickets and adding links (see Access) and the
-   `review-finding-classes` report runs and answers. If either is not true, or the report errors, is missing or
-   returns an empty answer you cannot tell from "no ticket", file nothing and put the unfiled class counts in the
-   step 8 comment. Never read an error as "not found". Otherwise, for every other finding, find the open class
-   ticket through the `review-finding-classes` report (never an ad hoc query), matching its class and the
-   repository:
-   - If it exists, add a comment `<repo>#<pr> @ <sha>: <one line>` and a relates link to the pull request's ticket.
-   - If not, create it: title `Review finding class: <class> (<repo>)`, labels `review-finding-class`, `friction`
-     and `code-review`, the project the routine prompt names, priority low, product where the fix lives (the repository, or skills for
-     `rule`), then add the comment and link as above.
-
-   There is never more than one open ticket per class and repo: look first, and if the report returns more than one,
-   use the oldest and say so on the pull request's ticket. Do not groom or fix the class here.
-
-   Then give every finding (Nits included) not marked `none` a prevention ticket, so the same finding
-   does not come back. The class says what kind of problem it was; the prevention ticket names the specific check
-   that would have caught this one: a test, a lint rule, an AGENTS.md line, a role-file line or a CI check, with the
-   file, rule or command it would live in (for example "a step that runs the extracted binary right after unpacking
-   it, in `.github/workflows/static-checks.yml`"). There is one prevention ticket per cause and repo: two findings
-   have the same cause when they have the same class and the same check would catch both. Search before filing:
-   read the class ticket's links for open prevention tickets, and search for open `code-review` tickets whose title
-   starts `Prevent (<repo>):`. An open ticket that earlier prevention tickets for this cause were closed into (as
-   duplicates) is the cause's ticket too: reach it by also reading the class ticket's closed prevention links and
-   following each one's `duplicate_of` to an open ticket. Never read an error as "not found"; if the lookup errors, file nothing and
-   list the unfiled prevention tickets (cause and check) in the step 8 comment.
-   - A known cause: file no new ticket. Add a comment `<repo>#<pr> @ <sha>: <path:line> <one line>` and a relates
-     link to the pull request's ticket. Its repeat count is the number of pull requests the ticket now records in
-     its description and comments, this one included.
-   - A new cause: create it: title `Prevent (<repo>): <cause>`, a description that names the specific check that
-     would have caught the finding, where it would live and the finding that showed it (`<repo>#<pr> @ <sha>`,
-     `path:line`), labels `friction` and `code-review`, work type `unplanned_work`, the project the routine prompt
-     names, priority low, product where the check lives (the repository, or skills for a role-file line). Add a
-     relates link to its class ticket and one to the pull request's ticket. Its type follows the check:
-     - **Code check** (a test, a lint rule or pre-commit hook, a coder-hook script or a CI check): type `code`, so
-       the coder can take it once it is groomed and approved. Iris refuses a `code` ticket without an origin, so its
-       origin is the pull request's ticket. It also gets criteria, each with a verify line: the check exists where
-       the description says, and it fails on the finding that showed it (the command or test that proves each).
-     - **Rule or wording only** (an AGENTS.md, REVIEW.md or role-file line, or a template's wording): type `task`.
-
-   Put the prevention ticket's ref and its repeat count on the finding as `prevent: <REF> (new)` for a ticket filed
-   in this round, or `prevent: <REF> (repeat <N>)` for a known cause, so the owner sees which causes recur most.
-   The [layout file](pr-review-layout.md#prevention-line) shows both. Do not groom or fix the check here.
-
-   Then lint rules, so a problem a shared pre-commit hook could catch is caught by a script in every repository,
-   not by a reviewer in each one. Do this for each finding new in this round whose fix-at is `linter`, and each
-   `coder-hook` finding a pre-commit hook could catch, after its prevention ticket:
-   - **Already covered.** Read `.pre-commit-hooks.yaml` in the skills clone the run checked out. If a hook there
-     covers the finding, name its hook id in the finding's row (`hook: <hook id>`) and file no `Lint rule:` ticket.
-     If the pull request's repository has no `.pre-commit-config.yaml` that uses that hook, search open tickets
-     labeled `lint-rule` that name the repository (its lint rollout ticket): if one exists, comment
-     `<repo>#<pr> @ <sha>: <path:line> found by <hook id>; repo not yet on it`; if none does, write
-     `repo not on shared lint: <hook id>` in the step 8 comment.
-   - **Repeat.** A cause no hook covers is a repeat when its `Prevent (<repo>): <cause>` ticket already carries an
-     earlier pull request (this is the second pull request or later), or when an open prevention ticket for the same
-     check exists for another repository. A first sighting keeps only its per-repo prevention ticket.
-   - **Dedupe.** For a repeat, search open SKILLS tickets labeled `lint-rule` whose title starts `Lint rule:`. A
-     match gets a comment `<repo>#<pr> @ <sha>: <path:line>` and relates links to the pull request's ticket and to
-     the per-repo prevention ticket. Never read an error as "not found": if the search errors, file nothing and list
-     the unfiled rule (cause and proposed hook) in the step 8 comment.
-   - **New rule.** With no match, create one in space SKILLS: type `code`, origin the pull request's ticket (Iris
-     refuses a `code` ticket without an origin), title `Lint rule: <cause>`, labels `lint-rule`, `code-review` and
-     `friction`, product skills, priority low, the project the routine prompt names. Its description gives the
-     proposed hook (a `pygrep` regex or a script, the hook id, the file types and the exclusions), every finding
-     that showed it (`<repo>#<pr> @ <sha>`, `path:line`) and the known false-positive risks. Add relates links to the
-     pull request's ticket and to each per-repo prevention ticket, and comment on each prevention ticket with the
-     rule ticket's ref. If the create is refused, file nothing more for that rule and list the unfiled rule (cause,
-     proposed hook and the refusal) in the step 8 comment.
-   - **Repo-specific.** A check only one repository can run (for example one tied to a generator only it has) stays
-     a per-repo prevention ticket for a repo-local hook, never a `Lint rule:` ticket.
-
-   Do not groom, approve for the coder, change the priority of or close a `Lint rule:` ticket: it waits in backlog
-   for the owner. Why: [review findings need checks](../docs/decisions/review-findings-need-checks.md).
+7. Count each finding on its class ticket, give every new finding (Nits included) a prevention ticket, and ask for a
+   shared lint rule when a hook could catch a repeat. The steps, the search before filing and what to do when a tool is
+   missing are in [finding-tickets.md](pr-reviewer-reference/finding-tickets.md). Read it when a finding is new in this
+   round, and do it before you send the review, so each row names its ticket as the
+   [layout file](pr-review-layout.md#prevention-line) shows. File only if your access allows it (see Access);
+   otherwise list what is unfiled in the step 8 comment.
 8. Write one comment on the ticket: the pull request link, the verdict, the count, the prevention line (each
    prevention ticket filed or linked, with `(new)` or `(repeat <N>)` as on its finding row), and the lint rules
    (hooks named as covering a finding, `Lint rule:` tickets filed or linked, unfiled rules and any `repo not on

@@ -11,8 +11,13 @@ START_IDS = ["lint-format", "missing-test", "doc-drift", "ticket-mismatch", "err
              "naming-glossary", "dead-code", "wording-style", "comment-placement", "other"]
 
 
+FILING = "roles/pr-reviewer-reference/finding-tickets.md"  # the one copy of the filing steps, for the role and the routine
+
+
 def reviewer():
-    return re.sub(r"\s+", " ", (ROOT / "roles" / "pr-reviewer.md").read_text())
+    text = (ROOT / "roles" / "pr-reviewer.md").read_text()
+    assert "pr-reviewer-reference/finding-tickets.md" in text
+    return re.sub(r"\s+", " ", text + (ROOT / FILING).read_text())
 
 
 def class_ids():
@@ -46,8 +51,8 @@ class ReviewerRole(unittest.TestCase):
         for f in FIX_AT:
             self.assertIn(f"`{f}`", t)
 
-    def test_class_and_fix_at_go_on_the_count_line(self):
-        self.assertIn("count of each class and fix-at next to the checkable and judgement count on the count line", reviewer())
+    def test_class_and_fix_at_go_in_the_row(self):
+        self.assertIn("both in the finding's row (for example `[missing-test / coder-hook]`)", reviewer())
 
     def test_files_through_the_named_report_never_an_ad_hoc_query(self):
         t = reviewer()
@@ -67,7 +72,7 @@ class ReviewerRole(unittest.TestCase):
 
     def test_new_class_ticket_has_the_agreed_labels_project_and_priority(self):
         t = reviewer()
-        for s in ["`review-finding-class`", "`friction`", "`code-review`", "the project the routine prompt names", "priority low"]:
+        for s in ["`review-finding-class`", "`friction`", "`code-review`", "The project\" is the one the routine prompt names", "priority low"]:
             self.assertIn(s, t)
 
     def test_existing_ticket_gets_a_comment_and_a_relates_link(self):
@@ -77,8 +82,8 @@ class ReviewerRole(unittest.TestCase):
 
     def test_missing_report_or_access_files_nothing_and_reports_counts(self):
         t = reviewer()
-        self.assertIn("file nothing and put the unfiled class counts in the step 8 comment", t)
-        self.assertIn("Never read an error as \"not found\"", t)
+        self.assertIn("If you cannot file, put the unfiled class counts in the ticket comment", t)
+        self.assertIn("never read an error as \"not found\"", t)
 
     def test_access_section_allows_nine_iris_writes_on_class_prevention_and_lint_rule_tickets(self):
         # The class-ticket writes were widened to prevention and then lint-rule tickets; the paragraph states one rule.
@@ -121,7 +126,7 @@ class ReviewerRole(unittest.TestCase):
         self.assertIn("6. Finish with one line", t)
 
     def test_none_findings_are_not_filed(self):
-        self.assertIn("A finding marked `none` gets no class ticket", reviewer())
+        self.assertIn("A finding with fix-at `none` gets no class ticket", reviewer())
 
 
 if __name__ == "__main__":
