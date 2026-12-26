@@ -10,6 +10,7 @@
       "description": "Skills from this repository, served as one plugin.",
       "source": "./",
       "skills": [
+        "./skills/check-in",
         "./skills/code-review",
         "./skills/codebase-design",
         "./skills/comment-check",
@@ -23,6 +24,7 @@
         "./skills/iris-tickets",
         "./skills/morning",
         "./skills/retro",
+        "./skills/session-close",
         "./skills/update-risk-evaluation",
         "./skills/writing-for-agents"
       ]
