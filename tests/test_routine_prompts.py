@@ -35,13 +35,69 @@ def routine_prompt(name):
     return match.group(1)
 
 
-CODER_ROUTINE = routine_prompt("coder")
+CODER_PROMPT = routine_prompt("coder")
+# The files the prompt tells a run to read when their case comes up. A rule may live in the prompt or in one of them.
+CODER_CASES = {name: read(f"roles/coder-reference/{name}.md")
+               for name in ("open-pull-request", "merge-main", "unusual-patch")}
+CODER_REASONS = read("docs/decisions/coder-routine.md")
+CODER_ROUTINE = "\n".join([CODER_PROMPT, *CODER_CASES.values()])
 REVIEWER_ROUTINE = routine_prompt("pr-reviewer")
 CODER_ROLE = read("roles/coder.md")
 REVIEWER_ROLE = read("roles/pr-reviewer.md")
 MANAGED = read("profiles/managed-agents/agents/pr-reviewer.md")
 RULES = read("rules/coordinator-agent-rules.md")
 REVIEWER_FILES = {"routine": REVIEWER_ROUTINE, "role": REVIEWER_ROLE, "managed": MANAGED}
+
+
+
+OPEN_PR = CODER_CASES["open-pull-request"]
+MERGE_MAIN = CODER_CASES["merge-main"]
+
+
+def section(text, heading):
+    """The text under one `## heading` of a reference file, on one line."""
+    match = re.search(rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    assert match, f"no section {heading!r}"
+    return re.sub(r"\s+", " ", match.group(1))
+
+
+class CoderCases(unittest.TestCase):
+    """A rule moved out of the prompt is only followed when the prompt says when to read its file."""
+
+    def test_prompt_says_when_to_read_each_file(self):
+        for name in CODER_CASES:
+            with self.subTest(name):
+                self.assertIn(f"{name}.md", CODER_PROMPT)
+        self.assertIn("The reference files named below are in its roles/coder-reference/", CODER_PROMPT)
+        self.assertIn("- A pull request: read open-pull-request.md", CODER_PROMPT)
+        self.assertIn("If a PR is open, read open-pull-request.md", CODER_PROMPT)
+
+    def test_every_run_rules_stay_in_the_prompt(self):
+        # A run on a new ticket opens none of the files, so what every run needs may not move into one.
+        for rule in ("never merge, never approve, never push to a default branch", "never resolve review threads",
+                     "`auto-merge after CI and the reviewer pass`", "`owner's merge, because <reason>`", "`Could break:`",
+                     "`Mitigated by:`", "`Person step:`", "scripts/pre_push_gate.py", "claim_lease", "extend_lease",
+                     "Never stop holding a lease", "get_ticket LAB-1468", "Never end a run silently",
+                     "Mitigate before you ship", "Chesterton's fence", "Hand step: <what> for <REF>",
+                     "never retype it, rebuild it from memory or edit it", "`Tree check passed (<tree>)`"):
+            with self.subTest(rule):
+                self.assertIn(rule, CODER_PROMPT)
+
+    def test_a_resumed_ticket_does_not_stop_at_nothing_to_do(self):
+        work = section(OPEN_PR, "Is there work")
+        self.assertIn("If none holds and the pull request is the payload, comment once on the ticket and stop", work)
+        self.assertIn("its pull request having no work does not end the run", work)
+
+    def test_each_file_says_when_it_applies(self):
+        for name, text in CODER_CASES.items():
+            with self.subTest(name):
+                self.assertIn("Read this when", text.split("## ")[0])
+
+    def test_step_numbers_the_files_use_exist(self):
+        for name, text in CODER_CASES.items():
+            for number in re.findall(r"\bstep (\d)", text):
+                with self.subTest(name, step=number):
+                    self.assertRegex(CODER_PROMPT, rf"(?m)^{number}\. ")
 
 
 class CoderPrompts(unittest.TestCase):
@@ -65,7 +121,7 @@ class CoderPrompts(unittest.TestCase):
         # A fixed MichaelHeaton owner in a repo path would read the wrong repository for a SpecterRealm item.
         for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
             self.assertNotIn("MichaelHeaton/<repo>", text, f"{name} builds a path with a fixed owner")
-        self.assertIn("<owner> and <repo> in every path and command below are its own owner and name", CODER_ROUTINE)
+        self.assertIn("<owner> and <repo> in every path and command are the item's own owner and name", CODER_ROUTINE)
         self.assertIn("gh api repos/<owner>/<repo>/pulls/<n>", CODER_ROUTINE)
         # A repo/<name> label or product carries no owner, so the prompt must say where a ticket's owner comes from.
         self.assertIn("for a ticket, from the owner/name in its PR link", CODER_ROUTINE)
@@ -78,9 +134,9 @@ class CoderPrompts(unittest.TestCase):
         self.assertNotIn("agentic-workspace, homelab-dispatch", CODER_ROUTINE)
 
     def test_groomed_gate_states_why_it_holds(self):
-        # Chesterton's fence both ways: the gate stays, with its reason next to the prompt.
-        text = read("profiles/routines/coder.md")
-        self.assertIn("groomed or in progress", CODER_ROUTINE)
+        # Chesterton's fence both ways: the gate stays, with its reason in the decision record the prompt file names.
+        text = CODER_REASONS
+        self.assertIn("groomed or in progress", CODER_PROMPT)
         self.assertIn("the groomer exists to settle them first", re.sub(r"\s+", " ", text))
 
     def test_resume_carries_on(self):
@@ -489,9 +545,9 @@ class SelfReview(unittest.TestCase):
 
     def test_routine_self_reviews_before_dispatch(self):
         # Fails on the prompt as it was: step 5 went straight from the diff to the dispatch.
-        review = CODER_ROUTINE.index("review your own diff against the PR reviewer's standard")
+        review = CODER_ROUTINE.index("Review your own diff against the PR reviewer's standard")
         self.assertLess(review, CODER_ROUTINE.index("git diff --full-index origin/main HEAD"))
-        self.assertLess(review, CODER_ROUTINE.index("Then call ci_start_request"))
+        self.assertLess(review, CODER_ROUTINE.index("Call ci_start_request"))
         self.assertIn("a new PR or a fix push", CODER_ROUTINE)
 
     def test_standard_is_referenced_not_copied(self):
@@ -532,10 +588,10 @@ class MergeMain(unittest.TestCase):
         self.assertNotIn("ref main, patch mode)", rules)
 
     def test_pr_gate_lets_in_a_dirty_pr_and_leaves_behind_to_the_train(self):
-        step = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   - A pull request:"))
-        self.assertIn("its `mergeable_state` is `dirty`", step)
-        self.assertIn("A PR that is only `behind` is the merge train's, not work for you", step)
-        self.assertNotIn("`dirty` or `behind`", step)
+        work = section(OPEN_PR, "Is there work")
+        self.assertIn("`mergeable_state` is `dirty`", work)
+        self.assertIn("A pull request that is only `behind` is the merge train's, not work for you", work)
+        self.assertNotIn("`dirty` or `behind`", work)
 
     def test_exact_pipeline_variables(self):
         # The variables of the agent-author-pr Woodpecker pipeline, as the homelab-infra runbook lists them.
@@ -546,43 +602,40 @@ class MergeMain(unittest.TestCase):
     def test_both_cases(self):
         self.assertIn("send no patch", CODER_ROUTINE)
         self.assertIn('git diff --full-index "$HEAD_SHA" HEAD -- "${BOTH[@]}"', CODER_ROUTINE)
-        self.assertIn("never send main's files in a normal patch", CODER_ROUTINE)
+        self.assertIn("never as main's files in a normal patch", MERGE_MAIN)
 
     def test_merge_comes_before_the_review_fixes(self):
-        merge = CODER_ROUTINE.index("`INPUT_MERGE_MAIN=<head sha>`")
-        self.assertLess(merge, CODER_ROUTINE.index("git diff --full-index <PR head sha> HEAD"))
-        self.assertLess(merge, CODER_ROUTINE.index("address every open finding"))
+        self.assertIn("Main comes in before any fix", MERGE_MAIN)
+        merge = OPEN_PR.index("## Before you fix anything")
+        self.assertIn("[merge-main.md](merge-main.md)", section(OPEN_PR, "Before you fix anything"))
+        self.assertLess(merge, OPEN_PR.index("## Fixing findings"))
+        self.assertLess(merge, OPEN_PR.index("git diff --full-index <PR head sha> HEAD"))
 
     def test_no_silent_end(self):
         self.assertIn("Never end a run silently", CODER_ROUTINE)
-        self.assertIn("`coder: nothing to do on <repo>#<n>:", CODER_ROUTINE)
+        self.assertIn("coder: nothing to do on <repo>#<n>:", section(OPEN_PR, "Is there work"))
 
 
 class RequiredContextsAndBehindBy(unittest.TestCase):
     """The coder said "nothing to do" on a PR 5 commits behind main whose one required status had never
     posted. Every test fails on the prompt as it was, which read only `mergeable_state` and never the required contexts."""
 
-    def pr_gate(self):
-        return next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   - A pull request:"))
-
     def test_gate_reads_required_contexts_and_commit_statuses(self):
-        step = self.pr_gate()
+        step = section(OPEN_PR, "Read its state") + section(OPEN_PR, "Is there work")
         for needed in (".protection.required_status_checks.contexts[]", "rules/branches/<base>",
-                       "required_status_checks", "commits/<sha>/check-runs", "`.../status`",
-                       "A required context missing at head is work, not a pass", "`agent-review`"):
+                       "required_status_checks", "commits/<sha>/check-runs", "commits/<sha>/status",
+                       "A required context with neither a commit status nor a check run at the head", "It is work, not a pass",
+                       "`agent-review`"):
             self.assertIn(needed, step)
 
     def test_staleness_comes_from_behind_by(self):
-        step = self.pr_gate()
-        self.assertIn("compare/<base>...<head sha> --jq .behind_by", step)
-        self.assertIn("`behind_by` is above 0 while its `mergeable_state` is not `behind`", step)
-        main_first = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Main first"))
-        self.assertIn("`behind_by` is above 0 with any other `mergeable_state`", main_first)
-        self.assertLess(main_first.index("behind_by"), main_first.index("`INPUT_MERGE_MAIN=<head sha>`"))
+        self.assertIn("compare/<base>...<head sha> --jq .behind_by", section(OPEN_PR, "Read its state"))
+        self.assertIn("`behind_by` is above 0 while the state is not `behind`", section(OPEN_PR, "Is there work"))
+        self.assertIn("**`behind_by` above 0 with any other state:** yes", section(MERGE_MAIN, "Does main come in"))
 
     def test_behind_alone_never_merges_main_in(self):
-        main_first = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Main first"))
-        self.assertIn("If `mergeable_state` is `behind`, do not merge main in", main_first)
+        main_first = section(MERGE_MAIN, "Does main come in")
+        self.assertIn("**`mergeable_state` is `behind`:** no.", main_first)
         for exception in ("a required context never posted at the head", "a cause main has already fixed"):
             self.assertIn(exception, main_first)
         self.assertIn("`--behind-ok` when that PR's `mergeable_state` is `behind`", CODER_ROUTINE)
@@ -592,20 +645,18 @@ class RequiredContextsAndBehindBy(unittest.TestCase):
         # Rule 4 and the project template send this case to the coder, so the coder's prompt and role accept it.
         self.assertIn("(in a stack, start the coder)", re.sub(r"\s+", " ", RULES))
         self.assertIn("(a PR in a stack: start the coder, as below)", read("profiles/claude-projects/_template.md"))
-        step = self.pr_gate()
-        self.assertIn("it is `behind`, approved and in a stack", step)
-        self.assertIn("repos/<owner>/<repo>/stacks?per_page=100", step)
-        self.assertIn("says `Verdict: ready to merge`", step)
-        main_first = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Main first"))
-        self.assertIn("for a `behind`, approved PR in a stack (step 2)", main_first)
-        self.assertLess(main_first.index("in a stack"), main_first.index("`INPUT_MERGE_MAIN=<head sha>`"))
-        clean = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   - `mergeable` true"))
+        work = section(OPEN_PR, "Is there work")
+        self.assertIn("**`behind`, approved and in a stack.**", work)
+        self.assertIn("repos/<owner>/<repo>/stacks?per_page=100", section(OPEN_PR, "Read its state"))
+        self.assertIn("says `Verdict: ready to merge`", work)
+        self.assertIn("it is approved and in a stack", section(MERGE_MAIN, "Does main come in"))
+        clean = section(MERGE_MAIN, "Start it")
         self.assertIn("in a stack", clean)
         self.assertIn("a path changed on both sides", clean)
         self.assertIn("`behind`, approved and in a stack", re.sub(r"\s+", " ", CODER_ROLE))
 
     def test_missing_context_after_merge_is_a_hand_step(self):
-        line = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Missing required context"))
+        line = section(MERGE_MAIN, "A required context that never posted")
         self.assertIn("ci_run_status", line)
         self.assertIn("Hand step ticket", line)
         self.assertIn("no empty commit", line)
@@ -613,26 +664,25 @@ class RequiredContextsAndBehindBy(unittest.TestCase):
         self.assertIn("ci_run_status", iris_line)
 
     def test_missing_context_wait_is_bounded(self):
-        line = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Missing required context"))
+        line = section(MERGE_MAIN, "A required context that never posted")
         self.assertNotIn("give it time", line)
         self.assertIn("once a minute for up to 10 minutes", line)
 
     def test_ci_run_status_missing_or_erroring_goes_to_a_hand_step(self):
-        line = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("   Missing required context"))
-        self.assertIn("If ci_run_status is not on the connector or returns an error, do not retry it", line)
+        line = section(MERGE_MAIN, "A required context that never posted")
+        self.assertIn("If `ci_run_status` is not on the connector or returns an error, do not retry it", line)
         self.assertIn("go straight to the Hand step ticket", line)
         self.assertLess(line.index("returns an error"), line.index("it is a Hand step ticket (step 6)"))
-        header = read("profiles/routines/coder.md").split("## Prompt")[0]
-        self.assertIn("ci_run_status", header)
+        self.assertIn("ci_run_status", CODER_REASONS)
 
     def test_comments_state_contexts_and_behind_by(self):
-        self.assertIn("`coder: nothing to do on <repo>#<n>: <mergeable_state>, behind_by <N>, required "
-                      "<context>=<state at head> for each required context,", CODER_ROUTINE)
-        self.assertIn("for a PR its `behind_by` and each required context with its state at head", CODER_ROUTINE)
+        self.assertIn("coder: nothing to do on <repo>#<n>: <mergeable_state>, behind_by <N>, required "
+                      "<context>=<state at head> for each required context,", section(OPEN_PR, "Is there work"))
+        self.assertIn("Add its `behind_by`, each required context with its state at head",
+                      section(OPEN_PR, "In the step 6 comment"))
 
     def test_reason_is_recorded_next_to_the_prompt(self):
-        text = read("profiles/routines/coder.md")
-        header = re.sub(r"\s+", " ", text.split("## Prompt")[0])
+        header = re.sub(r"\s+", " ", CODER_REASONS)
         self.assertIn("behind_by", header)
         self.assertIn("the required contexts", header)
 
@@ -667,7 +717,6 @@ class AgentAuthorPrThroughWoodpecker(unittest.TestCase):
         for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
             with self.subTest(name):
                 flat = " ".join(text.split())
-                self.assertIn("Sending the patch:", flat)
                 self.assertIn("never retype it, rebuild it from memory or edit it", flat)
                 self.assertIn("starting with `diff --git`", flat)
                 self.assertIn("make_agent_patch.py", flat)
@@ -684,7 +733,7 @@ class ConflictPatchRecipe(unittest.TestCase):
     """skills#67 review: the conflicted-case recipe ran `git diff ... -- $BOTH` unquoted and unchecked, so an empty
     list diffed every path (sending main's files) and a path with a space split. Runs the recipe from the prompt."""
 
-    RECIPE = re.search(r"`(HEAD_SHA=\$\(git rev-parse HEAD\^1\);.*?> patch\.b64)`", CODER_ROUTINE).group(1)
+    RECIPE = re.search(r"```bash\n(HEAD_SHA=\$\(git rev-parse HEAD\^1\);.*?> patch\.b64)\n```", CODER_ROUTINE, re.S).group(1)
     ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid", "GIT_CONFIG_GLOBAL": os.devnull}
 
@@ -776,7 +825,7 @@ class PrePushGate(unittest.TestCase):
                 self.assertIn("pre-commit run --from-ref origin/<base> --to-ref HEAD", flat)
                 self.assertIn("`pre-push gate: PASS (...)`", flat)
         self.assertLess(CODER_ROUTINE.index("pre_push_gate.py"),
-                        CODER_ROUTINE.index("Then call ci_start_request"))
+                        CODER_ROUTINE.index("Call ci_start_request"))
 
     def test_description_is_rebuilt_not_patched(self):
         for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
@@ -791,7 +840,7 @@ class PrePushGate(unittest.TestCase):
         self.assertIn("--review-round --before <old head>", " ".join(CODER_ROLE.split()))
 
     def test_evidence_comment_quotes_the_gate(self):
-        step6 = next(l for l in CODER_ROUTINE.splitlines() if l.startswith("6. "))
+        step6 = re.search(r"\n6\. (.*?)\n7\. ", CODER_PROMPT, re.S).group(1)
         self.assertIn("the pre-push gate's first line", step6)
         step8 = re.search(r"\n8\. (.*?)\n9\. ", CODER_ROLE, re.S).group(1)
         self.assertIn("pre-push gate: PASS (...)", step8)
@@ -805,7 +854,7 @@ class PrePushGate(unittest.TestCase):
                 self.assertIn("old-wording hits it printed", flat)
 
     def test_reason_is_recorded_next_to_the_prompt(self):
-        header = " ".join(read("profiles/routines/coder.md").split("## Prompt")[0].split())
+        header = " ".join(CODER_REASONS.split())
         self.assertIn("scripts/pre_push_gate.py", header)
         self.assertIn("a patch fires no git hook", header)
 

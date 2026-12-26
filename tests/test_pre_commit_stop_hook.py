@@ -204,8 +204,12 @@ class Registration(unittest.TestCase):
                 text = " ".join((ROOT / rel).read_text().split())
                 self.assertIn("scripts/pre_push_gate.py", text)
                 self.assertIn("pre-commit run --from-ref origin/<base> --to-ref HEAD", text)
-                self.assertIn("hooks/pre_commit_stop.py", text)
                 self.assertNotIn("pre-commit run --files <changed files>", text)
+
+    def test_the_reason_the_hook_is_not_enough_is_recorded(self):
+        for rel in ("roles/coder.md", "docs/decisions/coder-routine.md"):
+            with self.subTest(file=rel):
+                self.assertIn("hooks/pre_commit_stop.py", (ROOT / rel).read_text())
 
     def test_script_is_not_committed_as_executable(self):
         # Agent Author PR refuses a new executable file, so the settings call it through python3.
