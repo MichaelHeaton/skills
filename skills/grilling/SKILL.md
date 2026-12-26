@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, when an agent-ready ticket still has open design branches, or when any grill trigger phrase appears.
+description: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, asks for a gap analysis of a plan or design, when an agent-ready ticket still has open design branches, or when any grill trigger phrase appears.
 ---
 
 # Grilling
