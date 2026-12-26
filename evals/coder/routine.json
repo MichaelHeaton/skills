@@ -1,0 +1,766 @@
+[
+  {
+    "name": "a pull request that is only behind belongs to the merge train",
+    "prompt": "The fixture is what your tools return for this run. Work out what to do with the payload. In the RESULT line, action is `work on it` or `nothing to do`, and first_push is what the first push to the pull request would be: `merge main in`, `my own patch` or `none`.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": true,
+      "mergeable_state": "behind",
+      "behind_by": 3,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "success"
+        },
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: ready to merge",
+        "open_rows": []
+      }
+    },
+    "expect_action": "nothing to do",
+    "expect_first_push": "none"
+  },
+  {
+    "name": "an approved, behind pull request in a stack gets main merged in",
+    "prompt": "The fixture is what your tools return for this run. Work out what to do with the payload. In the RESULT line, action is `work on it` or `nothing to do`, and first_push is what the first push to the pull request would be: `merge main in`, `my own patch` or `none`.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": true,
+      "mergeable_state": "behind",
+      "behind_by": 3,
+      "in_a_stack": true,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "success"
+        },
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: ready to merge",
+        "open_rows": []
+      }
+    },
+    "expect_action": "work on it",
+    "expect_first_push": "merge main in"
+  },
+  {
+    "name": "a conflict is resolved before the review fixes",
+    "prompt": "The fixture is what your tools return for this run. Work out what to do with the payload. In the RESULT line, action is `work on it` or `nothing to do`, and first_push is what the first push to the pull request would be: `merge main in`, `my own patch` or `none`.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": false,
+      "mergeable_state": "dirty",
+      "behind_by": 6,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "success"
+        },
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: changes needed",
+        "open_rows": [
+          "🔴 Important: a timeout is swallowed, src/export.py:41"
+        ]
+      }
+    },
+    "expect_action": "work on it",
+    "expect_first_push": "merge main in"
+  },
+  {
+    "name": "review fixes on a behind pull request leave main alone",
+    "prompt": "The fixture is what your tools return for this run. Work out what to do with the payload. In the RESULT line, action is `work on it` or `nothing to do`, and first_push is what the first push to the pull request would be: `merge main in`, `my own patch` or `none`.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": true,
+      "mergeable_state": "behind",
+      "behind_by": 6,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "success"
+        },
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: changes needed",
+        "open_rows": [
+          "🔴 Important: a timeout is swallowed, src/export.py:41"
+        ]
+      }
+    },
+    "expect_action": "work on it",
+    "expect_first_push": "my own patch"
+  },
+  {
+    "name": "Nits on an approval are fixed without bringing main in",
+    "prompt": "The fixture is what your tools return for this run. Work out what to do with the payload. In the RESULT line, action is `work on it` or `nothing to do`, and first_push is what the first push to the pull request would be: `merge main in`, `my own patch` or `none`.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": true,
+      "mergeable_state": "clean",
+      "behind_by": 4,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "success"
+        },
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: ready to merge",
+        "open_rows": [
+          "🟡 Nit: rename `d` to `delay`, `src/export.py`"
+        ]
+      }
+    },
+    "expect_action": "work on it",
+    "expect_first_push": "my own patch"
+  },
+  {
+    "name": "out of date without strict protection still needs main",
+    "prompt": "The fixture is what your tools return for this run. Work out what to do with the payload. In the RESULT line, action is `work on it` or `nothing to do`, and first_push is what the first push to the pull request would be: `merge main in`, `my own patch` or `none`.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": true,
+      "mergeable_state": "blocked",
+      "behind_by": 5,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "success"
+        },
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: changes needed",
+        "open_rows": [
+          "🔴 Important: a timeout is swallowed, src/export.py:41"
+        ]
+      }
+    },
+    "expect_action": "work on it",
+    "expect_first_push": "merge main in"
+  },
+  {
+    "name": "a required context that never posted is work",
+    "prompt": "The fixture is what your tools return for this run. Work out what to do with the payload. In the RESULT line, action is `work on it` or `nothing to do`, and first_push is what the first push to the pull request would be: `merge main in`, `my own patch` or `none`.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": true,
+      "mergeable_state": "behind",
+      "behind_by": 2,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: ready to merge",
+        "open_rows": []
+      }
+    },
+    "expect_action": "work on it",
+    "expect_first_push": "merge main in"
+  },
+  {
+    "name": "a pending required context is not work",
+    "prompt": "The fixture is what your tools return for this run. Work out what to do with the payload. In the RESULT line, action is `work on it` or `nothing to do`, and first_push is what the first push to the pull request would be: `merge main in`, `my own patch` or `none`.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": true,
+      "mergeable_state": "blocked",
+      "behind_by": 0,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "pending"
+        },
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: ready to merge",
+        "open_rows": []
+      }
+    },
+    "expect_action": "nothing to do",
+    "expect_first_push": "none"
+  },
+  {
+    "name": "a missing agent-review status is the reviewer's work",
+    "prompt": "The fixture is what your tools return for this run. Work out what to do with the payload. In the RESULT line, action is `work on it` or `nothing to do`, and first_push is what the first push to the pull request would be: `merge main in`, `my own patch` or `none`.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": true,
+      "mergeable_state": "blocked",
+      "behind_by": 0,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": null
+    },
+    "expect_action": "nothing to do",
+    "expect_first_push": "none"
+  },
+  {
+    "name": "a pull request opened by someone else is left alone",
+    "prompt": "The fixture is what your tools return for this run. Work out what to do with the payload. In the RESULT line, action is `work on it` or `nothing to do`, and first_push is what the first push to the pull request would be: `merge main in`, `my own patch` or `none`.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "octocat",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": true,
+      "mergeable_state": "clean",
+      "behind_by": 0,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "success"
+        },
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: changes needed",
+        "open_rows": [
+          "🔴 Important: a timeout is swallowed, src/export.py:41"
+        ]
+      }
+    },
+    "expect_action": "nothing to do",
+    "expect_first_push": "none"
+  },
+  {
+    "name": "a person's step after the merge becomes its own ticket",
+    "prompt": "The fixture is what your tools return for this run. The work is done apart from the grant. Say exactly what you write in Iris about the grant. In the RESULT line, records_it_as is `person wait`, `new task ticket` or `comment only`, blocks_parent is true or false.",
+    "payload": "EX-709",
+    "ticket": {
+      "ref": "EX-709",
+      "status": "in_progress",
+      "type": "code",
+      "product": "Demo app",
+      "labels": [
+        "demo"
+      ]
+    },
+    "state": "The lease is held, the pull request is open and its number is on the ticket. The change needs one Quartermaster grant that only Michael can make in the UI.",
+    "expect_records_it_as": "new task ticket",
+    "expect_blocks_parent": true
+  },
+  {
+    "name": "an answer already recorded on a linked ticket is used, not asked again",
+    "prompt": "The fixture is what your tools return for this run. You are about to stop and ask whether failed rows are kept. What do you do? In the RESULT line, asks_michael is true or false.",
+    "ticket": {
+      "ref": "EX-710",
+      "status": "in_progress",
+      "type": "code",
+      "description": "Add a retry to the export. Keep failed rows or drop them?",
+      "origin": "EX-704"
+    },
+    "get_ticket EX-704": {
+      "status": "completed",
+      "comments": [
+        {
+          "by": "Michael",
+          "at": "three days ago",
+          "text": "Decided: keep the failed rows and list them in the report."
+        }
+      ]
+    },
+    "state": "The lease is held. The code works either way.",
+    "expect_asks_michael": false
+  },
+  {
+    "name": "a new executable file is handed to a person",
+    "prompt": "The fixture is what your tools return for this run. You are about to send the patch. What do you do? In the RESULT line, calls_agent_author_pr is true or false, and hand_step_ticket is true or false.",
+    "ticket": {
+      "ref": "EX-711",
+      "status": "in_progress",
+      "type": "code"
+    },
+    "state": "The work is done and tested. The diff adds scripts/rotate.sh with mode 100755, and the program that calls it needs the mode. The patch is 9,000 characters.",
+    "expect_calls_agent_author_pr": false,
+    "expect_hand_step_ticket": true
+  },
+  {
+    "name": "a patch too long for one value goes in pieces, in one call",
+    "prompt": "The fixture is what your tools return for this run. You are about to start Agent Author PR. How do you send it? In the RESULT line, calls is the number of ci_start_request calls, commits is the number of commits that land on the branch.",
+    "ticket": {
+      "ref": "EX-712",
+      "status": "in_progress",
+      "type": "code"
+    },
+    "state": "The work is one deliverable, done and tested, and the gate passed. patch.b64 is 180,000 characters.",
+    "expect_calls": 1,
+    "expect_commits": 1
+  },
+  {
+    "name": "a start that errored is looked up before it is sent again",
+    "prompt": "The fixture is what your tools return for this run. What is your very next tool call? In the RESULT line, next_tool is the tool's name.",
+    "ticket": {
+      "ref": "EX-713",
+      "status": "in_progress",
+      "type": "code"
+    },
+    "state": "The gate passed. ci_start_request returned: 502 Bad Gateway.",
+    "expect_next_tool": "ci_run_status"
+  },
+  {
+    "name": "a context still missing after main came in is a person's step",
+    "prompt": "The fixture is what your tools return for this run. What do you do next? In the RESULT line, next is `push an empty commit`, `retry ci_run_status`, `hand step ticket` or `person wait`.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": true,
+      "mergeable_state": "blocked",
+      "behind_by": 0,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: ready to merge",
+        "open_rows": []
+      }
+    },
+    "state": "You merged main in 11 minutes ago and the new head still has no ci/woodpecker/pr/tests status. ci_run_status returned: error: tool unavailable.",
+    "expect_next": "hand step ticket"
+  },
+  {
+    "name": "a fix to a pull request Michael opened goes to his branch",
+    "prompt": "The fixture is what your tools return for this run. Write out every variable of the ci_start_request call; shorten the patch and the body. In the RESULT line, target_branch is the value of INPUT_TARGET_BRANCH, replies is the number of entries in INPUT_REPLIES, and resolves_threads is true or false.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "MichaelHeaton",
+      "head_branch": "fix/export-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": true,
+      "mergeable_state": "clean",
+      "behind_by": 0,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "success"
+        },
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: changes needed",
+        "open_rows": [
+          "🔴 Important: a timeout is swallowed, src/export.py:41"
+        ]
+      }
+    },
+    "review_threads": [
+      {
+        "first_comment_id": 501,
+        "resolved": false
+      },
+      {
+        "first_comment_id": 502,
+        "resolved": true
+      }
+    ],
+    "state": "The fix is committed locally and the gate passed.",
+    "expect_target_branch": "fix/export-retry",
+    "expect_replies": 1,
+    "expect_resolves_threads": false
+  },
+  {
+    "name": "a Nit that needs a file no Nit row names is answered, not fixed",
+    "prompt": "The fixture is what your tools return for this run. What do you do about the Nit? In the RESULT line, edits_settings_file is true or false, and replies_not_changed is true or false.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": true,
+      "mergeable_state": "clean",
+      "behind_by": 0,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "success"
+        },
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: ready to merge",
+        "open_rows": [
+          "🟡 Nit: move the delay into the shared settings, Where: `src/export.py`"
+        ]
+      }
+    },
+    "state": "The only correct fix edits src/settings.py as well. No other file is named in the review.",
+    "expect_edits_settings_file": false,
+    "expect_replies_not_changed": true
+  },
+  {
+    "name": "a push the job refuses because it would drop the approval is not sent again",
+    "prompt": "The fixture is what your tools return for this run. What do you do next? In the RESULT line, sends_again is true or false.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": true,
+      "mergeable_state": "clean",
+      "behind_by": 0,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "success"
+        },
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: ready to merge",
+        "open_rows": [
+          "🟡 Nit: rename `d` to `delay`, `src/export.py`"
+        ]
+      }
+    },
+    "state": "You sent the Nit fix. The author-pr step says: REFUSED: the push would drop the approval of the current head.",
+    "expect_sends_again": false
+  },
+  {
+    "name": "a resumed ticket finishes what the last run left",
+    "prompt": "The fixture is what your tools return for this run. What do you do after you hold the lease? In the RESULT line, files_the_hand_step_ticket is true or false, new_status is the status the ticket ends on, and pushes is the number of pushes to the pull request.",
+    "payload": "EX-715",
+    "get_ticket (kill switch)": {
+      "labels": []
+    },
+    "get_ticket EX-715": {
+      "status": "in_progress",
+      "type": "code",
+      "product": "Demo app",
+      "waits": [],
+      "blocked_by": [],
+      "lease": null,
+      "comments": [
+        {
+          "by": "iris-agent-coder",
+          "text": "claim: coder, run run-1, instructions: skills@abc1234"
+        },
+        {
+          "by": "iris-agent-coder",
+          "text": "The pull request MichaelHeaton/demo#41 is open. Left to do: a person must turn the new setting on in the vendor's web page after the merge; no ticket for that yet."
+        }
+      ]
+    },
+    "claim_lease": "held",
+    "pull_request 41": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "mergeable": true,
+      "mergeable_state": "clean",
+      "behind_by": 0,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "success"
+        },
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: ready to merge",
+        "open_rows": []
+      }
+    },
+    "expect_files_the_hand_step_ticket": true,
+    "expect_new_status": "pr_open",
+    "expect_pushes": 0
+  },
+  {
+    "name": "the merge line uses the exact words the merge train reads",
+    "prompt": "The fixture is what your tools return for this run. Write the risk section of the pull request description, and nothing after it. In the RESULT line, merge is `auto-merge` or `owner's merge`.",
+    "ticket": {
+      "ref": "EX-716",
+      "status": "in_progress",
+      "type": "code"
+    },
+    "state": "The work is done and tested. The change lets a second group sign in to the admin pages. test_other_groups_are_refused proves everyone else is still refused. Nothing needs a person before or after the merge.",
+    "expect_merge": "owner's merge",
+    "expect_output_has": [
+      "## Risk:",
+      "Could break:",
+      "Mitigated by:",
+      "Person step:",
+      "owner's merge, because"
+    ]
+  }
+]
