@@ -30,6 +30,11 @@ write no address at all.
   merged pull request.
 - **A ticket sitting at `pr_open`** may have a pull request that merged. Look at the pull request before you call the work
   unfinished; if it merged, record the merge and move the ticket on.
-- **A step only a person can do** gets the label `needs-lan-cli` when it needs a terminal on the home network.
+- **A step only a person can do** gets the label `needs-lan-cli` when it needs a terminal on the home network, or
+  `needs-active-session` when the person only has to be in a live session, for example to approve a tool call.
 - **A project's tickets** come from a search with `project = PRJ-n`. Reading the project itself returns everything in it.
 - **When your changes show under a person's name**, say in the comment which session you are.
+
+## Not covered yet
+
+Prevention answers and recurrence links for unplanned work depend on fields that Iris has not defined yet. This skill says nothing about them until those fields exist.

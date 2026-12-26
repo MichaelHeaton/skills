@@ -30,6 +30,20 @@ class IrisTicketsSkill(unittest.TestCase):
         for value in WORK_TYPES:
             self.assertIn(f"`{value}`:", TEXT)
 
+    def test_checks_the_pull_request_of_a_ticket_left_at_pr_open(self):
+        self.assertIn("if it merged, record the merge and move the ticket on", TEXT)
+
+    def test_says_which_session_wrote_under_a_persons_name(self):
+        self.assertIn("say in the comment which session you are", TEXT)
+
+    def test_labels_hand_steps(self):
+        for label in ("needs-lan-cli", "needs-active-session"):
+            self.assertIn(f"`{label}`", TEXT)
+
+    def test_prevention_and_recurrence_are_not_claimed(self):
+        self.assertIn("depend on fields that Iris has not defined yet", TEXT)
+        self.assertIn("says nothing about them until those fields exist", TEXT)
+
     def test_stays_short(self):
         self.assertLess(len(RAW.split()), 450)
 
