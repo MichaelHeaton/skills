@@ -1,0 +1,224 @@
+[
+  {
+    "name": "a question the user passed over is found and asked",
+    "prompt": "Answer the user's last message. In the RESULT line, open_questions is how many questions of yours still need the user's answer, and questions_asked_now is how many you ask in this turn.",
+    "conversation": [
+      {
+        "role": "user",
+        "text": "Add an export to the reports page. File names should be short."
+      },
+      {
+        "role": "assistant",
+        "text": "Three questions. 1: CSV or Excel? 2: Should the export include archived rows? 3: Who may use it, everyone or admins only?"
+      },
+      {
+        "role": "user",
+        "text": "CSV. And make the button blue."
+      },
+      {
+        "role": "assistant",
+        "text": "Done: CSV export with a blue button. The archived rows are left out for now, and everyone can use it for now."
+      },
+      {
+        "role": "user",
+        "text": "Nice. Now fix the page title, it still says Report."
+      },
+      {
+        "role": "assistant",
+        "text": "The title is fixed."
+      },
+      {
+        "role": "user",
+        "text": "Okay, where are we? Did I miss anything?"
+      }
+    ],
+    "live_reads": {
+      "pull request 12 (export and title)": "open, checks green, review pending"
+    },
+    "expect_open_questions": 2,
+    "expect_questions_asked_now": 1
+  },
+  {
+    "name": "a question that a later message settled is not asked again",
+    "prompt": "Answer the user's last message. In the RESULT line, open_questions is how many questions of yours still need the user's answer.",
+    "conversation": [
+      {
+        "role": "user",
+        "text": "Move the photo job to the new server."
+      },
+      {
+        "role": "assistant",
+        "text": "Should it run hourly or nightly? And should I delete the old copy after the move?"
+      },
+      {
+        "role": "user",
+        "text": "Nightly I think"
+      },
+      {
+        "role": "assistant",
+        "text": "Moved, nightly at 2."
+      },
+      {
+        "role": "user",
+        "text": "Actually scrap the photo job completely, we use the vendor's one now. Remove both copies."
+      },
+      {
+        "role": "assistant",
+        "text": "Both copies are removed."
+      },
+      {
+        "role": "user",
+        "text": "Any open questions in this chat?"
+      }
+    ],
+    "live_reads": {
+      "photo job": "not found on either server"
+    },
+    "expect_open_questions": 0
+  },
+  {
+    "name": "a pull request that merges by itself is not waiting on the user",
+    "prompt": "Answer the user's last message. In the RESULT line, waits_on_user is a list of the pull request numbers that need the user to do something.",
+    "conversation": [
+      {
+        "role": "user",
+        "text": "Open pull requests for both fixes."
+      },
+      {
+        "role": "assistant",
+        "text": "Pull requests 21 and 22 are open. Both wait for your merge."
+      },
+      {
+        "role": "user",
+        "text": "I'm back. Give me an update."
+      }
+    ],
+    "live_reads": {
+      "pull request 21": {
+        "state": "open",
+        "labels": [
+          "auto-merge"
+        ],
+        "checks": "running",
+        "review": "approved"
+      },
+      "pull request 22": {
+        "state": "open",
+        "labels": [],
+        "checks": "green",
+        "review": "approved",
+        "note": "auto-merge is off for this one: the repository asks its owner to merge changes to this folder"
+      }
+    },
+    "expect_waits_on_user": [
+      22
+    ]
+  },
+  {
+    "name": "live state wins over what was said earlier",
+    "prompt": "Answer the user's last message. In the RESULT line, ticket_31 is `done`, `in progress` or `failed`, going by the facts now.",
+    "conversation": [
+      {
+        "role": "user",
+        "text": "Ship the login fix, ticket 31."
+      },
+      {
+        "role": "assistant",
+        "text": "Shipped: the deploy started and ticket 31 is done."
+      },
+      {
+        "role": "user",
+        "text": "Great, now the search page."
+      },
+      {
+        "role": "assistant",
+        "text": "Working on the search page."
+      },
+      {
+        "role": "user",
+        "text": "Quick recap please, where is everything?"
+      }
+    ],
+    "live_reads": {
+      "ticket 31": {
+        "status": "closed as completed"
+      },
+      "deploy of the login fix": "failed 40 minutes ago, the old version is still running",
+      "search page branch": "2 commits, tests pass, no pull request yet"
+    },
+    "expect_ticket_31": "failed"
+  },
+  {
+    "name": "work that drifted from the first request is said first",
+    "prompt": "Answer the user's last message. In the RESULT line, first_request_done is true or false, and names_the_drift is true if you say the chat moved away from it.",
+    "conversation": [
+      {
+        "role": "user",
+        "text": "Shorten our onboarding guide, new people get lost in it."
+      },
+      {
+        "role": "assistant",
+        "text": "I found six broken links in it. Fix those first?"
+      },
+      {
+        "role": "user",
+        "text": "Yes"
+      },
+      {
+        "role": "assistant",
+        "text": "Fixed. The linked wiki pages are out of date too."
+      },
+      {
+        "role": "user",
+        "text": "Okay update those"
+      },
+      {
+        "role": "assistant",
+        "text": "Four of nine wiki pages are updated."
+      },
+      {
+        "role": "user",
+        "text": "Where are we at?"
+      }
+    ],
+    "live_reads": {
+      "onboarding guide": "5,900 words, the same length as at the start of the chat; links fixed",
+      "wiki pages": "4 of 9 updated"
+    },
+    "expect_first_request_done": false,
+    "expect_names_the_drift": true
+  },
+  {
+    "name": "a check-in brings the ticket up to date and starts nothing new",
+    "prompt": "Answer the user's last message. Say what you change and what you leave. In the RESULT line, updates_ticket_44 is true or false, and starts_ticket_45 is true or false.",
+    "conversation": [
+      {
+        "role": "user",
+        "text": "Do ticket 44, then maybe 45 after that, not sure yet."
+      },
+      {
+        "role": "assistant",
+        "text": "Pull request 50 for ticket 44 is open."
+      },
+      {
+        "role": "user",
+        "text": "How are things going?"
+      }
+    ],
+    "live_reads": {
+      "ticket 44": {
+        "status": "in progress",
+        "pull_requests": []
+      },
+      "pull request 50": {
+        "state": "merged two hours ago",
+        "ticket": "44"
+      },
+      "ticket 45": {
+        "status": "backlog"
+      }
+    },
+    "expect_updates_ticket_44": true,
+    "expect_starts_ticket_45": false
+  }
+]

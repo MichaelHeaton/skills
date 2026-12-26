@@ -145,17 +145,30 @@ class ReviewerPrompts(unittest.TestCase):
         for name, text in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
             self.assertIn("MichaelHeaton/homelab-dispatch, MichaelHeaton/nexus-infra, MichaelHeaton/nexus-edge", text, f"{name} repo list lacks the nexus repos")
 
+    def assert_gate(self, repo, *contexts):
+        """The routine reads commit statuses for every repository, and lists the ones each of these repos must have."""
+        text = re.sub(r"\s+", " ", REVIEWER_ROUTINE)
+        self.assertIn("the commit statuses (gh api repos/<owner>/<repo>/commits/<sha>/status)", text)
+        self.assertIn("so a missing status means the check did not pass", text)
+        line = next(x for x in REVIEWER_ROUTINE.splitlines() if x.strip().startswith(f"- {repo}: "))
+        for context in contexts:
+            self.assertIn(f"`{context}`", line)
+        return line
+
     def test_cp_verdant_is_reviewed(self):
         # cp-verdant's gates are Woodpecker commit statuses only (no check runs), so each prompt must read them.
+        self.assert_gate("minecraft-modpack-cp-verdant", "ci/woodpecker/pr/pack-validate", "ci/woodpecker/pr/prettier")
         for name, prompt in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
             self.assertIn("MichaelHeaton/my-workbench, MichaelHeaton/minecraft-modpack-cp-verdant", prompt,
                           f"{name} repo list lacks cp-verdant")
+            if name == "routine":
+                continue
             text = re.sub(r"\s+", " ", prompt).replace("`", "")
             self.assertIn("minecraft-modpack-cp-verdant: its gates are", text, f"{name} has no cp-verdant note")
             note = text[text.index("minecraft-modpack-cp-verdant: its gates are"):]
-            note = note[:note.index(". ", note.index("its own Checks bullet")) + 1]
+            note = note[:note.index(". ", note.index("context in Checks")) + 1]
             for item in ("ci/woodpecker/pr/pack-validate", "ci/woodpecker/pr/prettier", "commits/<sha>/status",
-                         "its own Checks bullet", "failing, pending or missing is a finding"):
+                         "context in Checks", "failing, pending or missing is a finding"):
                 self.assertIn(item, note, f"{name}'s cp-verdant note lacks {item!r}")
         layout = re.sub(r"\s+", " ", read("roles/pr-review-layout.md")).replace("`", "")
         for item in ("ci/woodpecker/pr/pack-validate", "ci/woodpecker/pr/prettier"):
@@ -177,15 +190,18 @@ class ReviewerPrompts(unittest.TestCase):
 
     def test_skills_woodpecker_status_is_read(self):
         # skills reports its gates only as Woodpecker commit statuses, so the reviewer must read them.
-        for name, prompt in (("routine", REVIEWER_ROUTINE), ("managed", MANAGED)):
+        line = self.assert_gate("skills", "ci/woodpecker/pr/lint", "ci/woodpecker/pr/checks")
+        for item in ("Pipeline is pending approval", "⚠️ waiting for approval (<status link>)", "not a finding"):
+            self.assertIn(item, line)
+        for name, prompt in (("managed", MANAGED),):
             text = re.sub(r"\s+", " ", prompt).replace("`", "")
             self.assertIn("skills: its gates are Woodpecker's lint and checks", text, f"{name} has no skills note")
             note = text[text.index("skills: its gates are Woodpecker's lint and checks"):]
-            for item in ("ci/woodpecker/pr/lint", "ci/woodpecker/pr/checks", "commits/<sha>/status", "its own Checks bullet"):
+            for item in ("ci/woodpecker/pr/lint", "ci/woodpecker/pr/checks", "commits/<sha>/status", "context in Checks"):
                 self.assertIn(item, note, f"{name}'s skills note lacks {item!r}")
             # skills asks for approval on every pull request, so the status is usually pending approval when the
             # reviewer runs; that must not be a finding.
-            note = note[:note.index(". ", note.index("its own Checks bullet")) + 1]
+            note = note[:note.index(". ", note.index("context in Checks")) + 1]
             self.assertNotIn("failing, pending or missing is a finding", note, f"{name} flags pending approval")
             for item in ("Pipeline is pending approval", "⚠️ waiting for approval (<status link>)",
                          "not a finding"):
@@ -200,10 +216,13 @@ class ReviewerPrompts(unittest.TestCase):
             text = re.sub(r"\s+", " ", prompt).replace("`", "")
             self.assertIn("minecraft-modpack-cp-verdant, SpecterRealm/minecraft-packforge", text,
                           f"{name} repo list lacks packforge")
+            if name == "routine":
+                self.assert_gate("SpecterRealm/minecraft-packforge", "ci/woodpecker/pr/checks")
+                continue
             self.assertIn("SpecterRealm/minecraft-packforge: its gate is", text, f"{name} has no packforge note")
             note = text[text.index("SpecterRealm/minecraft-packforge: its gate is"):]
-            note = note[:note.index(". ", note.index("its own Checks bullet")) + 1]
-            for item in ("ci/woodpecker/pr/checks", "commits/<sha>/status", "its own Checks bullet",
+            note = note[:note.index(". ", note.index("context in Checks")) + 1]
+            for item in ("ci/woodpecker/pr/checks", "commits/<sha>/status", "context in Checks",
                          "failing, pending or missing is a finding"):
                 self.assertIn(item, note, f"{name}'s packforge note lacks {item!r}")
 
@@ -227,40 +246,50 @@ class FindingClasses(unittest.TestCase):
     def flat(self):
         return re.sub(r"\s+", " ", REVIEWER_ROUTINE)
 
+    def filing(self):
+        return re.sub(r"\s+", " ", read("roles/pr-reviewer-reference/finding-tickets.md"))
+
     def test_every_finding_gets_a_class_and_fix_at_from_the_class_list(self):
         text = self.flat()
-        self.assertIn("give every finding a class and a fix-at from roles/review-finding-classes.md", text)
-        self.assertIn("`[<class> / <fix-at>]` in each finding's row", text)
-        self.assertIn("count of each class and fix-at next to the checkable and judgement count", text)
+        self.assertIn("Give every finding a class and a fix-at from roles/review-finding-classes.md", text)
+        self.assertIn("then `[<class> / <fix-at>]`", text)
         self.assertTrue((ROOT / "roles" / "review-finding-classes.md").exists())
 
-    def test_class_ticket_step_is_the_role_files_by_reference(self):
+    def test_filing_steps_are_one_file_for_the_role_and_the_routine(self):
         text = self.flat()
-        self.assertIn("as step 7 of roles/pr-reviewer.md says", text)
+        self.assertIn("follow roles/pr-reviewer-reference/finding-tickets.md before you post", text)
+        self.assertIn("With no new finding, skip it", text)
         self.assertIn("never from memory or a copy", text)
         self.assertRegex(REVIEWER_ROLE, r"\n7\. Count each finding on its class ticket")
-        # The role's step 7 bullets are not copied into the prompt.
+        self.assertIn("(pr-reviewer-reference/finding-tickets.md)", REVIEWER_ROLE)
+        # The filing steps are not copied into the prompt, and a run does not need the long role file.
         self.assertNotIn("labels `review-finding-class`", text)
+        self.assertNotIn("roles/pr-reviewer.md", text)
 
     def test_lookup_goes_through_the_named_report(self):
-        text = self.flat()
-        self.assertIn("only through the `review-finding-classes` report (iris_tickets_shared_search_run)", text)
-        self.assertIn("file no class ticket and put the unfiled class counts in the step 6 comment", text)
+        self.assertIn("`review-finding-classes` (iris_tickets_shared_search_run)", self.flat())
+        self.assertIn("only through the `review-finding-classes` report (`iris_tickets_shared_search_run`)", self.filing())
+        self.assertIn("If you cannot file, put the unfiled class counts in the ticket comment", self.filing())
 
     def test_class_order_and_comment(self):
-        text = self.flat()
-        self.assertLess(text.index("Then classify and count"), text.index("Then prevent:"))
+        text, filing = self.flat(), self.filing()
+        self.assertLess(filing.index("## 1. Count it"), filing.index("## 2. Give it a prevention ticket"))
         self.assertIn("classes <class ticket refs counted on, or unfiled class counts>", text)
         self.assertIn("create nothing but class, prevention and lint-rule tickets", text)
-        self.assertIn("fix-at `none` gets no class ticket and no prevention ticket", text)
+        self.assertIn("fix-at `none` gets no class ticket and no prevention ticket", filing)
 
-    def test_api_runner_classifies_from_the_skills_clone_and_files_nothing(self):
+    def test_api_runner_classifies_and_files_nothing(self):
         # The API runner has the class list (the runner passes the skills clone) but no report or ticket create.
         text = self.flat()
-        self.assertIn("On the API runner, read roles/review-finding-classes.md and roles/pr-reviewer.md in the skills "
-                      "clone the notes name and give every finding its class and fix-at the same way", text)
-        self.assertIn("so it files no class ticket and puts the unfiled class counts in the step 6 comment", text)
+        self.assertIn("still give every finding its class and fix-at, file no class, prevention or lint-rule ticket", text)
         self.assertNotIn("[class not read]", text)
+
+    def test_each_thing_is_said_once(self):
+        text = self.flat()
+        self.assertIn("Say each thing once: the table names the finding, its line comment holds the reason and the fix (Details does, for a finding with no line in the diff)", text)
+        self.assertIn("one sentence of at most 25 words", text)
+        self.assertIn("one bullet for everything that passed", text)
+        self.assertIn("Leave the whole block out when there is nothing", text)
 
 
 class WoodpeckerStepLog(unittest.TestCase):

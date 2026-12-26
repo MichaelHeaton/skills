@@ -158,7 +158,7 @@ can read Iris but not post, or the reverse, spends the run and leaves nothing. W
   `GITHUB_API_URL` overrides the API origin (tests use a local server).
 - **Skills clone.** The skills clone the prompt was read from is also passed with `--add-dir` and named in the notes
   (`Skills clone (read only, the prompt's commit): <dir>`), so the reviewer reads `roles/review-finding-classes.md`
-  and step 7 of `roles/pr-reviewer.md` at that commit and gives every finding a class and a fix-at. The
+  at that commit and gives every finding a class and a fix-at. The
   tool set has no write tool, so the clone stays read only; filing class tickets waits on the same missing create and
   link tools as prevention tickets.
 - **Tool set.** The prompt's API runner paragraph in `profiles/routines/pr-reviewer.md` lists the tools it uses:

@@ -47,6 +47,16 @@ The groom check exits 2 when the ticket lacks `blocked_by`, `waits`, `waiting` o
 
 [skills/update-risk-evaluation](skills/update-risk-evaluation/SKILL.md) evaluates one pending software update: what changes between the two versions, what to mitigate first, a risk rating with reasons and a recommended cook time, posted as one ticket comment. Cook times, risk multipliers and required mitigations are in its `config.json`; `skills/update-risk-evaluation/scripts/update_eval.py` computes the same cook time and checks a comment's fields, for a person or a test. The role [roles/update-evaluator.md](roles/update-evaluator.md) runs the skill read-only (web fetch, ticket read, ticket comment, no shell): it works out the cook time from `config.json` by the rule in the skill's step 5, and puts friction under **Unknown** in its comment because it cannot create tickets. Tests: `python3 -m unittest scripts.tests.test_skill_update_risk_evaluation`.
 
+## Checking in, grilling and closing a chat
+
+Three skills, one for each question a person has about a chat:
+
+- [skills/check-in](skills/check-in/SKILL.md): where does this running chat stand, and what do I still have to answer?
+- [skills/grilling](skills/grilling/SKILL.md), typed as `/grill-me`: what have we not thought about in this plan? A "gap analysis" of a plan is this one.
+- [skills/session-close](skills/session-close/SKILL.md): wrap up, so the chat can be archived and nothing is lost.
+
+Tests: `python3 -m unittest scripts.tests.test_skill_check_in`.
+
 ## Morning brief
 
 [skills/morning](skills/morning/SKILL.md) is Michael's morning brief from Iris: the tickets waiting on him, then every open ticket that is overdue or due in the next 30 days, read from the shared report `due-next-30-days` by name (overdue first, each with its link, its due date in Mountain time and its days left; one line when nothing is due, and a different line when the report cannot be read). When the morning routine turns a mail into a ticket, its section 3 reads each PDF attachment with the Microsoft 365 connector's `read_resource` and writes the details into the ticket (account numbers masked to the last four), attaches the file only through `iris_files_upload_start` and a PUT of the `?as=file` copy (never inline base64 over about 20 KB), and otherwise links the original mail; an unreadable attachment is named on the ticket with a question for the missing detail. The brief itself stays read only. It is meant to replace the stock claude.ai `morning` account skill; deploying it to the account is done outside this repo (my-workbench deploys skills from here). Eval scenarios: `evals/morning/scenarios.json` and `evals/morning/mail-attachments.json`. Tests: `python3 -m unittest scripts.tests.test_skill_morning`.
@@ -71,16 +81,20 @@ example `report_rows`), and at least one `expect_*` key, which the model never s
 
 - `expect_lines`: lines that must appear in the output, in this order.
 - `expect_<anything>_has` / `expect_<anything>_lacks`: strings that must or must not appear.
+- `expect_<anything>_max_words`: a number; the output, its `RESULT:` line aside, has at most that many words.
 - any other `expect_<key>` (a string, number, list or object): the run must end with a `RESULT: {...}` JSON line
   whose `<key>` equals the value.
 
 A role is tested the same way: `evals/<role>/` scenarios run against `roles/<role>.md` when there is no
 `skills/<role>/SKILL.md`, and a changed `roles/<role>.md` counts as a changed skill once that folder exists
-(`evals/coder`, `evals/groomer` and `evals/pr-reviewer` today). Name the allowed values of a `RESULT` key in the
+(`evals/coder`, `evals/groomer` and `evals/pr-reviewer` today). A file named `routine.json` there tests the live
+routine instead: its scenarios run against `profiles/routines/<role>.md` plus the files that prompt reads
+(`ROUTINE_REFERENCES` in the script), and a change to any of those selects the role's scenarios. Name the allowed values of a `RESULT` key in the
 scenario's `prompt`, so a correct answer is not failed for its wording.
 
 A single string counts as a one-item list for `expect_lines`, `_has` and `_lacks`. A scenario fails unless it has at
-least one expectation the output must match (only `_lacks` keys or empty lists would pass on empty output). A skill's
+least one expectation the output must match (only `_lacks` or `_max_words` keys or empty lists would pass on empty
+output). A skill's
 unit test in `scripts/tests/` usually reads the same file, so keep the two in step. Tests:
 `python3 -m unittest scripts.tests.test_skill_fixtures`.
 

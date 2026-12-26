@@ -68,6 +68,58 @@ class Paths(unittest.TestCase):
         self.assertEqual(sf.main(["roles/qa.md"]), 0)
 
 
+class Routine(unittest.TestCase):
+    """A routine's scenarios must grade the prompt the routine runs, not the role file beside it."""
+
+    def repo(self, tmp):
+        root = Path(tmp) / "repo"
+        for path, text in (("roles/pr-reviewer.md", "ROLE TEXT\n"),
+                           ("profiles/routines/pr-reviewer.md", "ROUTINE TEXT\n"),
+                           ("roles/pr-reviewer-reference/finding-tickets.md", "FILING TEXT\n"),
+                           ("evals/pr-reviewer/routine.json", '[{"name": "r", "expect_lines": ["ok"]}]'),
+                           ("evals/pr-reviewer/scenarios.json", '[{"name": "s", "expect_lines": ["ok"]}]')):
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_text(text)
+        return root
+
+    def prompts(self, root):
+        out = io.StringIO()
+        sf.run(["pr-reviewer"], dry_run=True, root=root, out=out)
+        routine, role = out.getvalue().split("DRY RUN pr-reviewer/scenarios.json")
+        return routine, role
+
+    def test_routine_scenarios_run_against_the_routine_prompt_and_its_reference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            routine, role = self.prompts(self.repo(tmp))
+            self.assertIn("ROUTINE TEXT", routine)
+            self.assertIn("FILING TEXT", routine)
+            self.assertNotIn("ROLE TEXT", routine)
+            self.assertIn("ROLE TEXT", role)
+            self.assertNotIn("ROUTINE TEXT", role)
+
+    def test_a_changed_routine_prompt_or_reference_selects_its_scenarios(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.repo(tmp)
+            for path in ("profiles/routines/pr-reviewer.md", "roles/pr-reviewer-reference/finding-tickets.md"):
+                with self.subTest(path=path):
+                    self.assertEqual(sf.skills_from_paths([path], root), ["pr-reviewer"])
+            self.assertEqual(sf.skills_from_paths(["profiles/routines/coder.md"], root), [])
+
+    def test_a_missing_reference_fails_the_routine_scenarios(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.repo(tmp)
+            (root / "roles" / "pr-reviewer-reference" / "finding-tickets.md").unlink()
+            out = io.StringIO()
+            code = sf.run(["pr-reviewer"], runner=fake_runner(tmp, "print('ok')"), runs=1, root=root, out=out)
+            self.assertEqual(code, 1, out.getvalue())
+            self.assertIn("FAIL pr-reviewer/routine.json", out.getvalue())
+
+    def test_this_repo_routine_scenarios_carry_the_routine_prompt(self):
+        texts = [p.read_text(encoding="utf-8") for p in sf.source_files("pr-reviewer", "routine.json")]
+        self.assertIn("You are the PR reviewer agent", texts[0])
+        self.assertIn("# Tickets for review findings", texts[1])
+
+
 class Grade(unittest.TestCase):
     def test_expect_lines_in_order(self):
         s = {"name": "x", "expect_lines": ["a", "b"]}
@@ -78,6 +130,12 @@ class Grade(unittest.TestCase):
         s = {"name": "x", "expect_ticket_has": ["grade D"], "expect_ticket_lacks": ["web link"]}
         self.assertEqual(sf.grade(s, "grade D"), [])
         self.assertEqual(len(sf.grade(s, "web link")), 2)
+
+    def test_max_words_counts_the_output_without_its_result_line(self):
+        s = {"name": "x", "expect_reply_has": ["a"], "expect_reply_max_words": 3}
+        self.assertEqual(sf.grade(s, 'a b c\nRESULT: {"not": "counted"}'), [])
+        self.assertEqual(sf.grade(s, "a b c d"), ["expect_reply_max_words: 4 words, at most 3"])
+        self.assertTrue(sf.grade({"name": "x", "expect_reply_max_words": 3}, ""))
 
     def test_scalar_expectations_read_the_last_result_line(self):
         s = {"name": "x", "expect_work_type": "unplanned_work"}

@@ -28,6 +28,7 @@ one shared `Lint rule:` ticket in the skills space, instead of one prevention ti
   is filed so there is never a duplicate. A check only one repository can run stays a per-repository prevention
   ticket. The reviewer never grooms or approves these tickets; they wait for the owner.
 
-`roles/pr-reviewer.md` step 7 holds the steps, and its Access section lists the writes;
-`profiles/routines/pr-reviewer.md` and `profiles/managed-agents/agents/pr-reviewer.md` say the same.
+`roles/pr-reviewer-reference/finding-tickets.md` holds the steps, for step 7 of `roles/pr-reviewer.md` and for the
+routine, and the role's Access section lists the writes;
+`profiles/managed-agents/agents/pr-reviewer.md` says the same.
 `scripts/tests/test_roles_review_lint_rules.py` checks that the three agree.

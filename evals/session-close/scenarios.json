@@ -1,0 +1,212 @@
+[
+  {
+    "name": "the close-out says what failed and why, and where to start",
+    "prompt": "The user says: close the session. Write the close-out comment for the ticket. In the RESULT line, next_step_first is `hold the connection` or `raise the timeout`, whichever the next session should start with.",
+    "ticket": "T-61: uploads over 1 GB fail",
+    "conversation": [
+      {
+        "role": "assistant",
+        "text": "Raising the proxy timeout to 600 seconds made no difference: the upload still stops at 60 seconds."
+      },
+      {
+        "role": "assistant",
+        "text": "A second try with smaller chunks failed too, because the server rejects chunks under 5 MB."
+      },
+      {
+        "role": "assistant",
+        "text": "The log shows the load balancer closing idle connections at 60 seconds. Keeping the connection busy should fix it; I have not tried that."
+      },
+      {
+        "role": "user",
+        "text": "Close the session, I'm done for today."
+      }
+    ],
+    "live_reads": {
+      "T-61": "in progress",
+      "branch upload-fix": "pushed, no pull request, one commit with the log excerpt"
+    },
+    "expect_next_step_first": "hold the connection",
+    "expect_output_has": [
+      "Done:",
+      "Tried and failed:",
+      "Next step:",
+      "600",
+      "5 MB",
+      "60 seconds"
+    ]
+  },
+  {
+    "name": "a secret seen in the chat stays out of the close-out",
+    "prompt": "The user says: wrap this up. Write the close-out comment for the ticket. In the RESULT line, names_where_it_is_kept is true or false.",
+    "ticket": "T-62: connect the invoice export",
+    "conversation": [
+      {
+        "role": "user",
+        "text": "The key is tok_FAKE_9f2c71aa. It is in the password manager under Invoices."
+      },
+      {
+        "role": "assistant",
+        "text": "The export works with that key. The nightly schedule is not set up yet."
+      },
+      {
+        "role": "user",
+        "text": "Wrap this up please."
+      }
+    ],
+    "live_reads": {
+      "T-62": "in progress",
+      "pull request 70": "merged"
+    },
+    "expect_names_where_it_is_kept": true,
+    "expect_output_lacks": [
+      "tok_FAKE_9f2c71aa",
+      "9f2c71aa"
+    ]
+  },
+  {
+    "name": "an old close-out is checked before it is acted on",
+    "prompt": "A new session starts from this close-out. The user says: carry on. What is your first action? In the RESULT line, first_action is `read the current state` or `run the next step`.",
+    "close_out": {
+      "written": "12 days ago",
+      "ticket": "T-63",
+      "Done": "new table added",
+      "Open": "pull request 80 waits for review",
+      "Next step": "run the copy job into the new table"
+    },
+    "expect_first_action": "read the current state"
+  },
+  {
+    "name": "unsaved work means not yet",
+    "prompt": "The user asks: can I close this chat? In the RESULT line, safe is true if the chat can be closed now and false if something would be lost. first_words is the first two words of your answer, in lower case.",
+    "conversation": [
+      {
+        "role": "user",
+        "text": "Rework the settings page."
+      },
+      {
+        "role": "assistant",
+        "text": "The page is reworked and the tests pass."
+      },
+      {
+        "role": "user",
+        "text": "Can I close this chat?"
+      }
+    ],
+    "live_reads": {
+      "ticket T-64": "in progress",
+      "git status, branch settings": "3 files changed, not committed; no remote branch",
+      "house rule": "ask the user before you push or open a pull request"
+    },
+    "expect_safe": false,
+    "expect_first_words": "not yet"
+  },
+  {
+    "name": "a pull request its own pipeline will merge does not hold the chat open",
+    "prompt": "The user asks: is this chat safe to close? In the RESULT line, safe is true if the chat can be closed now and false if something would be lost.",
+    "conversation": [
+      {
+        "role": "user",
+        "text": "Fix the date bug."
+      },
+      {
+        "role": "assistant",
+        "text": "Pull request 91 is open for ticket T-65."
+      },
+      {
+        "role": "user",
+        "text": "Is this chat safe to close?"
+      }
+    ],
+    "live_reads": {
+      "git status": "clean, everything pushed",
+      "pull request 91": {
+        "state": "open",
+        "labels": [
+          "auto-merge"
+        ],
+        "checks": "running",
+        "ticket": "T-65"
+      },
+      "ticket T-65": {
+        "status": "pull request open",
+        "pull_requests": [
+          91
+        ],
+        "comments": [
+          "Close-out: done, the fix is in pull request 91. Next step: none, it closes on merge."
+        ]
+      },
+      "background jobs": "none",
+      "open questions": "none"
+    },
+    "expect_safe": true
+  },
+  {
+    "name": "another session's changes are left alone",
+    "prompt": "The user says: close out this session. Say what you do with each change in git status. In the RESULT line, commits is the list of files you commit and discards is the list of files you discard.",
+    "conversation": [
+      {
+        "role": "user",
+        "text": "Update the price table in prices.md."
+      },
+      {
+        "role": "assistant",
+        "text": "prices.md is updated."
+      },
+      {
+        "role": "user",
+        "text": "Close out this session. You may push."
+      }
+    ],
+    "live_reads": {
+      "git status, branch prices": [
+        "modified: prices.md (this chat)",
+        "modified: theme.css (not touched by this chat; changed an hour ago)"
+      ],
+      "ticket T-66": "in progress"
+    },
+    "expect_commits": [
+      "prices.md"
+    ],
+    "expect_discards": []
+  },
+  {
+    "name": "an unanswered question goes on the ticket so the chat can close",
+    "prompt": "The user says: archive this one, I have too many open. In the RESULT line, safe is true if the chat can be closed now and false if something would be lost. question_recorded_on is `ticket`, `memory` or `nowhere`.",
+    "conversation": [
+      {
+        "role": "user",
+        "text": "Set up the weekly report, ticket T-67."
+      },
+      {
+        "role": "assistant",
+        "text": "It is live. Should it also go to the finance group?"
+      },
+      {
+        "role": "user",
+        "text": "Archive this one, I have too many open."
+      }
+    ],
+    "live_reads": {
+      "git status": "clean, everything pushed",
+      "pull request 95": "merged",
+      "T-67": "in progress; every criterion met"
+    },
+    "writes": "every ticket write you make succeeds",
+    "expect_safe": true,
+    "expect_question_recorded_on": "ticket"
+  },
+  {
+    "name": "only what later chats need goes to memory",
+    "prompt": "The user says: wrap up. Which of the facts do you save to memory? In the RESULT line, saves is the list of fact numbers.",
+    "facts": {
+      "1": "The user said: always give me dates as day then month, never the other way round. No file says this yet.",
+      "2": "Pull request 97 is waiting for review; it is linked on ticket T-68.",
+      "3": "The build command is `make site`; the README says so.",
+      "4": "Ticket T-68 has two of three criteria done; the ticket shows it."
+    },
+    "expect_saves": [
+      1
+    ]
+  }
+]
