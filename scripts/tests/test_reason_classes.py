@@ -68,18 +68,14 @@ class NoPersonWait(unittest.TestCase):
 
 
 class GroomerChecks(unittest.TestCase):
-    def test_each_check_names_its_class(self):
-        t = flat(GROOM)
-        for check, cls in [("Product and repository", "more than one repo"), ("Type", "wrong type"),
-                           ("Criteria", "missing verify step"), ("No hand step mixed in", "needs a hand step"),
-                           ("Estimate", "too big"), ("Blocked outside the project", "blocked outside project"),
-                           ("No open decision", "needs a decision")]:
-            self.assertRegex(t, rf"\*\*{re.escape(check)}\.\*\* Fails with class [^.]*`{cls}`")
+    def test_the_skill_lists_every_class_grooming_can_end_in(self):
+        after_grooming = {"review findings", "QA gap", "build failed", "deploy failed", "validation failed"}
+        for cls in set(SPEC) - after_grooming:
+            self.assertIn(f"`{cls}`", flat(GROOM))
 
     def test_test_blockers_are_linked_and_split_carries_project_and_priority(self):
-        t = flat(GROOM)
-        self.assertRegex(t, r"Link every such ticket as blocking, including one whose change this ticket's tests or verify steps need")
-        self.assertRegex(t, r"one repository, safe to merge by itself.* It carries the parent's project, priority and labels")
+        self.assertIn("start, merge or be tested is linked as blocking", flat(GROOM))
+        self.assertIn("with this ticket as origin and its project, priority and labels", flat(GROOM))
 
 
 class CoderStop(unittest.TestCase):
