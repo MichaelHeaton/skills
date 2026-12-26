@@ -1,6 +1,7 @@
 {
   "systems": ["personal", "work"],
   "skills": {
+    "check-in": ["personal", "work"],
     "code-review": ["personal", "work"],
     "codebase-design": ["personal", "work"],
     "comment-check": ["personal", "work"],
@@ -15,6 +16,7 @@
     "iris-tickets": ["personal", "work"],
     "morning": ["personal", "work"],
     "retro": ["personal", "work"],
+    "session-close": ["personal", "work"],
     "update-risk-evaluation": ["personal", "work"],
     "writing-for-agents": ["personal", "work"]
   }

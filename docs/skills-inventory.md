@@ -9,10 +9,11 @@ The repo holds two kinds of agent-facing instruction files. Both are listed, bec
 
 Staleness flag: `OK` means nothing stale found by a text search for retired tools and flows (Plane, Kong, the old kill-switch label, sub-agent handoff, Cursor-only steps) and a read of the head of the file. `STALE` and `CHECK` say why. The bodies were not all read line by line; verdicts on `CHECK` rows need a read.
 
-## Part A: skills (16)
+## Part A: skills (18)
 
 | Skill | Purpose | Last changed | Flag |
 | --- | --- | --- | --- |
+| `skills/check-in` | Says where a running chat stands, from live reads, and asks the questions still open. | 2026-12-26 | OK. Native skill; asks the way `grilling` does. |
 | `skills/code-review` | Two-axis review (Standards + Spec) since a fixed git point. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`; Iris spec discovery. |
 | `skills/codebase-design` | Deep-module vocabulary (interface, seam, depth, adapters); deepening and design-it-twice references. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
 | `skills/comment-check` | Sorts code comments into keep, trim, move, delete or fix-the-code, and reports each change: on the PR for a diff, as tickets for a folder cleanup. | 2026-12-13 | OK. Native skill; first pilot run on nexus `services/niam`, tuned from it; runs in the PR reviewer (`roles/pr-reviewer.md`) on every new or changed comment. The policy it applies is its own `policy.md`, the one comment policy the coder and reviewer read by reference (`tests/test_comment_policy.py` fails on a copy); it keeps only file headers, a non-obvious why or outside-world fact, and licence text, citing the Google style guides and *Clean Code*. Name-echo comments and docstrings are linted by `comment_lint/echo.py`, with comment markers chosen per file type; TODO and FIXME comments by the `no-todo-comments` regex hook; banners, broken punctuation, doubled full stops, until-done workaround notes and history notes by `comment_lint/patterns.py`, mapped rule by rule in `docs/decisions/comment-lint-hooks.md`. |
@@ -27,6 +28,7 @@ Staleness flag: `OK` means nothing stale found by a text search for retired tool
 | `skills/iris-tickets` | Files or updates Iris tickets with the correct `work_type`; friction and interrupts as `unplanned_work`; lists the Iris web link paths and the house rules the Iris tools do not state. | 2026-12-26 | OK. Native skill (no `provenance.yaml`). |
 | `skills/morning` | Morning brief from Iris: tickets waiting on Michael, then the shared report `due-next-30-days` (overdue first, link, Mountain due date, days left; one line when empty, another when unreadable); and, when a mail becomes a ticket, reading its PDF attachment into the ticket and attaching the file or linking the mail. | 2026-12-10 | OK. Native skill; meant to replace the stock claude.ai `morning` account skill, deployed outside this repo; eval scenarios in `evals/morning/scenarios.json` and `evals/morning/mail-attachments.json`, tests in `scripts/tests/test_skill_morning.py`. |
 | `skills/retro` | User-invoked session retrospective → environment improvements via writing-for-agents. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
+| `skills/session-close` | Wraps up a chat so it can be archived with nothing lost: work pushed, tickets true, one close-out comment, and a plain verdict. | 2026-12-26 | OK. Native skill; takes stock as `check-in` does. |
 | `skills/update-risk-evaluation` | Evaluates one pending update (current to target version): what changes, mitigations, risk rating with reasons and a cook time worked out from `config.json`, posted as one ticket comment. | 2026-12-06 | OK. Native skill; `skills/update-risk-evaluation/scripts/update_eval.py` computes the same cook time and checks the comment's fields, for people and tests; tests in `scripts/tests/test_skill_update_risk_evaluation.py`. |
 | `skills/writing-for-agents` | Writing style for skills, AGENTS.md, and agent-facing docs. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
 
