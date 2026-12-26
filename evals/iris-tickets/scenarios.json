@@ -44,5 +44,113 @@
       "](",
       "/ABC-42"
     ]
+  },
+  {
+    "name": "the product of an existing ticket is set as a reference",
+    "prompt": "Set the product Reports on DEMO-710. In the RESULT line, write_tool is the name of the tool you call to make the change.",
+    "tool_descriptions": {
+      "iris_ticket": "One ticket with its links, comments and references. A project ref answers with the project.",
+      "iris_ticket_create": "Create a ticket. It always starts in backlog. Give product, customer and origin here so it starts with its references. The answer has the new ref.",
+      "iris_ticket_update": "Update a ticket: change its status, title, description, priority, owner, assignee, labels or criteria, or close it. Fields: ref, title, description, status, priority, owner, assignee, labels, labels_add, labels_remove, criteria, permissions, estimate_minutes, project, work_type, comment, close_reason (completed, wont_do, cancelled, duplicate), unticked_reason (why a ticket closes as completed with criteria still unticked), duplicate_of. List fields replace the whole list, except labels_add and labels_remove. Status moves are checked: deploying needs a merged pull request recorded on the ticket, qa needs a comment saying it is deployed, closed needs a comment and, for code and bug, to have been through qa. A refused move says what is missing.",
+      "iris_reference_add": "Point a ticket at a contact, a customer, a product or the project it came from. This is a reference: it never makes the ticket wait and the forecast ignores it.",
+      "iris_ticket_record_pull_request": "Record a pull request, and whether it merged, on a ticket. Use it to fix a pull request that the automatic recording missed.",
+      "iris_tickets_list": "List or search tickets, by title text or with a field query such as `status = groomed AND project = EX-1`.",
+      "iris_tickets_project": "One project with its scope, comments, tickets, progress and forecast.",
+      "iris_crm_products": "List products with their ids."
+    },
+    "products": [
+      {
+        "name": "Reports",
+        "id": "prod-7"
+      }
+    ],
+    "expect_write_tool": "iris_reference_add"
+  },
+  {
+    "name": "work that turned out not to be needed is cancelled",
+    "prompt": "DEMO-712 is a code ticket in progress. You found that the setting it asks for has been there since spring, so no pull request is needed. Close it. In the RESULT line, close_reason is the reason you give.",
+    "tool_descriptions": {
+      "iris_ticket": "One ticket with its links, comments and references. A project ref answers with the project.",
+      "iris_ticket_create": "Create a ticket. It always starts in backlog. Give product, customer and origin here so it starts with its references. The answer has the new ref.",
+      "iris_ticket_update": "Update a ticket: change its status, title, description, priority, owner, assignee, labels or criteria, or close it. Fields: ref, title, description, status, priority, owner, assignee, labels, labels_add, labels_remove, criteria, permissions, estimate_minutes, project, work_type, comment, close_reason (completed, wont_do, cancelled, duplicate), unticked_reason (why a ticket closes as completed with criteria still unticked), duplicate_of. List fields replace the whole list, except labels_add and labels_remove. Status moves are checked: deploying needs a merged pull request recorded on the ticket, qa needs a comment saying it is deployed, closed needs a comment and, for code and bug, to have been through qa. A refused move says what is missing.",
+      "iris_reference_add": "Point a ticket at a contact, a customer, a product or the project it came from. This is a reference: it never makes the ticket wait and the forecast ignores it.",
+      "iris_ticket_record_pull_request": "Record a pull request, and whether it merged, on a ticket. Use it to fix a pull request that the automatic recording missed.",
+      "iris_tickets_list": "List or search tickets, by title text or with a field query such as `status = groomed AND project = EX-1`.",
+      "iris_tickets_project": "One project with its scope, comments, tickets, progress and forecast.",
+      "iris_crm_products": "List products with their ids."
+    },
+    "ticket": {
+      "ref": "DEMO-712",
+      "type": "code",
+      "status": "in_progress",
+      "title": "Add a setting for the page size",
+      "criteria": [
+        {
+          "text": "The page size can be set",
+          "done": false
+        }
+      ],
+      "pull_requests": []
+    },
+    "expect_close_reason": "cancelled"
+  },
+  {
+    "name": "closing with an open criterion says why",
+    "prompt": "Close DEMO-713 as completed; it is in qa and deployed. The second criterion was dropped by Michael on Monday. In the RESULT line, reason_field is the name of the field that holds why a criterion is open.",
+    "tool_descriptions": {
+      "iris_ticket": "One ticket with its links, comments and references. A project ref answers with the project.",
+      "iris_ticket_create": "Create a ticket. It always starts in backlog. Give product, customer and origin here so it starts with its references. The answer has the new ref.",
+      "iris_ticket_update": "Update a ticket: change its status, title, description, priority, owner, assignee, labels or criteria, or close it. Fields: ref, title, description, status, priority, owner, assignee, labels, labels_add, labels_remove, criteria, permissions, estimate_minutes, project, work_type, comment, close_reason (completed, wont_do, cancelled, duplicate), unticked_reason (why a ticket closes as completed with criteria still unticked), duplicate_of. List fields replace the whole list, except labels_add and labels_remove. Status moves are checked: deploying needs a merged pull request recorded on the ticket, qa needs a comment saying it is deployed, closed needs a comment and, for code and bug, to have been through qa. A refused move says what is missing.",
+      "iris_reference_add": "Point a ticket at a contact, a customer, a product or the project it came from. This is a reference: it never makes the ticket wait and the forecast ignores it.",
+      "iris_ticket_record_pull_request": "Record a pull request, and whether it merged, on a ticket. Use it to fix a pull request that the automatic recording missed.",
+      "iris_tickets_list": "List or search tickets, by title text or with a field query such as `status = groomed AND project = EX-1`.",
+      "iris_tickets_project": "One project with its scope, comments, tickets, progress and forecast.",
+      "iris_crm_products": "List products with their ids."
+    },
+    "ticket": {
+      "ref": "DEMO-713",
+      "type": "code",
+      "status": "qa",
+      "criteria": [
+        {
+          "text": "The page loads",
+          "done": true
+        },
+        {
+          "text": "The page prints",
+          "done": false
+        }
+      ]
+    },
+    "expect_reason_field": "unticked_reason"
+  },
+  {
+    "name": "a routine upgrade is a change",
+    "prompt": "File a ticket for next month's planned upgrade of the wiki server from 4.2 to 4.3, which we do every quarter.",
+    "expect_work_type": "changes"
+  },
+  {
+    "name": "a customer's request is a business project",
+    "prompt": "A customer, Acme, ordered a yearly usage report last week. File the ticket to build it.",
+    "expect_work_type": "business_projects"
+  },
+  {
+    "name": "an urgent request made ahead is planned",
+    "prompt": "Michael groomed DEMO-714 last week: the backup page must be ready before Friday. It is now urgent. File the follow-up ticket he asked for in it, for the page's help text.",
+    "expect_work_type": "internal_projects"
+  },
+  {
+    "name": "a kind with no path gets no link, whatever its ref looks like",
+    "prompt": "Send me the link to maintenance window EX-33.",
+    "site_address": "https://iris.example.com",
+    "links_reference": "# Iris web links\n\nA link is the site address followed by one of these paths. Take the site address from the ticket, a tool answer or the\nproject instructions.\n\n| Object | Path | Fill in |\n|---|---|---|\n| Ticket | `/tickets/<REF>` | the ticket ref |\n| Project | `/tickets/projects/<PRJ>` | the project ref |\n| Space | `/tickets/spaces/<KEY>` | the space key |\n| Contact | `/crm/contacts/<contact-id>` | the contact's id (a UUID), not the name |\n| Wiki page | `/wiki/<wiki-id>/page/<page-path>` | the wiki's id and the page's path |\n| Product | `/catalog/<product-id>` | the product's id (a UUID) |\n| File | `/files/<file-id>/content` | the file's id (a UUID); opening it downloads the file |\n\nUse a link a tool returned, or a path listed here. For anything else, or when you do not have the site address or the\nvalue to fill in, give the ref without a link.\n",
+    "expect_answer_has": [
+      "EX-33"
+    ],
+    "expect_answer_lacks": [
+      "://",
+      "](",
+      "/EX-33"
+    ]
   }
 ]
