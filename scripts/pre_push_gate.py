@@ -16,8 +16,9 @@ It refuses the push (exit 1) and prints what to fix when any of these fail:
   outside the changed lines. Each token is fixed in the pull request, or listed in the description under
   `## Old wording kept on purpose` as a bullet naming the token with a reason. Judging prose that does not carry
   the old token stays with the reviewer.
-- ticket (with --ticket, the get_ticket JSON the coder saved just before the push): the ticket is not held, blocked,
-  waiting or closed, and no owner comment after the run's claim comment is still unanswered (an answer is a
+- ticket (with --ticket, the get_ticket JSON the coder saved just before the push): the read has `status`,
+  `blocked_by`, `waits`, `waiting` and `lease`, the ticket is not held, blocked, waiting or closed, and no owner
+  comment after the run's claim comment is still unanswered (an answer is a
   comment by someone else that quotes the first 40 characters of it, a direction shorter than that in a `>` line);
   every criterion
   ticked done has a comment after the claim that names it (`Criterion N`), quotes a backticked command from its
@@ -369,6 +370,7 @@ FENCE = re.compile(r"(?m)^\s*```")
 APPROVED = re.compile(r"(?im)^[\s>*_-]*status:?\**\s*approved\b")
 SIGN_OFF = re.compile(r"(?im)^[\s>*_-]*(?:design\s+)?sign-?off\s*:\s*\**\s*(?:approved|granted|yes)\b")
 DESIGN_DIR = "docs/design/"
+TICKET_FIELDS = ("status", "blocked_by", "waits", "waiting", "lease")
 
 
 def claim_index(comments, run_id):
@@ -400,7 +402,8 @@ def check_ticket(repo, base, ticket_file, run_id, body):
     ticket = ticket.get("ticket", ticket)
     ref = ticket.get("ref", "the ticket")
     comments = ticket.get("comments") or []
-    problems = []
+    problems = [f"{ref} has no `{field}` field, so the check cannot tell it is empty: save the whole get_ticket answer"
+                for field in TICKET_FIELDS if field not in ticket]
     status = (ticket.get("status") or "").lower()
     if status in HOLD_STATUSES:
         problems.append(f"{ref} is `{status}`: a hold or close since the claim stops the push")

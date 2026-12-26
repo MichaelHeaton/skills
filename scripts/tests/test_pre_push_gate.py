@@ -503,7 +503,8 @@ EVIDENCE = "Criterion 1: `python3 -m unittest`\n```\nOK\n```"
 
 def ticket(comments=(), **fields):
     base = {"ref": "T-1", "status": "in_progress", "owner": "Michael", "waiting": False, "wait_kind": None,
-            "blocked_by": [], "criteria": [{"text": "c", "done": False, "verify": "run `python3 -m unittest`"}],
+            "waits": [], "blocked_by": [], "lease": None,
+            "criteria": [{"text": "c", "done": False, "verify": "run `python3 -m unittest`"}],
             "comments": [{"author": "iris-agent-coder", "body": CLAIM, "created_at": "t1"}, *comments]}
     base.update(fields)
     return {"ticket": base}
@@ -526,6 +527,21 @@ class TicketChecks(Repo):
             code, out = self.run_ticket(ticket(**fields))
             self.assertEqual(code, 1, fields)
             self.assertIn("ticket failed", out)
+
+    def test_a_read_without_a_field_the_check_needs_refuses_and_names_it(self):
+        for field in ("status", "blocked_by", "waits", "waiting", "lease"):
+            data = ticket()
+            del data["ticket"][field]
+            code, out = self.run_ticket(data)
+            self.assertEqual(code, 1, field)
+            self.assertIn(f"T-1 has no `{field}` field", out)
+
+    def test_empty_fields_mean_none_and_a_held_lease_allows(self):
+        for fields in ({"status": None, "blocked_by": None, "waits": None, "waiting": None, "lease": None},
+                       {"blocked_by": False, "waits": False, "waiting": False, "lease": False},
+                       {"lease": {"holder": "iris-agent-coder", "run_id": "run-1"}}):
+            code, out = self.run_ticket(ticket(**fields))
+            self.assertEqual(code, 0, f"{fields}: {out}")
 
     def test_pr_open_read_with_automatic_pr_wait_allows(self):
         pr_open = {"status": "pr_open", "waiting": True, "waits": ["pr"], "wait_kind": None, "wait_note": None,
