@@ -78,7 +78,9 @@ class HeadlessWrapper(unittest.TestCase):
 
         # The skills repo: the real prompt, role and rules files, so the test reads the source of truth.
         src = cls.tmp / "src-skills"
-        for rel in ("profiles/routines/pr-reviewer.md", "roles/coder.md", "rules/coordinator-agent-rules.md"):
+        reads = re.search(r"^reads: \[([^\]]*)\]$", (ROOT / "roles/coder.md").read_text(), re.M).group(1)
+        for rel in {"profiles/routines/pr-reviewer.md", "roles/coder.md", "rules/coordinator-agent-rules.md",
+                    *(r.strip() for r in reads.split(","))}:
             (src / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / rel, src / rel)
         cls._make_repo(src, origin / "skills.git")
@@ -343,6 +345,29 @@ class HeadlessWrapper(unittest.TestCase):
         self.assertEqual(self.flag_values(args, "--disallowedTools"), ["WebFetch", "WebSearch"])
         self.assertNotIn("--allowedTools", args)
         self.assertTrue(args[args.index("-p") + 1].startswith("Ticket: DEMO-121\n"))
+
+    def test_coder_run_gets_every_file_the_role_reads(self):
+        r = self.run_wrapper("--role", "coder", "--ticket", "DEMO-121", "--repo", "MichaelHeaton/nexus-sandbox",
+                             "--skills-sha", "main")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        args = self.claude_args()
+        system = args[args.index("--append-system-prompt") + 1]
+        role = (ROOT / "roles/coder.md").read_text()
+        for rel in re.search(r"^reads: \[([^\]]*)\]$", role, re.M).group(1).split(","):
+            with self.subTest(file=rel.strip()):
+                self.assertEqual(system.count((ROOT / rel.strip()).read_text().strip()), 1)
+
+    def test_a_listed_file_that_is_missing_stops_before_the_model_call(self):
+        src = self.out / "skills-src"
+        git("clone", "-q", str(self.origin / "MichaelHeaton" / "skills.git"), str(src))
+        git("rm", "-q", "profiles/routines/coder.md", cwd=src)
+        git("commit", "-qm", "drop the prompt", cwd=src)
+        git("push", "-q", "origin", "HEAD:refs/heads/no-prompt-" + self.out.name, cwd=src)
+        r = self.run_wrapper("--role", "coder", "--ticket", "DEMO-121", "--repo", "MichaelHeaton/nexus-sandbox",
+                             "--skills-sha", rev(src))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("lists profiles/routines/coder.md, which is not there", r.stderr)
+        self.assertFalse(self.claude_called())
 
     # A missing or rejected key fails loudly and posts nothing.
     def test_missing_key_exits_non_zero_before_any_model_call(self):

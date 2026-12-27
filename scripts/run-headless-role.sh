@@ -269,6 +269,15 @@ if [ "$role" = "$REVIEWER_ROLE" ]; then
 else
   role_file="$skills/roles/$role.md"
   [ -f "$role_file" ] || die "no such role file: roles/$role.md at $skills_version"
+  # The model may never open a file the role only names, so each one in `reads: [...]` goes in the system prompt.
+  role_files=("$role_file" "$skills/rules/coordinator-agent-rules.md")
+  reads="$(awk 'NR==1{next} /^---$/{exit} /^reads: \[.*\]$/{sub(/^reads: \[/, ""); sub(/\]$/, ""); print}' "$role_file")"
+  IFS=', ' read -r -a listed <<<"$reads" || true
+  for rel in ${listed[@]+"${listed[@]}"}; do
+    [ "$rel" != rules/coordinator-agent-rules.md ] || continue
+    [ -f "$skills/$rel" ] || die "roles/$role.md lists $rel, which is not there at $skills_version"
+    role_files+=("$skills/$rel")
+  done
 fi
 git -C "$work" remote remove origin   # the agent holds no remote and no push credential
 
@@ -432,7 +441,7 @@ Role file version (skills commit): $skills_version
 Your working copy is the current directory; it has no remote. The role and rules are in $skills (read only).
 Follow roles/$role.md and rules/coordinator-agent-rules.md exactly as written."
   args=(-p "$prompt" --output-format json --no-session-persistence
-        --append-system-prompt "$(cat "$role_file" "$skills/rules/coordinator-agent-rules.md")"
+        --append-system-prompt "$(cat "${role_files[@]}")"
         --mcp-config "$mcp" --strict-mcp-config
         --add-dir "$skills" --permission-mode acceptEdits
         --disallowedTools "WebFetch" "WebSearch"

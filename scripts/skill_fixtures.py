@@ -107,11 +107,11 @@ def source_file(skill, root=ROOT):
 
 
 def loaded_text(path, root=ROOT):
-    """The source file, then each file its frontmatter lists in `reads: [...]`, since a run has no tool to open them."""
     text = path.read_text(encoding="utf-8")
     front = text.split("\n---\n", 1)[0] if text.startswith("---\n") else ""
     listed = READS.search(front)
     parts = [text]
+    # A fixture run has no tool to open a listed file, so its text goes in.
     for rel in filter(None, (r.strip() for r in listed.group(1).split(","))) if listed else ():
         parts.append(f"--- {rel} ---\n{(root / rel).read_text(encoding='utf-8')}")
     return "\n".join(parts)

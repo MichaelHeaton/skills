@@ -539,9 +539,6 @@ class InventoryAndWording(unittest.TestCase):
 
 
 class CoderRolePointsToThePrompt(unittest.TestCase):
-    """The role was a second long copy of the prompt, in other words, and the two drifted: the prompt learned to bring
-    main into an open pull request and the role did not. The role now names the prompt and lists only its differences."""
-
     ROLE = " ".join(CODER_ROLE.split())
 
     def test_the_role_names_the_prompt_as_the_one_copy_and_says_which_wins(self):
@@ -552,7 +549,9 @@ class CoderRolePointsToThePrompt(unittest.TestCase):
 
     def test_the_role_lists_each_difference(self):
         for text in ("**Claim first.**", "**Then check, then move.**", "**Hand back, never a person wait.**",
-                     "**You don't move the ticket to `pr_open`.**", "**The repository's `AGENTS.md`**"):
+                     "**You don't move the ticket to `pr_open`.**", "**The repository's `AGENTS.md`**",
+                     "Comment on GitHub only through the replies", "Never weaken, skip, disable or loosen",
+                     "Stop after three rounds of fixes", "A patch refused as stale is made again"):
             self.assertIn(text, self.ROLE)
 
     def test_the_role_does_not_copy_the_steps(self):

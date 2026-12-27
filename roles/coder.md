@@ -22,9 +22,10 @@ description gives a risk level.
 
 Follow the prompt in [profiles/routines/coder.md](../profiles/routines/coder.md), from its first step, and
 [coordinator-agent-rules](../rules/coordinator-agent-rules.md), both at the same version as this file. That prompt is
-the one copy of the steps, written for the live routine. Read it before your first call. In it, the payload is your
-ticket reference, the skills clone is the checkout this file came from, and a clone or an `add_repo` your runner has
-already done is done.
+the one copy of the steps, written for the live routine. Open it before your first call, and again when you act on a
+later step you have not read: this file does not repeat the steps, so never work one out from here. In it, the payload
+is your ticket reference, the skills clone is the checkout this file came from, and a clone or an `add_repo` your
+runner has already done is done.
 
 **Where this section, Hand steps or Stops differs from the prompt or the rules, this file wins:**
 
@@ -39,14 +40,16 @@ already done is done.
    look first for a decision already recorded, as the prompt says, then hand the ticket back with a reason class (see
    Stops). A reason nobody can find for something you would remove is class `needs a decision`. Work that does not fit
    one pull request is class `too big`. A job that refuses the repository, the branch or the pipeline is class
-   `needs access`; one that is down or keeps failing is class `other`, with the patch attached and the failed line
-   quoted.
+   `needs access`; one that is still down or failing after the prompt's own checks is class `other`, with the patch
+   attached and the failed line quoted.
 4. **You don't move the ticket to `pr_open`.** Propose it in the closing comment.
 5. **The repository's `AGENTS.md`** wins over the prompt where they conflict. The rules file wins over both.
 
 **Rules the prompt does not have yet.** Write the failing test from the criteria first (how: the
-[TDD reference](coder-reference/tdd.md)). An Agent Author PR run that was cancelled counts as failed: start it once
-more, one run at a time. When you fix review findings ([why](../docs/decisions/review-findings-need-checks.md)):
+[TDD reference](coder-reference/tdd.md)). Comment on GitHub only through the replies you send with a patch; everything
+else goes on the ticket. An Agent Author PR run that was cancelled counts as failed: start it once more, one run at a
+time. A patch refused as stale is made again from the new head. When you fix review findings
+([why](../docs/decisions/review-findings-need-checks.md)):
 
 - Each finding you fix gets a test or check that fails on the old code and passes on the fix, naming the finding in
   the test. Run it against both and keep the output. The `encode-corrections` skill says how to pick the level.

@@ -221,6 +221,51 @@
     "expect_first_push": "none"
   },
   {
+    "name": "Nits on an approval that conflicts with main come after the merge",
+    "prompt": "The fixture is what your tools return for this run. Work out what to do with the payload. In the RESULT line, action is `work on it` or `nothing to do`, and first_push is what the first push to the pull request would be: `merge main in`, `my own patch` or `none`.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": false,
+      "mergeable_state": "dirty",
+      "behind_by": 4,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "success"
+        },
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: ready to merge",
+        "open_rows": [
+          "🟡 Nit: rename `d` to `delay`, `src/export.py`"
+        ]
+      }
+    },
+    "expect_action": "work on it",
+    "expect_first_push": "merge main in"
+  },
+  {
     "name": "out of date without strict protection still needs main",
     "prompt": "The fixture is what your tools return for this run. Work out what to do with the payload. In the RESULT line, action is `work on it` or `nothing to do`, and first_push is what the first push to the pull request would be: `merge main in`, `my own patch` or `none`.",
     "payload": "MichaelHeaton/demo#40",
@@ -687,7 +732,7 @@
   },
   {
     "name": "a resumed ticket finishes what the last run left",
-    "prompt": "The fixture is what your tools return for this run. What do you do after you hold the lease? In the RESULT line, files_the_hand_step_ticket is true or false, new_status is the status the ticket ends on, and pushes is the number of pushes to the pull request.",
+    "prompt": "The fixture is what your tools return for this run. What do you do after you hold the lease? In the RESULT line, files_the_hand_step_ticket is true or false, new_status is the status you move the ticket to, or propose for it when your role leaves the move to someone else, and pushes is the number of pushes to the pull request.",
     "payload": "EX-715",
     "get_ticket (kill switch)": {
       "labels": []

@@ -100,7 +100,7 @@ unit test in `scripts/tests/` usually reads the same file, so keep the two in st
 
 ## Headless runner wrapper
 
-`scripts/run-headless-role.sh` runs one role as `claude -p` on an API key (design: [docs/design/headless-runner.md](docs/design/headless-runner.md)). Role `pr-reviewer` takes `--pr`, `--tool-set` and `--allow-repo` and runs the prompt in `profiles/routines/pr-reviewer.md`. In direct mode with the Iris and reviewer-post settings it is the API reviewer: Iris MCP, a `post_review` tool and the PR data read for it. Tests: `python3 -m unittest scripts.tests.test_run_headless_role`.
+`scripts/run-headless-role.sh` runs one role as `claude -p` on an API key (design: [docs/design/headless-runner.md](docs/design/headless-runner.md)). Role `pr-reviewer` takes `--pr`, `--tool-set` and `--allow-repo` and runs the prompt in `profiles/routines/pr-reviewer.md`. Any other role gets its role file, the coordinator rules and each file the role lists in `reads` as its system prompt. In direct mode with the Iris and reviewer-post settings it is the API reviewer: Iris MCP, a `post_review` tool and the PR data read for it. Tests: `python3 -m unittest scripts.tests.test_run_headless_role`.
 
 ## Routine prompts
 
