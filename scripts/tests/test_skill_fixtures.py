@@ -243,13 +243,15 @@ class Defaults(unittest.TestCase):
 class Run(unittest.TestCase):
     def test_morning_prints_one_line_per_scenario(self):
         with tempfile.TemporaryDirectory() as tmp:
-            # The prompt leaves out the scenario name, so the fake runner answers by the fixture's first ref.
-            by_ref = {}
+            # The prompt leaves out the scenario name, so the fake runner answers by the whole fixture.
+            answers = []
             for s in MORNING:
-                key = s["report_rows"][0]["ref"] if s.get("report_rows") else s.get("report_error", "EMPTY")
-                by_ref[key] = "\n".join(s["expect_lines"])
-            body = ("import json\nby_ref = json.loads(%r)\nhit = [v for k, v in by_ref.items() if k != 'EMPTY' and k in prompt]\n"
-                    "print(hit[0] if hit else by_ref['EMPTY'])\n") % json.dumps(by_ref)
+                fixture = sf.build_prompt("", s).split("\nFixture:\n", 1)[1].split("\n--- SKILL.md ---", 1)[0]
+                result = {k: s[f"expect_{k}"] for k in sf.result_keys(s)}
+                lines = s["expect_lines"] + (["RESULT: " + json.dumps(result)] if result else [])
+                answers.append([fixture.split("\nEnd your answer", 1)[0].strip(), "\n".join(lines)])
+            body = ("import json\nanswers = json.loads(%r)\n"
+                    "print(next((v for k, v in answers if 'Fixture:\\n' + k + '\\n' in prompt), ''))\n") % json.dumps(answers)
             out = io.StringIO()
             code = sf.run(["morning"], fake_runner(tmp, body), out=out)
         lines = out.getvalue().splitlines()
@@ -259,7 +261,7 @@ class Run(unittest.TestCase):
         for s, line in zip(MORNING, scen):
             self.assertEqual(line, f"PASS morning/scenarios.json: {s['name']}")
         self.assertEqual(code, 1)  # the mail-attachments scenarios get no matching answer from this runner
-        self.assertTrue(lines[-1].startswith("skill-fixtures: 4 passed, "))
+        self.assertTrue(lines[-1].startswith(f"skill-fixtures: {len(MORNING)} passed, "))
 
     def test_pass_fail_and_output_are_printed(self):
         scenarios = [{"name": "says hello", "expect_lines": ["hello"]},
