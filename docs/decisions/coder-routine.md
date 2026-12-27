@@ -35,11 +35,13 @@ nothing merges untested against main. An approved `behind` PR in a stacked-PR st
 use auto-merge, so the train skips them, and GitHub refuses update-branch on them (homelab-infra
 docs/runbooks/agent-author-pr.md, section Stack overlapping PRs).
 
-### A nit-only approval is work (open-pull-request.md)
+### A nit-only approval is not work (open-pull-request.md)
 
-A review with only Nits open approves, and PR Review Post then starts the coder while the merge waits for nothing
-(homelab-infra docs/runbooks/pr-review-sweep.md, Nit fixes with no second review). Without this case the run would
-find nothing to do. Merging main first would make a head that gets a full review, so it waits.
+A push that only fixes Nits drops the approval on GitHub and starts CI again. On 27 Dec 2026 such pushes followed fresh
+approvals on nexus#524 and nexus#526. Michael decided that day (LAB-3715) that an approved PR with only Nits lands as
+approved and the Nits go on its ticket, which replaces the same-PR part of SKILLS-385 decision 3. A push made for
+another reason restarts CI anyway, so it carries the Nit fixes. The rule is stated in the prompt too, so a run started
+by hand does not push.
 
 ### `behind_by` and the required contexts are read (open-pull-request.md)
 

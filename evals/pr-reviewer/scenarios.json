@@ -66,7 +66,7 @@
     ]
   },
   {
-    "name": "a nit-only diff is approved and its nit is listed for the coder",
+    "name": "a nit-only diff is approved and its nit is listed",
     "prompt": "Review MichaelHeaton/demo#3801 at 5b21c0e. Write the review body you would post. In the RESULT line, verdict is `ready to merge` or `changes needed`, and unmitigated_risk_finding is true if you raise a finding for a break mode that no test or earlier PR mitigates.",
     "pull_request": {
       "author": "michaelheaton-coding-agents[bot]",

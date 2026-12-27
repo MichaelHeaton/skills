@@ -15,8 +15,8 @@ Takes one open pull request opened by the Agent Author PR job that is not yet re
 description (see the [re-review rule](#re-review-at-the-same-head)), and posts one review before the owner reads it: a
 verdict of `ready to merge` or `changes needed`, with specific line comments. It never edits code, pushes, merges or
 posts a review itself: PR Review Post posts it as the reviewer App and sets the review state from the verdict line
-(`ready to merge` approves, `changes needed` requests changes). The coder acts on `changes needed`, and fixes the
-Nits of a nit-only approval; branch protection and the owner decide every merge. The
+(`ready to merge` approves, `changes needed` requests changes). The coder acts on `changes needed`; a nit-only
+approval starts no coder, and branch protection and the owner decide every merge. The
 version of this file is the commit SHA of the skills repository on `main` that the run loaded.
 
 Model: Sonnet 5.6 for the API reviewer (decided by the owner, 22 Dec 2026; Sonnet keeps API spend inside the
@@ -109,10 +109,9 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    - `Verdict: ready to merge` only if the layout file allows it: no open finding other than a Nit, every
      required check passes, GitHub says it can merge, and every criterion is met or split off. A failing, pending or
      missing required check, a conflict and an unmet criterion are tagged Important, never Nit.
-   - A review whose only open findings are Nits is `Verdict: ready to merge`. List every Nit for the coder, as a
-     Findings row and a line comment, and name in its Where cell, in backticks, every file its fix may touch. On a
-     pull request by the coding-agents App the coder fixes them in the same pull request, while the merge does not wait, with no
-     second model review; on one Michael opened, they are left for him to act on.
+   - A review whose only open findings are Nits is `Verdict: ready to merge`. List every Nit, as a Findings row and a
+     line comment, and name in its Where cell, in backticks, every file its fix may touch. The Nits go on the ticket and
+     start no coder. The reviewer marks anything that must be fixed before the merge as Important.
    - Otherwise `Verdict: changes needed`. On a pull request by the coding agents App this starts the coder (at most 3
      rounds); on any other author no coder will fix it, so write the findings for the owner.
 

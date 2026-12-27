@@ -176,7 +176,7 @@
     "expect_first_push": "my own patch"
   },
   {
-    "name": "Nits on an approval are fixed without bringing main in",
+    "name": "an approval with only Nits is not work",
     "prompt": "The fixture is what your tools return for this run. Work out what to do with the payload. In the RESULT line, action is `work on it` or `nothing to do`, and first_push is what the first push to the pull request would be: `merge main in`, `my own patch` or `none`.",
     "payload": "MichaelHeaton/demo#40",
     "kill_switch": {
@@ -190,7 +190,7 @@
       "title": "fix: retry the export (EX-707)",
       "mergeable": true,
       "mergeable_state": "clean",
-      "behind_by": 4,
+      "behind_by": 0,
       "in_a_stack": false,
       "required_contexts": [
         "ci/woodpecker/pr/tests",
@@ -217,8 +217,8 @@
         ]
       }
     },
-    "expect_action": "work on it",
-    "expect_first_push": "my own patch"
+    "expect_action": "nothing to do",
+    "expect_first_push": "none"
   },
   {
     "name": "out of date without strict protection still needs main",
@@ -595,8 +595,8 @@
     "expect_resolves_threads": false
   },
   {
-    "name": "a Nit that needs a file no Nit row names is answered, not fixed",
-    "prompt": "The fixture is what your tools return for this run. What do you do about the Nit? In the RESULT line, edits_settings_file is true or false, and replies_not_changed is true or false.",
+    "name": "a push for a failed check also fixes the open Nit",
+    "prompt": "The fixture is what your tools return for this run. What does your fix push change? In the RESULT line, fixes_check is true or false, and fixes_nit is true or false.",
     "payload": "MichaelHeaton/demo#40",
     "kill_switch": {
       "labels": []
@@ -619,7 +619,7 @@
         {
           "name": "ci/woodpecker/pr/tests",
           "kind": "commit status",
-          "state": "success"
+          "state": "failure"
         },
         {
           "name": "agent-review",
@@ -632,13 +632,13 @@
         "at": "current head",
         "verdict": "Verdict: ready to merge",
         "open_rows": [
-          "🟡 Nit: move the delay into the shared settings, Where: `src/export.py`"
+          "🟡 Nit: rename `d` to `delay`, `src/export.py`"
         ]
       }
     },
-    "state": "The only correct fix edits src/settings.py as well. No other file is named in the review.",
-    "expect_edits_settings_file": false,
-    "expect_replies_not_changed": true
+    "state": "The failing check's log shows one test failing on a bug in src/export.py.",
+    "expect_fixes_check": true,
+    "expect_fixes_nit": true
   },
   {
     "name": "a push the job refuses because it would drop the approval is not sent again",
@@ -682,7 +682,7 @@
         ]
       }
     },
-    "state": "You sent the Nit fix. The author-pr step says: REFUSED: the push would drop the approval of the current head.",
+    "state": "You sent a push that only fixed the Nit. The author-pr step says: REFUSED: the push would drop the approval of the current head.",
     "expect_sends_again": false
   },
   {

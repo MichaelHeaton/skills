@@ -162,11 +162,11 @@ GitHub says it can merge, and every criterion is met or split off. Any `🔴 Imp
 unmet criterion are never a Nit. A status a review file says is normal at review time, and `agent-review` itself, do
 not count against the verdict.
 
-A nit-only approval does not drop the Nits. On a pull request by the coding-agents App the coder fixes them in the
-same pull request, but the merge does not wait for that push; on one Michael opened no coder runs, so the
-Nits are left for him to act on. PR
-Review Sweep keeps the approval, with no second model review, on a push that only fixes them (homelab-infra runbook
-`pr-review-sweep`, Nit fixes with no second review). So each `🟡 Nit` row's Where cell names, in backticks, every file its fix may touch.
+A nit-only approval does not drop the Nits, and it starts no coder: the pull request can land as it is and PR Review
+Sweep writes the Nits on its ticket. The reviewer marks anything that must be fixed before the merge as Important. On a
+pull request by the coding-agents App, a coder that pushes for another reason (a changes-needed review, a failed check
+or a conflict) fixes the open Nits in that same push. Each `🟡 Nit` row's Where cell names, in backticks, every file its
+fix may touch.
 
 ## Icon key
 
