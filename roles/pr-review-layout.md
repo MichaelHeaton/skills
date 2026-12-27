@@ -153,12 +153,15 @@ to Iris `risk_recovery`:
 Every review answers four conditions on one line that a script can read. The line has all four, in this order, each
 answered `yes` or `no`:
 
-| Name | Answer `yes` when the pull request |
+What each name covers is written once, in [at-stake](../rules/at-stake.md). Read it there, and answer `yes` when the
+pull request meets that condition:
+
+| Name | Condition in the rule |
 |---|---|
-| access | changes who can do what, sign-in or secrets |
-| data | puts real data at risk |
-| merge-train | changes what the merge train may merge |
-| irreversible | does something a revert can't undo |
+| access | 1 `access` |
+| data | 2 `data` |
+| merge-train | 3 `merge` |
+| irreversible | 4 `revert` |
 
 - When unsure, answer yes.
 - A `one-way` Door line means `irreversible=yes`. A change that needs a fix beyond the revert is `yes` too, even
