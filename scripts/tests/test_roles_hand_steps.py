@@ -40,7 +40,6 @@ FIELDS = [
     "`high` before that",
     "same labels as the parent",
     "`origin` is the parent",
-    "`blocks` link to the parent",
     "each command in its own fenced block",
     "what to do if it differs",
     "never carry the steps themselves",
@@ -50,7 +49,35 @@ FIELDS = [
 ]
 
 
+def places():
+    step6 = re.search(r"^6\. (.*?)(?=^7\. )", routine_prompt(), re.M | re.S).group(1)
+    design = re.search(r"^4\. \*\*End\.\*\*(.*?)(?=^\S|\Z)", read("docs/design/agent-factory.md"), re.M | re.S)
+    assert design, "no lease End step in docs/design/agent-factory.md"
+    return {
+        "coder role": flat(section(read("roles/coder.md"), "Hand steps")),
+        "routine step 6": flat(step6),
+        "design note": flat(design.group(1)),
+    }
+
+
 class HandStepRule(unittest.TestCase):
+    def test_a_step_needed_before_the_merge_blocks_the_parent(self):
+        for name, text in places().items():
+            with self.subTest(name):
+                self.assertRegex(text, r"before the merge[^.]{0,80}`blocks`")
+
+    def test_a_step_after_the_merge_is_related_with_its_own_criterion(self):
+        for name, text in places().items():
+            with self.subTest(name):
+                self.assertRegex(text, r"after the merge[^.]{0,80}`relates`[^.]{0,80}criterion of its own")
+                self.assertNotIn("The `blocks` link replaces a person wait for a Hand step", text)
+
+    def test_both_kinds_keep_the_origin_link_and_the_title(self):
+        for name, text in places().items():
+            with self.subTest(name):
+                self.assertRegex(text, r"Both kinds[^.]{0,120}`origin`[^.]{0,80}parent")
+                self.assertRegex(text, r"Both kinds[^.]{0,160}`Hand step: <what> for <REF>`")
+
     def test_coder_states_the_rule_with_every_field(self):
         coder = section(read("roles/coder.md"), "Hand steps")
         for field in FIELDS:

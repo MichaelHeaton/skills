@@ -96,8 +96,10 @@ Decided by Michael (22 Nov 2026, 7:55 AM Mountain): agents take notes on the tic
    notes and carries on instead of starting over. A ticket that expires twice gets a person wait from the dispatcher (on its next sweep) instead of a third try.
 4. **End.** The agent ends the lease with `finished` (output ready), `released` (needs a person's decision: it sets an exact wait
    first) or `cancelled`. A step only a person can do (a secret, an apply, a UI click, a push the job refuses) is not a wait: the
-   agent files it as its own Hand step ticket for Michael, with the runbook, `origin` the parent and a `blocks` link to it, and the
-   pull request and the parent's comment only link it (the fields are in roles/coder.md, Hand steps).
+   agent files it as its own Hand step ticket for Michael, with the runbook. Both kinds of step have `origin` the parent and the
+   title `Hand step: <what> for <REF>`. A step needed before the merge has a `blocks` link to the parent. A step after the merge
+   has a `relates` link instead, and a criterion of its own. The pull request and the parent's comment only link the ticket (the
+   fields are in roles/coder.md, Hand steps).
 
 This needs each role to have its own Iris agent identity, scoped to read, comment, lease and the status moves its role makes (Iris
 now accepts agent tokens, and the QA watcher is the first end-to-end proof). The credential sits in the Managed Agents
