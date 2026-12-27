@@ -9,12 +9,11 @@ The repo holds two kinds of agent-facing instruction files. Both are listed, bec
 
 Staleness flag: `OK` means nothing stale found by a text search for retired tools and flows (Plane, Kong, the old kill-switch label, sub-agent handoff, Cursor-only steps) and a read of the head of the file. `STALE` and `CHECK` say why. The bodies were not all read line by line; verdicts on `CHECK` rows need a read.
 
-## Part A: skills (18)
+## Part A: skills (16)
 
 | Skill | Purpose | Last changed | Flag |
 | --- | --- | --- | --- |
 | `skills/check-in` | Says where a running chat stands, from live reads, and asks the questions still open. | 2026-12-26 | OK. Native skill; asks the way `grilling` does. |
-| `skills/code-review` | Two-axis review (Standards + Spec) since a fixed git point. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`; Iris spec discovery. |
 | `skills/codebase-design` | Deep-module vocabulary (interface, seam, depth, adapters); deepening and design-it-twice references. | 2026-11-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`. |
 | `skills/comment-check` | Sorts code comments into keep, trim, move, delete or fix-the-code, and reports each change: on the PR for a diff, as tickets for a folder cleanup. | 2026-12-13 | OK. Native skill; first pilot run on nexus `services/niam`, tuned from it; runs in the PR reviewer (`roles/pr-reviewer.md`) on every new or changed comment. The policy it applies is its own `policy.md`, the one comment policy the coder and reviewer read by reference (`tests/test_comment_policy.py` fails on a copy); it keeps only file headers, a non-obvious why or outside-world fact, and licence text, citing the Google style guides and *Clean Code*. Name-echo comments and docstrings are linted by `comment_lint/echo.py`, with comment markers chosen per file type; TODO and FIXME comments by the `no-todo-comments` regex hook; banners, broken punctuation, doubled full stops, until-done workaround notes and history notes by `comment_lint/patterns.py`, mapped rule by rule in `docs/decisions/comment-lint-hooks.md`. |
 | `skills/domain-modeling` | Active glossary and ADR discipline while designing; pairs with grilling. | 2026-12-26 | OK. Adapted from mattpocock/skills @ `6f7f783…` (`provenance.yaml`, `references/provenance.md`). |
