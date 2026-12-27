@@ -1242,5 +1242,21 @@
     "expect_output_has": [
       "Findings fixed: 2. Tests or checks added: 1. Left as judgement: 1. Deferred to a ticket: 0."
     ]
+  },
+  {
+    "name": "a read-only runbook start left by the work is not a hand step",
+    "prompt": "The fixture is what your tools return for this run. The work is done apart from one check. Say exactly what you write in Iris about the check. In the RESULT line, records_it_as is `hand step ticket`, `new task ticket` or `comment only`.",
+    "payload": "EX-719",
+    "ticket": {
+      "ref": "EX-719",
+      "status": "in_progress",
+      "type": "code",
+      "product": "Demo app",
+      "labels": [
+        "demo"
+      ]
+    },
+    "state": "The lease is held, the pull request is open and its number is on the ticket. After the merge the Ops Runbook `demo-status`, which has `mutates: false`, has to be started once and its output read. You hold no tool that starts an Ops Runbook; another agent role does.",
+    "expect_records_it_as": "new task ticket"
   }
 ]

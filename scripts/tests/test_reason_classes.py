@@ -13,6 +13,7 @@ NAMING = ROLES + [GROOM]
 SPEC = ["more than one repo", "missing verify step", "needs a hand step", "needs a decision", "needs access",
         "too big", "wrong type", "wrong product", "blocked outside project", "stale grooming", "review findings",
         "QA gap", "build failed", "deploy failed", "validation failed", "other"]
+HAND_STEP_CLASS = "a step only a person can do is mixed into the ticket; it becomes its own Hand step task."
 # The wordings the roles used to tell an agent to set a person wait.
 SET_WAIT = re.compile(r"(?i)\bset (a|one|the exact) (person )?wait|wait of kind `person`|wait_kind|set a wait on a person")
 
@@ -29,6 +30,11 @@ def listed():
 class ReasonClassList(unittest.TestCase):
     def test_list_is_the_spec_list_once_each_in_order(self):
         self.assertEqual(listed(), SPEC)
+
+    def test_the_hand_step_class_line_keeps_the_spec_wording(self):
+        section = RULES.read_text(encoding="utf-8").split("### Classes", 1)[1].split("###", 1)[0]
+        line = section.split("- `needs a hand step`:", 1)[1].split("\n- `", 1)[0]
+        self.assertEqual(" ".join(line.split()), HAND_STEP_CLASS)
 
     def test_needs_a_decision_is_in_the_rules_and_both_roles(self):
         self.assertIn("needs a decision", flat("rules/reason-classes.md"))
