@@ -4,12 +4,12 @@ Taken 26 Nov 2026 (Mountain) from `main` of `MichaelHeaton/skills`, with grill-s
 
 The repo holds two kinds of agent-facing instruction files. Both are listed, because agents load both and both go stale the same way.
 
-- **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 16 skills and 16 `SKILL.md` files.
+- **Part A: skills.** One `skills/<name>/SKILL.md` each. There are 17 skills and 17 `SKILL.md` files.
 - **Part B: roles and rules.** `roles/*.md` and `rules/*.md`, plus the one Managed Agents definition. There are 12 files (5 roles, 1 finding-class list, 1 review layout, 4 rules files, 1 agent definition).
 
 Staleness flag: `OK` means nothing stale found by a text search for retired tools and flows (Plane, Kong, the old kill-switch label, sub-agent handoff, Cursor-only steps) and a read of the head of the file. `STALE` and `CHECK` say why. The bodies were not all read line by line; verdicts on `CHECK` rows need a read.
 
-## Part A: skills (16)
+## Part A: skills (17)
 
 | Skill | Purpose | Last changed | Flag |
 | --- | --- | --- | --- |
@@ -22,6 +22,7 @@ Staleness flag: `OK` means nothing stale found by a text search for retired tool
 | `skills/grill-me` | The short name a person types for `grilling`. | 2026-12-26 | CHECK. Repo copy is deliberately different from the claude.ai account `grill-me`; composable wrapper + primitive. |
 | `skills/grilling` | Interviews the user one question at a time, with buttons where there is a tool for it; checks past decisions; keeps the decisions and the glossary as it goes. | 2026-12-26 | OK. Adapted from mattpocock/skills @ `6f7f783…`; neutral ticketing grounding. |
 | `skills/groom` | Grooms one ticket of any type: checks it, fills gaps, splits it by repository and risk, and ends with it groomed, split, handed back with one reason class, or recommended for closing. | 2026-12-27 | OK. Native skill, run by hand or by `roles/groomer.md`; runs `scripts/groom_check.py` first, which decides the mechanical checks from saved ticket JSON (tests in `scripts/tests/test_groom_check.py`); reason classes stay in `rules/reason-classes.md`; eval scenarios in `evals/groom/scenarios.json`, tests in `scripts/tests/test_skill_groom.py`. |
+| `skills/groom-project` | Grooms a whole project: clears finished tickets, asks decisions one at a time, grooms each ticket with `skills/groom`, then reads them as one sequence and files the gaps. | 2026-12-27 | OK. Native skill, run by hand; no role or schedule runs it; eval scenarios in `evals/groom-project/scenarios.json`, tests in `scripts/tests/test_skill_groom_project.py`. |
 | `skills/iris-basics` | Creates, finds, comments on and links Iris tickets with the five basic ticket tools; first gateway-served skill (`roles: [homelab-admins, homelab-family]`, `version: 1`). | 2026-12-19 | OK. Native skill; served only by the gateway (manifest row `[]`); eval scenarios in `evals/iris-basics/scenarios.json`, tests in `scripts/tests/test_skill_iris_basics.py` and `scripts/tests/test_gateway_skills.py`. |
 | `skills/iris-tickets` | Files or updates Iris tickets with the correct `work_type`; friction and interrupts as `unplanned_work`; lists the Iris web link paths and the house rules the Iris tools do not state. | 2026-12-26 | OK. Native skill (no `provenance.yaml`). |
 | `skills/morning` | Morning brief from Iris: tickets waiting on Michael, then the shared report `due-next-30-days` (overdue first, link, Mountain due date, days left; one line when empty, another when unreadable); and, when a mail becomes a ticket, reading its PDF attachment into the ticket and attaching the file or linking the mail. | 2026-12-27 | OK. Native skill; meant to replace the stock claude.ai `morning` account skill, deployed outside this repo; eval scenarios in `evals/morning/scenarios.json` and `evals/morning/mail-attachments.json`, tests in `scripts/tests/test_skill_morning.py`. |
