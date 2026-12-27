@@ -7,7 +7,8 @@ the fixture data the skill would otherwise read from a tool, and `expect_*` keys
 evals/<role>/*.json, run against roles/<role>.md when there is no skills/<role>/SKILL.md, with the files its
 frontmatter lists in `reads: [...]`, except routine.json, which runs against profiles/routines/<role>.md and the files
 that prompt reads (ROUTINE_REFERENCES). How to add one: the
-"Skill fixture runs" section of README.md.
+"Skill fixture runs" section of README.md. A skill takes `reads` the same way, and a printed `## At stake` part that is
+not in the format of rules/at-stake.md fails the run.
 
 Usage:
   python3 scripts/skill_fixtures.py --pr MichaelHeaton/skills#84      changed skills of a PR (read with gh api)
@@ -32,12 +33,17 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from groom_check import at_stake_problems  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 PATH_SKILL = re.compile(r"^(?:skills|evals)/([^/]+)/")
 PATH_ROLE = re.compile(r"^roles/([^/]+)\.md$")
 PR_REF = re.compile(r"^([\w.-]+)/([\w.-]+)#(\d+)$")
 READS = re.compile(r"^reads: \[([^\]]*)\]$", re.M)
 RESULT_LINE = re.compile(r"^RESULT:\s*(\{.*\})\s*$", re.M)
+AT_STAKE_HEADING = re.compile(r"#{1,6} At stake")
+CONDITION_START = re.compile(r"- \d+ ")
 DEFAULT_RUNNER = "claude -p --tools '' --strict-mcp-config"
 DEFAULT_RUNS = 3
 ROUTINE_FIXTURE = "routine.json"
@@ -171,6 +177,25 @@ def build_prompt(skill_text, scenario):
     )
 
 
+def printed_at_stake_parts(output):
+    lines = [l.strip() for l in output.splitlines()]
+    for at, line in enumerate(lines):
+        if not AT_STAKE_HEADING.fullmatch(line):
+            continue
+        part, gap = [], False
+        for after in lines[at + 1:]:
+            if not after:
+                gap = True
+            elif not part and after.startswith("```"):
+                continue
+            elif after.startswith(("#", "```", "---", "RESULT:")) or (part and gap and not CONDITION_START.match(after)):
+                break
+            else:
+                part.append(after)
+                gap = False
+        yield part
+
+
 def grade(scenario, output):
     """Reasons the output fails the scenario's expectations; empty means pass."""
     exp = expectations(scenario)
@@ -178,7 +203,7 @@ def grade(scenario, output):
                for k, v in exp.items()):
         return ["scenario has no expect_* key that output must match (only empty lists, _lacks or _max_words keys), "
                 "so empty output would pass it"]
-    reasons = []
+    reasons = [f"At stake: {p}" for part in printed_at_stake_parts(output) for p in at_stake_problems(part)]
     lines = [l.strip() for l in output.splitlines()]
     at = 0
     for want in as_list(exp.get("expect_lines", [])):

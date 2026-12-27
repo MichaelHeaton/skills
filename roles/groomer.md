@@ -4,7 +4,7 @@ description: Runs the groom skill on one code or bug ticket and ends with it gro
 access_group: agent-groomer
 model: Opus 5.6
 pins: []
-reads: [rules/hand-steps.md]
+reads: [rules/hand-steps.md, rules/at-stake.md]
 source: new
 ---
 

@@ -85,8 +85,6 @@ class AtStakePart(unittest.TestCase):
         self.assertEqual(sorted(parts), ["1", "none"])
         self.assertIn("- 1 access:", parts["1"]["expect_part_has"])
         self.assertIn("## At stake\nnone", parts["none"]["expect_part_has"])
-        for s in parts.values():
-            self.assertEqual(s["at_stake_reference"], AT_STAKE)
 
 
 class GroomScenarios(unittest.TestCase):

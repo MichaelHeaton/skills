@@ -311,5 +311,47 @@ class Run(unittest.TestCase):
         self.assertEqual(code, 0)
 
 
+class AtStakeInTheOutput(unittest.TestCase):
+    SCENARIO = {"name": "s", "ticket": {"type": "code"}, "expect_lines": ["## At stake"]}
+
+    def got(self, output):
+        return sf.grade(self.SCENARIO, output)
+
+    def test_free_text_in_the_part_is_refused(self):
+        low = "Low. This is a one-word spelling fix."
+        for output in (f"## At stake\n{low}\n", f"## At stake\n\n{low}\n", f"```\n## At stake\n{low}\n```\n",
+                       f"## At stake\nnone\n{low}\n", f"## At stake\nnone\n\n## At stake\n{low}\n"):
+            with self.subTest(output=output):
+                self.assertIn("At stake", " ".join(self.got(output)))
+
+    def test_a_condition_line_that_breaks_the_format_is_refused_after_a_good_one(self):
+        output = ("## At stake\n- 1 access: a role can rename. Paths: a/\n\n"
+                  "- 2 access: rows are lost. Paths: db/\n")
+        self.assertIn("condition 2 is named `data`", " ".join(self.got(output)))
+
+    def test_an_empty_part_is_refused(self):
+        self.assertIn("empty", " ".join(self.got("## At stake\n\n## Not in this ticket\n")))
+
+    def test_the_two_forms_pass_and_the_text_around_them_is_not_part_of_them(self):
+        for output in ("## At stake\nnone\n\n## Not in this ticket\n- Old tickets.\n",
+                       "```\n## At stake\nnone\n```\nLow risk.\n",
+                       "## At stake\n```\nnone\n```\n",
+                       "## At stake\nnone\n\nComment: groom: groomed\n",
+                       "## At stake\n- 1 access: a role can rename. Paths: a/\n\nRisk: low\n",
+                       "## At stake\nnone\nRESULT: {}\n",
+                       "## At stake\nnone\n---\nComment\n"):
+            with self.subTest(output=output):
+                self.assertEqual(self.got(output), [])
+
+    def test_a_sentence_that_names_the_part_is_not_the_part(self):
+        self.assertEqual(sf.grade({"name": "s", "expect_lines": ["ok"]}, "ok\nI add the `## At stake` part.\n"), [])
+
+    def test_a_groom_or_groomer_run_sees_the_conditions(self):
+        rule = (ROOT / "rules" / "at-stake.md").read_text(encoding="utf-8")
+        for name in ("groom", "groomer"):
+            with self.subTest(name=name):
+                self.assertIn(rule, sf.loaded_text(sf.source_file(name, ROOT), ROOT))
+
+
 if __name__ == "__main__":
     unittest.main()

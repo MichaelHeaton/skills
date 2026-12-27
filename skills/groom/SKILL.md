@@ -1,6 +1,7 @@
 ---
 name: groom
 description: Grooms one accepted ticket so the next person or agent can finish it without asking anything, then moves it to groomed, splits it, hands it back with one reason class, or recommends closing it. Use when a ticket is waiting to be groomed, was sent back to grooming, or needs a check that it is ready to start.
+reads: [rules/at-stake.md]
 ---
 
 # Groom
@@ -68,8 +69,8 @@ By repository first, then into steps that are each safe alone, linked in order. 
 comes first. Stack the children's pull requests only when they must be open together and change the same files, and say
 on the parent that a stack turns auto-merge off. A data change goes: backup with a tested restore, add, fill and verify,
 remove the old. Each child is groomed, with this ticket as origin and its project, priority and labels. Look first for
-children that exist already. The parent is handed back as class `too big` or class `more than one repo`, each criterion
-mapped to a child; recommend closing it.
+existing children. The parent is handed back as class `too big` or class `more than one repo`, each criterion mapped
+to a child; recommend closing it.
 
 ## Hand steps
 
@@ -84,7 +85,7 @@ ticket has `need-input`, the task says to take that label off once answered. Nev
 ## Finish
 
 Rewrite a groomed ticket's description to `## Why`, `## Change` and `## Not in this ticket`, keeping every fact still
-needed. Code/bug also get `## At stake` (`rules/at-stake.md`). Write it before the ticket is approved; a change
+needed. Code and bug also get `## At stake`, per `rules/at-stake.md`. Write it before the ticket is approved; a change
 to it afterwards needs a new approval. Move it to groomed, and say so if that ended an agent approval. A hand-back goes
 to backlog. A hand-back with no task, and a close you only recommend, get the label `groomer-asked`. Then log effort and
 write one comment, first line one of:
@@ -97,7 +98,7 @@ groom: stopped: <one-line reason>
 ```
 
 Under it, only what has something to say: Ask, Found, Failed or filled, Risk, Blockers outside the project, Could not
-check. `stopped` is for Iris failing twice, and leaves the status as it was.
+check. `stopped` is for Iris failing twice; the status stays.
 
 `completed` on code or bug needs a merged pull request. Without one use `cancelled`: overtaken, no longer happens, or
 works as designed.

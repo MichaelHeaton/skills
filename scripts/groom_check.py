@@ -187,6 +187,14 @@ def at_stake_problem(line):
     return None
 
 
+def at_stake_problems(lines):
+    if not lines:
+        return ["the `## At stake` part is empty"]
+    if lines == ["none"]:
+        return []
+    return [p for p in map(at_stake_problem, lines) if p]
+
+
 def at_stake(board, _repo):
     t = board.ticket
     if t.get("type") not in ("code", "bug"):
@@ -195,14 +203,10 @@ def at_stake(board, _repo):
     if len(parts) != 1:
         return FAIL, f"other: {'more than one' if parts else 'no'} `## At stake` part"
     lines = [line.strip() for line in parts[0].splitlines() if line.strip()]
-    if not lines:
-        return FAIL, "other: the `## At stake` part is empty"
-    if lines == ["none"]:
-        return PASS, "none"
-    problems = [p for p in map(at_stake_problem, lines) if p]
+    problems = at_stake_problems(lines)
     if problems:
         return FAIL, f"other: {'; '.join(problems)}"
-    return PASS, f"{len(lines)} condition line(s)"
+    return PASS, "none" if lines == ["none"] else f"{len(lines)} condition line(s)"
 
 
 def permissions(board, _repo):

@@ -100,6 +100,9 @@ routine instead: its scenarios run against `profiles/routines/<role>.md` plus th
 (`ROUTINE_REFERENCES` in the script), and a change to any of those selects the role's scenarios. Name the allowed values of a `RESULT` key in the
 scenario's `prompt`, so a correct answer is not failed for its wording.
 
+A skill's frontmatter takes `reads: [...]` the same way. Wherever an output prints a `## At stake` part, the part must
+be in the format of [rules/at-stake.md](rules/at-stake.md), or the run fails.
+
 A single string counts as a one-item list for `expect_lines`, `_has` and `_lacks`. A scenario fails unless it has at
 least one expectation the output must match (only `_lacks` or `_max_words` keys or empty lists would pass on empty
 output). A skill's
