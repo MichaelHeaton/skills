@@ -62,7 +62,9 @@ create one ticket per step at the moment it is known, and give it the runbook fo
   - Priority: `urgent` once the parent's pull request is merged (the feature is shipped and this is the last mile),
     `high` before that. The PR watcher raises it at merge; until then, Michael raises it.
   - The same labels as the parent.
-  - `origin` is the parent, and a `blocks` link to the parent.
+  - Both kinds of step: `origin` is the parent, and the title is `Hand step: <what> for <REF>`.
+  - A step needed before the merge: a `blocks` link to the parent.
+  - A step after the merge: a `relates` link to the parent instead, and a criterion of its own on its ticket.
 - **Description:** the full ask in the format of rules 9 and 10: the workflow or runbook, the repository, a direct
   link, every input with its value, whether it pauses for approval, what the result should show, how to tell it
   worked, and what to do if it differs; each command in its own fenced block; a stop at every check, and before any
@@ -71,8 +73,9 @@ create one ticket per step at the moment it is known, and give it the runbook fo
   never carry the steps themselves.
 - **No Hand step ticket for** merging the pull request (the pull request is that ask) or anything an agent can
   dispatch.
-- **Waits:** the `blocks` link replaces a person wait on the parent for a hand step. A decision follows the role's
-  Stops. A run that leaves only Hand step tickets ends its lease `finished`.
+- **Waits:** no hand step sets a person wait on the parent. Before the merge the `blocks` link replaces it, and after
+  the merge the related ticket is the record. A decision follows the role's Stops. A run that leaves only Hand step
+  tickets ends its lease `finished`.
 
 ## Comments
 
