@@ -8,8 +8,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class CoderReread(unittest.TestCase):
-    def test_role_and_routine_reread_and_pass_ticket_to_gate(self):
-        for path in ("roles/coder.md", "profiles/routines/coder.md"):
+    def test_routine_rereads_and_passes_the_ticket_to_the_gate(self):
+        for path in ("profiles/routines/coder.md",):
             text = (ROOT / path).read_text()
             self.assertRegex(text, r"(?is)re-read the ticket.{0,80}get_ticket", path)
             self.assertRegex(text, r"(?is)hold.{0,40}block.{0,80}(unanswered|nothing has answered)", path)

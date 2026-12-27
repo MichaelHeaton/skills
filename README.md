@@ -86,7 +86,7 @@ example `report_rows`), and at least one `expect_*` key, which the model never s
   whose `<key>` equals the value.
 
 A role is tested the same way: `evals/<role>/` scenarios run against `roles/<role>.md` when there is no
-`skills/<role>/SKILL.md`, and a changed `roles/<role>.md` counts as a changed skill once that folder exists
+`skills/<role>/SKILL.md`, together with the files its frontmatter lists in `reads: [...]`, and a changed `roles/<role>.md` counts as a changed skill once that folder exists
 (`evals/coder`, `evals/groomer` and `evals/pr-reviewer` today). A file named `routine.json` there tests the live
 routine instead: its scenarios run against `profiles/routines/<role>.md` plus the files that prompt reads
 (`ROUTINE_REFERENCES` in the script), and a change to any of those selects the role's scenarios. Name the allowed values of a `RESULT` key in the
@@ -226,7 +226,7 @@ does, should write its own files (the review body, comments) outside any checked
 
 Agents push through Agent Author PR patches, not `git commit`, so a git pre-commit hook never fires for them, and a
 repo the coder clones next to skills is outside the hook's working directory. So the coder lints the committed
-patch itself with the pre-push gate below before building it ([roles/coder.md](roles/coder.md) step 6).
+patch itself with the pre-push gate below before building it ([profiles/routines/coder.md](profiles/routines/coder.md) step 5).
 Tests: `python3 -m unittest tests.test_pre_commit_stop_hook`.
 
 ## Pre-push gate

@@ -50,14 +50,14 @@ class RiskFirst(unittest.TestCase):
         self.assertIn("risk fields (`risk_data`, `risk_recovery`, `risk_node`;", t)
 
     def test_coder_sends_whole_changes_and_hands_back_oversize_work(self):
-        for path in ("roles/coder.md", "profiles/routines/coder.md"):
+        for path in ("profiles/routines/coder.md",):
             with self.subTest(path=path):
                 t = text(path)
                 self.assertIn("Never send a change as parts split by file or by size", t)
                 self.assertRegex(t, r"hand (the ticket|it) back to the groomer")
 
     def test_coder_mitigates_before_it_ships(self):
-        for path in ("roles/coder.md", "profiles/routines/coder.md"):
+        for path in ("profiles/routines/coder.md",):
             with self.subTest(path=path):
                 self.assertIn("A break mode only described in the", text(path))
 

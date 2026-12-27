@@ -13,8 +13,8 @@ live routine is deployed from this file by its fixed bootstrap, [coder.bootstrap
 which is the only text in the routine and reads this file from `main` on every run, so a merge to `main` is the deploy.
 Each run records the commit it read in its claim comment (`instructions: skills@<sha>`). Change the prompt here only,
 never by hand in the routine. The role file
-[roles/coder.md](../../roles/coder.md) is the longer form for the scheduled coordinator; where the two differ for a
-routine run, this prompt wins.
+[roles/coder.md](../../roles/coder.md) is for a run the headless runner starts. It sends that run here and lists only what differs
+for it; none of that applies to a routine run.
 
 The kill switch in step 1 is one ticket that both the coder and the reviewer read; why is in
 [docs/decisions/kill-switch.md](../../docs/decisions/kill-switch.md).

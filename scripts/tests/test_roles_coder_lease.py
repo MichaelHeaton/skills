@@ -33,12 +33,12 @@ class CoderLease(unittest.TestCase):
         self.assertRegex(stops, r"(?is)profiles/routines/coder\.md.{0,200}still.{0,200}until that prompt is updated")
 
     def test_in_progress_move_before_any_findings(self):
-        self.assertRegex(self.steps[3], r"(?is)move the ticket to in progress.{0,300}before any findings")
+        self.assertRegex(self.steps[2], r"(?is)move the ticket to in\s+progress.{0,300}before any findings")
 
     def test_coder_writes_its_own_claim_comment(self):
         # The dispatcher writes no claim comment, so the coder writes it once it holds the lease.
-        self.assertRegex(self.steps[3], r"(?is)write the claim comment \(rule 12\)")
-        self.assertIn("instructions: skills@<sha>", self.steps[3])
+        self.assertRegex(self.steps[2], r"(?is)write the claim comment")
+        self.assertIn("instructions: skills@<sha>", (ROOT / "profiles/routines/coder.md").read_text())
         self.assertNotRegex(self.text, r"(?is)coordinator writes the claim comment")
 
     def test_runbook_rule_2_taken_with_claim_comment(self):
@@ -57,12 +57,11 @@ class CoderLease(unittest.TestCase):
         self.assertRegex(stops, r"(?is)refused.{0,40}writes one short comment")
         self.assertNotRegex(stops, r"(?i)always leaves the ticket with a comment")
 
-    def test_wait_stops_end_lease(self):
-        for n in (7, 9):
-            self.assertRegex(self.steps[n], r"(?is)end(ing)? the lease")
-
-    def test_handoff_ends_lease(self):
-        self.assertRegex(self.steps[10], r"(?is)end_lease")
+    def test_every_stop_that_holds_the_lease_ends_it(self):
+        kinds = re.split(r"^- \*\*", self.text.split("## Stops", 1)[1], flags=re.M)[1:]
+        self.assertEqual(len(kinds), 4)
+        for kind in kinds[1:]:
+            self.assertIn("call `end_lease` (reason", " ".join(kind.split()))
 
     def test_lines_wrapped(self):
         body = self.text.split("---", 2)[2]
@@ -76,14 +75,11 @@ class CoderLease(unittest.TestCase):
 
     def test_order_lease_then_stop_checks_then_in_progress(self):
         self.assertIn("claim_lease", self.steps[1])
-        s2, s3 = self.steps[2], self.steps[3]
+        s2 = " ".join(self.steps[2].split())
         for needle in ("kill switch", "scope", "groomed", "claim"):
             self.assertIn(needle, s2)
         self.assertNotIn("in progress", self.steps[1].split("claim_lease", 1)[0])
-        self.assertIn("move the ticket to in progress", s3)
-        self.assertLess(
-            self.text.index("kill switch"), self.text.index("move the ticket to in progress"),
-        )
+        self.assertLess(s2.index("kill switch"), s2.index("move the ticket to in progress"))
 
     def test_access_lists_lease_and_in_progress(self):
         access = self.text.split("## Access", 1)[1]

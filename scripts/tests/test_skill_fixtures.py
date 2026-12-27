@@ -52,6 +52,22 @@ class Paths(unittest.TestCase):
             self.assertEqual(code, 0, out.getvalue())
             self.assertIn("PASS groomer/scenarios.json: s", out.getvalue())
 
+    def test_a_role_brings_the_files_its_frontmatter_lists(self):
+        # The coder role points to the coder prompt; without this a run would see the pointer and not the steps.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "roles").mkdir()
+            role = root / "roles" / "demo.md"
+            (root / "steps.md").write_text("STEP ONE")
+            role.write_text("---\nname: demo\nreads: [steps.md]\n---\nFollow steps.md.\n")
+            self.assertTrue(sf.loaded_text(role, root).endswith("--- steps.md ---\nSTEP ONE"))
+            role.write_text("---\nname: demo\n---\nreads: [steps.md]\n")
+            self.assertNotIn("STEP ONE", sf.loaded_text(role, root))
+            role.write_text("---\nname: demo\nreads: [gone.md]\n---\n")
+            with self.assertRaises(FileNotFoundError):
+                sf.loaded_text(role, root)
+        self.assertIn("Kill switch: get_ticket", sf.loaded_text(ROOT / "roles" / "coder.md"))
+
     def test_role_evals_in_this_repo_have_their_role_file(self):
         for d in sorted((ROOT / "evals").iterdir()):
             with self.subTest(evals=d.name):

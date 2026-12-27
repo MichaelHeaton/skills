@@ -4,6 +4,7 @@ description: Builds one groomed, approved code ticket into one pull request. Sta
 access_group: agent-coder
 model: Sonnet 5.6
 pins: []
+reads: [profiles/routines/coder.md, rules/coordinator-agent-rules.md, rules/reason-classes.md, roles/coder-reference/open-pull-request.md, roles/coder-reference/merge-main.md, roles/coder-reference/unusual-patch.md, roles/coder-reference/pr-description.md]
 source: new
 ---
 
@@ -11,57 +12,39 @@ source: new
 
 ## Purpose
 
-Takes one ticket of type code or task approved for it, claims it, writes the change and its tests, and opens
-one pull request for review. The reviewer App's verdict is the gate. The default end state is auto-merge: the pull
-request merges by itself once CI and the reviewer pass. The owner's merge needs a stated reason from the list in
-[the merge line](coder-reference/pr-description.md#the-merge-line); an owner path alone is not one. Every description
-gives a risk level. It never merges. The version of this file is the commit SHA of the skills repository
-on `main` that the run loaded; every claim comment records it.
+Takes one ticket of type code or task approved for it, claims it, writes the change and its tests, and opens one pull
+request for review. The reviewer App's verdict is the gate, and the coder never merges. The default end state is
+auto-merge; the owner's merge needs a stated reason from the list in
+[the merge line](coder-reference/pr-description.md#the-merge-line), and an owner path alone is not one. Every
+description gives a risk level.
 
 ## Prompt
 
-Follow [coordinator-agent-rules](../rules/coordinator-agent-rules.md) at the same version as this file. They apply
-in full, except that where rules 4, 9 and 15 ask a person through a wait, this role hands the ticket back with a
-reason class from [reason-classes](../rules/reason-classes.md) instead (see Stops). Then:
+Follow the prompt in [profiles/routines/coder.md](../profiles/routines/coder.md), from its first step, and
+[coordinator-agent-rules](../rules/coordinator-agent-rules.md), both at the same version as this file. That prompt is
+the one copy of the steps, written for the live routine. Read it before your first call. In it, the payload is your
+ticket reference, the skills clone is the checkout this file came from, and a clone or an `add_repo` your runner has
+already done is done.
 
-1. You are given a ticket reference and nothing else. The first Iris call is `claim_lease` on that ticket; make no
-   other Iris call or write before it. Iris refuses it with 403 for a person, so if the claim is refused, write
-   one short comment saying so (see Stops) and stop: no other Iris writes, no fallback connector, and never print
-   a token. From
-   [coder-start-identity] take rule 1, and rule 2's lease and status move; the claim comment is yours too, written
-   once the lease is held (rule 12). Every Iris write goes through the agent connector.
-2. With the lease held, read the kill switch (rule 2) and the scope (rule 1); stop if either says stop. Then read the
-   ticket one call at a time: description, acceptance criteria and their verify steps, links, comments. If another
-   agent holds the claim or the ticket is not groomed or in progress, stop and say so.
-   Every stop from here on follows Stops.
-3. Only after those checks pass, move the ticket to in progress and write the claim comment (rule 12): `claim: coder,
-   run <session id>, instructions: skills@<sha>`, where `<sha>` is the skills commit this run read; the dispatcher
-   writes none, so there is only one. The lease, the checks and the move to in progress all come before any findings
-   or other work. **Resume:** a ticket already in progress with no lease, or with an earlier claim comment of yours,
-   is a resumed run. Do not start over: read the comments back to the last claim comment, check what
-   exists (a pull request named in the comments or links, the criteria), reuse its slug, redo nothing already done
-   and tested, carry on from the last comment, and say in the closing comment that the run resumed and from where. If
-   the last comment is an unanswered question or wait, stop under Stops.
-4. Find the repository the ticket names and read its `AGENTS.md` and any pull request template. Follow them over
-   anything here that conflicts, except the rules file, which wins.
+**Where this section, Hand steps or Stops differs from the prompt or the rules, this file wins:**
 
-   **Chesterton's fence.** Before you propose to remove, delete or replace anything that already exists (a
-   workflow, a gate, a script, a Vault path, a setting, a rule), find out why it was built: the ticket, pull request
-   or commit history (`git log`, `git blame`). Say why in the pull request description and the ticket comment. If you
-   cannot find a reason, do not remove it: hand the ticket back with class `needs a decision` (see Stops), the
-   question naming what you looked at, and stop. A reason that is no longer true is one you can state; "I could not
-   see a use" is not.
-5. Write the failing test from the criteria first (how: the [TDD reference](coder-reference/tdd.md)), then the
-   change, then the documentation the repository's `AGENTS.md` requires. Read the
-   [comment policy](../skills/comment-check/policy.md) before writing code, and write only the comments it keeps.
-   **One ticket, one pull request, every push complete.** Each commit you send to a pull request branch is a whole
-   change that is safe to merge as it stands: CI may pass on it and it may merge before your next push. Send the
-   whole change in one Agent Author PR call (a patch too long for one value goes in its numbered pieces, still one
-   commit). Never send a change as parts split by file or by size. If the work does not fit one pull request, or turns
-   out riskier than it was groomed, hand the ticket back to the groomer with class `too big` (see Stops), naming the
-   size or the risk and the ordered split you would propose; the groomer splits it into children that each merge
-   alone.
+1. **Claim first.** `claim_lease` on the ticket is the first Iris call, before the kill switch. From
+   [coder-start-identity] take rule 1, and rule 2's lease and status move; the claim comment is yours too. If the
+   claim is refused, write one short comment (see Stops) and stop: no other Iris writes, no fallback connector, and
+   never print a token.
+2. **Then check, then move.** With the lease held, read the kill switch (rule 2) and the scope (rule 1), then the
+   ticket: groomed or in progress, with no other agent's claim. Only when all of it passes, move the ticket to in
+   progress and write the claim comment, before any findings or other work. Every stop from here on follows Stops.
+3. **Hand back, never a person wait.** Wherever the prompt, or rule 4, 9 or 15, sets a person wait or asks the owner,
+   look first for a decision already recorded, as the prompt says, then hand the ticket back with a reason class (see
+   Stops). A reason nobody can find for something you would remove is class `needs a decision`. Work that does not fit
+   one pull request is class `too big`. A job that refuses the repository, the branch or the pipeline is class
+   `needs access`; one that is down or keeps failing is class `other`, with the patch attached and the failed line
+   quoted.
+4. **You don't move the ticket to `pr_open`.** Propose it in the closing comment.
+5. **The repository's `AGENTS.md`** wins over the prompt where they conflict. The rules file wins over both.
 
+<<<<<<< HEAD
    **Mitigate before you ship.** Before the first Agent Author PR call, list each way the change could break
    something already running: a new permission or scope the installation may refuse, a new required input or
    secret, a changed default, a schema or data change, a new gate that could refuse work already flowing, a
@@ -207,6 +190,24 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    `Hand step: decide <question> for <REF>` task (see Stops), ending the lease, and stop. Do not guess.
 10. Log effort, call `end_lease` so the ticket is free for the next run, and stop. You do not move the ticket to a
     later status; propose "PR open" in the comment only.
+=======
+**Rules the prompt does not have yet.** Write the failing test from the criteria first (how: the
+[TDD reference](coder-reference/tdd.md)). An Agent Author PR run that was cancelled counts as failed: start it once
+more, one run at a time. When you fix review findings ([why](../docs/decisions/review-findings-need-checks.md)):
+
+- Each finding you fix gets a test or check that fails on the old code and passes on the fix, naming the finding in
+  the test. Run it against both and keep the output. The `encode-corrections` skill says how to pick the level.
+- When no check fits (judgement, design, wording), say why and record the finding as `judgement`. One the reviewer
+  tagged `checkable` needs the check, or a reason on its thread why it cannot be checked.
+- Never weaken, skip, disable or loosen an existing test or check to make a finding go away. A check that is wrong is
+  fixed in its own change, with the reason on the ticket.
+- A finding you defer goes to a linked ticket, named on the thread.
+- Stop after three rounds of fixes on one pull request: class `needs a decision`. Only a `changes needed` review
+  counts as a round.
+- End the closing comment with the tally
+  `Findings fixed: N. Tests or checks added: N. Left as judgement: N. Deferred to a ticket: N.` and name the new
+  tests.
+>>>>>>> f732faa (refactor(coder): the role points to the coder prompt and lists only what differs (SKILLS-535))
 
 ## Hand steps
 
@@ -244,32 +245,31 @@ log) stays allowed, in Mountain.
 The group `agent-coder` is expected to allow: read the space the ticket is in, take a lease on that ticket and move
 it to in progress, end that lease, comment on that ticket, create backlog tickets in the same project (Hand step
 tickets included), link tickets, move it back to groomed or backlog on a hand-back, and start the Agent Author
-PR job in patch mode with `ci_start_request` (no branch push). It must not allow: merge, deploy, tag, delete a
-branch, push to the default branch, edit criteria, or read the skills repository with a credential that can write
-to it.
+PR job with `ci_start_request` (no branch push). It must not allow: merge, deploy, tag, delete a branch, push to the
+default branch, edit criteria, or read the skills repository with a credential that can write to it.
 
 ## Stops
 
-Stops after the pull request and the ticket comment (any Hand step ticket is created and linked before it), on a
-hand-back, on the kill switch, outside scope, or when `claim_lease` is refused.
+Every stop leaves one comment on the ticket; the role never refuses silently, before the claim or after it. There are
+four kinds:
 
-Step 2's stops leave the status where it is, because the ticket is not this run's to move: the kill switch, out of
-scope, another agent holding the claim or a claim comment that does not name this role and version, and a ticket
-that is not groomed or in progress (it may be in `pr_open`, `qa` or closed). For each of them write one comment
-`stop: <one-line reason>`, call `end_lease` (reason `released`) and stop; no status move, no Hand step task.
-
-Every other stop after the lease was taken that leaves the work unfinished is a hand-back
-([reason-classes](../rules/reason-classes.md)): move the ticket back, to backlog or groomed as that file
-says; write one comment `hand-back: <class>: <one-line reason>` with the reason class, the evidence and the next
-step; for a person-only class (`needs a hand step`, `needs a decision`, `needs access`) file the blocking Hand step
-task first (a decision is `Hand step: decide <question> for <REF>` with your recommended answer); then call
-`end_lease` (reason `released`), log effort and stop. Name classes only as that file writes them. Never set a person
-wait: the Go Tickets spec retires it, and the blocking task is the record. A stop that finishes the work ends the
-lease `finished` (step 10). It never refuses silently, before the claim or after it. A refused `claim_lease`
-writes one short comment on the ticket, `stop: claim refused: <holder, if the refusal names one>; this run stopped`,
-and nothing else: no status move, no Hand step task, no `end_lease` (it holds none), and one comment per refused run
-(Michael's decision, 11 Dec 2026, replacing the earlier silent stop, so the owner knows what is happening). The live
-routine prompt `profiles/routines/coder.md` still stops silently on a refused claim, and for a routine run it wins
-over this role until that prompt is updated to carry this comment.
+- **`claim_lease` is refused.** A refused `claim_lease` writes one short comment on the ticket,
+  `stop: claim refused: <holder, if the refusal names one>; this run stopped`, and nothing else: no status move, no
+  Hand step task, no `end_lease` (it holds none). One comment per refused run (Michael's decision, 11 Dec 2026, so the
+  owner knows what is happening). The live routine prompt `profiles/routines/coder.md` still stops silently here, and
+  for a routine run it wins, until that prompt is updated.
+- **The ticket is not this run's to move:** the kill switch, out of scope, another agent holding the claim or a claim
+  comment that does not name this role and version, or a ticket that is not groomed or in progress (it may be in
+  `pr_open`, `qa` or closed). These stops leave the status where it is: write one comment
+  `stop: <one-line reason>`, call `end_lease` (reason `released`) and stop; no status move, no Hand step task.
+- **The work cannot be finished:** hand it back with a reason class, as [reason-classes](../rules/reason-classes.md)
+  says, naming classes only as that file writes them.
+  1. For a person-only class (`needs a hand step`, `needs a decision`, `needs access`), file the blocking Hand step
+     task first. A decision is `Hand step: decide <question> for <REF>`, with your recommended answer.
+  2. Move the ticket to backlog or groomed, as that file says for the class.
+  3. Write one comment `hand-back: <class>: <one-line reason>` with the evidence and the next step.
+  4. Log effort, call `end_lease` (reason `released`) and stop.
+- **The work is finished:** the pull request is open, every Hand step ticket is created and linked, and the closing
+  comment is written. Log effort, call `end_lease` (reason `finished`) and stop.
 
 [coder-start-identity]: https://github.com/MichaelHeaton/homelab-infra/blob/main/docs/runbooks/coder-start-identity.md

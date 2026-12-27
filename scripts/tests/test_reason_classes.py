@@ -84,13 +84,13 @@ class CoderStop(unittest.TestCase):
         self.assertIn("reason class", stops)
         self.assertIn("`end_lease`", stops)
         self.assertIn("never refuses silently", stops)
-        hand_back = stops.split("Every other stop after the lease", 1)[1]
+        hand_back = stops.split("The work cannot be finished", 1)[1]
         self.assertLess(hand_back.index("hand-back: <class>"), hand_back.index("`end_lease`"))
 
     def test_step_2_stops_comment_and_end_the_lease_without_a_status_move(self):
         # A hand-back would move a ticket that is not this run's to move (another agent's claim, pr_open, qa, closed).
         stops = flat("roles/coder.md").split("## Stops", 1)[1]
-        exceptions = stops.split("Every other stop after the lease", 1)[0]
+        exceptions = stops.split("The work cannot be finished", 1)[0]
         for stop in ("the kill switch", "out of scope", "another agent holding the claim",
                      "not groomed or in progress"):
             self.assertIn(stop, exceptions)

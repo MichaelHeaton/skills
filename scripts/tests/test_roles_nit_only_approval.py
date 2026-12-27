@@ -74,6 +74,7 @@ class Coder(unittest.TestCase):
                 self.assertNotRegex(text, "Nits on an approval|fix the Nits in the same pull request|Nits at once")
         self.assertNotIn("Nits on an approval", section("Is there work").split("An approved pull request")[0])
 
+<<<<<<< HEAD
     def test_a_push_for_another_reason_still_fixes_the_nits(self):
         for name, text in self.TEXTS.items():
             with self.subTest(name):
@@ -95,6 +96,18 @@ class Coder(unittest.TestCase):
             self.assertNotRegex(text, "limited time|time limit")
 
     def test_only_a_changes_needed_review_counts_as_a_round(self):
+=======
+    def test_the_merge_does_not_wait_and_a_refused_push_is_not_sent_again(self):
+        nits = section("Only Nits are open")
+        self.assertIn("Answer a Nit whose fix needs another file `Not changed: <reason>`", nits)
+        self.assertIn("The merge does not wait", nits)
+        self.assertRegex(nits, "stop and do not\\s+send it again")
+        for text in (CODER_ROLE, *REVIEWERS.values(), flat(LAYOUT), flat(read("profiles/routines/coder.md"))):
+            self.assertNotRegex(text, "limited time|time limit")
+
+    def test_nits_are_fixed_in_place_and_count_no_round(self):
+        self.assertIn("in one push on the approved head", section("Only Nits are open"))
+>>>>>>> f732faa (refactor(coder): the role points to the coder prompt and lists only what differs (SKILLS-535))
         self.assertIn("Only a `changes needed` review counts as a round", CODER_ROLE)
 
 
