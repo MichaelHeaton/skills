@@ -2,9 +2,37 @@
 # exists is in docs/decisions/.
 repos:
   - repo: https://github.com/MichaelHeaton/skills
-    rev: v0.1.0
+    rev: v0.9.0
     hooks:
+      # ruff-python-lint is left out: the ruff hook below checks the same rules.
       - id: no-tracker-ids-in-comments
+      - id: no-tracker-ids-in-docstrings
+      - id: no-criterion-labels-in-comments
+      - id: no-do-not-remove-comments
+      - id: no-dated-decisions-in-comments
+      - id: no-todo-comments
+      - id: no-name-echo-comments
+      - id: no-name-echo-docstrings
+      - id: no-internal-doc-comments
+        # Every Python file here is internal, not only the folders the hook reads by default.
+        files: '\.py$'
+      - id: no-section-banner-comments
+      - id: no-broken-punctuation-in-comments
+      - id: no-doubled-full-stops
+      - id: no-until-workaround-comments
+      - id: no-history-comments
+      - id: no-literal-newline-in-markdown
+      - id: doc-paths-exist
+        # These files name paths in other repositories on purpose.
+        exclude: '^docs/inventory/|/references/(provenance|adaptation)\.md$|^skills/domain-modeling/'
+      - id: doc-make-targets-exist
+        exclude: '^docs/inventory/'
+      - id: check-scripts-wired-in
+      - id: changelog-date-order
+      - id: markdown-list-structure
+        # Step 3 there has its own bullet list, which the hook reads as the end of the numbered one.
+        exclude: '^skills/retro/SKILL\.md$'
+      - id: runbook-template-headings
   - repo: local
     hooks:
       - id: ruff
