@@ -12,10 +12,9 @@ Written 21 Nov 2026 (Mountain) for the planned rewrite. Part of the decided desi
   repeatable it is a script the skill runs.
 - This is a hybrid, not a switch. Anthropic's own authoring guide frames the choice per step ("degrees of freedom":
   high, medium, low), not per skill, so "goal-oriented vs step-by-step" is the wrong unit.
-- **What this guide does not show.** I did not run the optional comparison (the same real skills written both ways
-  and run on DEMO fixtures). The recommendation rests on Anthropic's published guidance and on how this repo's skills
-  are used, not on a measurement of Mike's skills. A test protocol is in
-  [Testing the choice](#testing-the-choice) so the first rewritten skills can settle it with data.
+- **What the tests showed.** Tested on Opus 5.6 and Sonnet 5.6, a short version did as well as or better than the
+  longer text for all three skills listed in [Testing the choice](#testing-the-choice). One of them did no better than
+  no skill at all.
 
 ## What the sources say
 
@@ -283,21 +282,29 @@ frontmatter `metadata` map, so older skills stayed valid. This repo starts with 
 
 ## Testing the choice
 
-The recommendation should be checked with data on the first rewrites, not argued. Protocol, kept small:
+A skill earns its place by a test, not by an argument.
 
-1. Pick three real skills from the inventory: one mostly step-by-step and routine (ticket grooming), one judgement
-   heavy (PR review), one with an exact output (a claim comment or PR body).
-2. For each, write the goal-first version and a strict version, from the same facts.
-3. Write three scenarios per skill with an expected-behaviour list [1]. Include a scenario where the environment
-   differs from the usual (a renamed tool, a missing file) and one where the right action is to stop.
-4. Run each version on DEMO fixtures only, unattended, on the models the skill will actually use. Run each at least
-   three times, since single runs mislead.
-5. Compare: criteria met, stops at the right place, token cost, run time, and whether a reviewer other than the
-   builder can tell why the run did what it did.
-6. Record the result in the skill's PR. If the strict version wins for a skill, keep it and note why here.
+1. Write scenarios with an answer a script can check. Include one where the right action is to stop, and one with nothing
+   to find.
+2. Run each scenario three ways: the current skill, a short version (goal, limits, the words to use), and no skill. Use
+   each model the skill will run on, three runs each, because single runs mislead.
+3. Decide by a rule set before the runs:
+   - The short version does as well as the current one: ship the short one.
+   - No skill does as well as the short version: retire the skill.
+   - Only a clear flip counts: 3 of 3 runs against 0 or 1 of 3. Then compare cost and time.
+4. Read every failed run before counting it. The scenario may be wrong, not the model.
+5. Say what the test did not cover. Runs without tools test the text only, not whether the skill finds files or loads at
+   the right moment.
 
-This needs the headless runner proof before unattended runs on DEMO are possible, so this step waits on
-that. Until then, run them interactively on DEMO.
+For a skill with a scenario file in `evals/`, `scripts/skill_fixtures.py` runs it.
+
+Results, 26 and 27 Dec 2026, on Opus 5.6 and Sonnet 5.6:
+
+| Skill | Words tested | Short version | Result |
+| --- | --- | --- | --- |
+| `groom` | about 3,100 | 1,096 | The short version did as well or better on both models, and replaced it. |
+| `iris-tickets` | 407 | 89 | The short version passed 16 of 18 runs on both models, the longer one 15, no skill 3 or 4. The skill was rewritten, with rules agents had missed. |
+| `code-review` | 1,102 | about 200 | All three did the same on small changes, and no skill cost about half as much as the longer text. Retired. |
 
 ## Review checklist for a skill PR
 
@@ -319,8 +326,7 @@ that. Until then, run them interactively on DEMO.
 2. **Strictness for the existing roles.** The roles (`coder`, `groomer`, `pr-reviewer`) are numbered
    procedures. They run unattended against a scope fence, so I would keep their numbered steps and the shared rules
    as they are, and rewrite only when a test shows a gain. Agree?
-3. **Evals.** Is the three-skill test above enough for the rewrite's gate, or should every rewritten skill carry
-   scenarios? (Q5 already makes behaviour tests a later ticket.)
+3. **Evals.** Should every rewritten skill carry scenarios? (Q5 already makes behaviour tests a later ticket.)
 
 ## Sources
 
