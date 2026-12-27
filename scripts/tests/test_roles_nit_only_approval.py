@@ -28,6 +28,11 @@ REVIEWERS = {
 }
 CODER_ROLE = flat(read("roles/coder.md"))
 CODER_ROUTINE = routine("coder")
+OPEN_PR = read("roles/coder-reference/open-pull-request.md")
+
+
+def section(heading):
+    return flat(re.search(rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)", OPEN_PR, re.S | re.M).group(1))
 
 
 class Layout(unittest.TestCase):
@@ -62,25 +67,24 @@ class Reviewers(unittest.TestCase):
 
 
 class Coder(unittest.TestCase):
-    def step(self, start):
-        return next(line for line in CODER_ROUTINE.splitlines() if line.startswith(start))
-
     def test_a_nit_only_approval_is_work_not_nothing_to_do(self):
-        line = self.step("   - A nit-only approval is work")
-        self.assertIn("never stop on it as nothing to do", line)
-        self.assertLess(CODER_ROUTINE.index(line), CODER_ROUTINE.index("   - A pull request:"))
+        self.assertIn("Nits on an approval", CODER_ROUTINE)
+        work = section("Is there work")
+        self.assertIn('This is work, never "nothing to do"', work)
+        self.assertLess(work.index("Nits on an approval"), work.index("If none holds and the pull request is the payload"))
 
     def test_the_nit_fix_does_not_merge_main_first(self):
-        line = self.step("   On a nit-only approval")
-        self.assertIn("Whatever Main first says above, do not merge main in unless", line)
-        self.assertIn("`--behind-ok` on a nit fix", line)
+        self.assertIn("When only Nits are open, the next section decides that instead", section("Before you fix anything"))
+        nits = section("Only Nits are open")
+        self.assertIn("**Do not merge main in** unless", nits)
+        self.assertIn("**Pass `--behind-ok`**", nits)
 
     def test_the_merge_does_not_wait_and_a_refused_push_is_not_sent_again(self):
-        line = self.step("   On a nit-only approval")
-        self.assertIn("Answer a Nit whose fix needs another file `Not changed: <reason>`", line)
-        for text in (line, CODER_ROLE):
+        nits = section("Only Nits are open")
+        self.assertIn("Answer a Nit whose fix needs another file `Not changed: <reason>`", nits)
+        for text in (nits, CODER_ROLE):
             self.assertIn("The merge does not wait".lower(), text.lower())
-            self.assertIn("stop and do not send it again", text)
+            self.assertRegex(text, "stop and do not send it again")
         for text in (CODER_ROLE, *REVIEWERS.values(), flat(LAYOUT), flat(read("profiles/routines/coder.md"))):
             self.assertNotRegex(text, "limited time|time limit")
 

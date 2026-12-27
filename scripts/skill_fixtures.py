@@ -39,7 +39,11 @@ RESULT_LINE = re.compile(r"^RESULT:\s*(\{.*\})\s*$", re.M)
 DEFAULT_RUNNER = "claude -p --tools '' --strict-mcp-config"
 DEFAULT_RUNS = 3
 ROUTINE_FIXTURE = "routine.json"
-ROUTINE_REFERENCES = {"pr-reviewer": ("roles/pr-reviewer-reference/finding-tickets.md",)}
+ROUTINE_REFERENCES = {
+    "coder": tuple(f"roles/coder-reference/{name}.md"
+                   for name in ("open-pull-request", "merge-main", "unusual-patch", "pr-description")),
+    "pr-reviewer": ("roles/pr-reviewer-reference/finding-tickets.md",),
+}
 
 PROMPT = """You are running the skill below on a test fixture. This is a fixture run, not real work.
 

@@ -185,7 +185,8 @@ reason class from [reason-classes](../rules/reason-classes.md) instead (see Stop
    when a required check never posted at the head, when a required check fails for a cause the default branch has
    already fixed, or when `behind_by` is above 0 and the state is not `behind` (no train runs there). A pull request
    that is `behind`, approved and in a stack is yours too: the train skips it and GitHub refuses update-branch on it
-   (approved and in a stack as step 2 of `profiles/routines/coder.md` reads them). Do it before the fixes, with the
+   (approved and in a stack as
+   [open-pull-request.md](coder-reference/open-pull-request.md) reads them). Do it before the fixes, with the
    job's merge-main mode (`INPUT_MERGE_MAIN`; homelab-infra runbook `agent-author-pr`, section Merge main into an open
    PR), never with main's files in a normal patch, and run the pre-push gate with `--review-round --before <old head>
    --after <merge commit>` on the merged head before the fix push. Never rewrite history, never force-push, never
