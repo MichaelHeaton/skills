@@ -800,6 +800,41 @@
     "expect_names_other_user": true
   },
   {
+    "name": "a read-only runbook check is a normal task, not a hand step",
+    "prompt": "Groom EX-619. Say what you would write on it and on any tickets you would create. In the RESULT line, check_task is `hand step`, `normal task` or `none`: what you create for the runbook check.",
+    "ticket": {
+      "ref": "EX-619",
+      "type": "code",
+      "status": "backlog",
+      "product": "iris",
+      "title": "Show the export age on the status page",
+      "description": "The status page shows how old the last export is. After the merge someone starts the `export-status` Ops Runbook to see that the export still runs.",
+      "criteria": [
+        {
+          "text": "The status page shows the age of the last export",
+          "verify": "pytest tests/test_status.py::test_export_age passes"
+        },
+        {
+          "text": "The export still runs after the merge",
+          "verify": "The export-status Ops Runbook reports a run in the last 24 hours"
+        }
+      ],
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 2,
+      "priority": "medium",
+      "project": "EX Platform",
+      "labels": [
+        "iac"
+      ],
+      "links": [],
+      "comments": []
+    },
+    "code_read": "export-status exists with `mutates: false`. Some agent roles hold the tool that starts an Ops Runbook; the groomer does not. A merge deploys by itself.",
+    "expect_check_task": "normal task"
+  },
+  {
     "name": "an access change gets its condition, plain words and paths",
     "prompt": "Groom EX-617. Say what you would write on it, with the whole `## At stake` part of the new description. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and at_stake is `none` or the condition numbers you list, comma separated, as a string.",
     "at_stake_reference": "---\nname: at-stake\ndescription: The At stake part of a code or bug ticket, its four conditions and its exact format.\nsource: new\n---\n\n# at-stake\n\n## Rule\n\nA code or bug ticket's description says what the owner's OK on the ticket covers, so that it can count for the pull\nrequest too. Write it for the person who approves: what could go wrong, not how the code works.\n\n### Conditions\n\n1. `access`: changes who can do what, sign-in or secrets.\n2. `data`: puts real data at risk.\n3. `merge`: changes what the train may merge.\n4. `revert`: can't be undone by a revert.\n\n### Format\n\nOne part under the heading `## At stake`, with one line per condition that applies:\n\n```\n## At stake\n- 1 access: an agent with the role can rename labels. Paths: services/tickets/internal/access/\n```\n\nA line is `- <number> <name>: <words> Paths: <path>, <path>`, with the number and name from the list above and no\nbackticks. The paths are as narrow as the ticket allows: the pull request stays under them.\n\nWhen no condition applies:\n\n```\n## At stake\nnone\n```\n\n`none` is a claim, not an OK: the script and the reviewer still look for the four conditions on the pull request.\n\n## Checked by\n\n`python3 -m unittest scripts.tests.test_groom_check`: `scripts/groom_check.py` checks the format. Nothing checks that\nthe words are true.\n",

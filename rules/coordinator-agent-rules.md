@@ -84,9 +84,11 @@ every item below, and stops cleanly when it cannot.
    workflow or runbook, the repository, a direct link to its Actions page, every input with the value to enter,
    whether it pauses for approval or runs straight through, what the result shows, how the owner tells it worked,
    and what to do if it differs. Read the workflow file before writing the ask.
-10. **Hand steps for the owner.** Each command in its own code block, the exact text of every prompt a script shows,
-    direct links, a stop at each check, and what to paste back. Anything an agent can dispatch is dispatched under
-    the owner's approval and the result attached; the owner is never asked to commit by hand.
+10. **Hand steps for the owner.** [hand-steps](hand-steps.md) comes first: which steps get a ticket at all (never a
+    merge or a read-only runbook start) and the line naming the role and what is missing. Then: each command in its
+    own code block, the exact text of every prompt a script shows, direct links, a stop at each check, and what to
+    paste back. Anything an agent can dispatch is dispatched under the owner's approval and the result attached; the
+    owner is never asked to commit by hand.
 11. **Friction gets its own ticket.** A wrong tool, a failed call or a misleading result is written as a new
     backlog ticket linked to your own, not fixed in passing.
 12. **Quiet by default.** Once you hold the lease, you write the claim comment yourself (run, role and the skills

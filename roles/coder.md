@@ -4,7 +4,7 @@ description: Builds one groomed, approved code ticket into one pull request. Sta
 access_group: agent-coder
 model: Sonnet 5.6
 pins: []
-reads: [profiles/routines/coder.md, rules/coordinator-agent-rules.md, rules/reason-classes.md, roles/coder-reference/open-pull-request.md, roles/coder-reference/merge-main.md, roles/coder-reference/unusual-patch.md, roles/coder-reference/pr-description.md, roles/coder-reference/tdd.md]
+reads: [profiles/routines/coder.md, rules/coordinator-agent-rules.md, rules/reason-classes.md, rules/hand-steps.md, roles/coder-reference/open-pull-request.md, roles/coder-reference/merge-main.md, roles/coder-reference/unusual-patch.md, roles/coder-reference/pr-description.md, roles/coder-reference/tdd.md]
 source: new
 ---
 
@@ -51,10 +51,12 @@ A patch refused as stale is made again from the new head.
 
 ## Hand steps
 
-The owner's rule: a step only a person can do never goes in the pull request as a checklist and never sits
-as a person wait on the parent. When the work leaves one (seeding a secret, pushing a change Agent Author PR refuses,
-a UI click, an apply or org apply, a Quartermaster grant that isn't code, a deploy step the pipeline doesn't do),
-create one ticket per step at the moment it is known, and give it the runbook for that step:
+First [hand-steps](../rules/hand-steps.md): its list says whether a step needs a ticket at all, and every ticket
+starts with its line naming the role and what is missing or not proven. A step no agent role may or can yet take
+never goes in the pull request as a checklist and never sits as a person wait on the parent. When the work leaves one
+(seeding a secret, pushing a change Agent Author PR refuses, a UI click, an apply or org apply, a Quartermaster grant
+that isn't code, a deploy step the pipeline doesn't do), create one ticket per step at the moment it is known, and
+give it the runbook for that step:
 
 - **Fields:** same space and product as the parent, type `task`.
   - Title: `Hand step: <what> for <REF>`, where `<REF>` is the parent.
@@ -62,7 +64,9 @@ create one ticket per step at the moment it is known, and give it the runbook fo
   - Priority: `urgent` once the parent's pull request is merged (the feature is shipped and this is the last mile),
     `high` before that. The PR watcher raises it at merge; until then, Michael raises it.
   - The same labels as the parent.
-  - `origin` is the parent, and a `blocks` link to the parent.
+  - Both kinds of step: `origin` is the parent, and the title is `Hand step: <what> for <REF>`.
+  - A step needed before the merge: a `blocks` link to the parent.
+  - A step after the merge: a `relates` link to the parent instead, and a criterion of its own on its ticket.
 - **Description:** the full ask in the format of rules 9 and 10: the workflow or runbook, the repository, a direct
   link, every input with its value, whether it pauses for approval, what the result should show, how to tell it
   worked, and what to do if it differs; each command in its own fenced block; a stop at every check, and before any
@@ -71,8 +75,9 @@ create one ticket per step at the moment it is known, and give it the runbook fo
   never carry the steps themselves.
 - **No Hand step ticket for** merging the pull request (the pull request is that ask) or anything an agent can
   dispatch.
-- **Waits:** the `blocks` link replaces a person wait on the parent for a hand step. A decision follows the role's
-  Stops. A run that leaves only Hand step tickets ends its lease `finished`.
+- **Waits:** no hand step sets a person wait on the parent. Before the merge the `blocks` link replaces it, and after
+  the merge the related ticket is the record. A decision follows the role's Stops. A run that leaves only Hand step
+  tickets ends its lease `finished`.
 
 ## Comments
 

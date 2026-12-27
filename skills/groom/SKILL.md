@@ -71,11 +71,12 @@ remove the old. Each child is groomed, with this ticket as origin and its projec
 children that exist already. The parent is handed back as class `too big` or class `more than one repo`, each criterion
 mapped to a child; recommend closing it.
 
-## Steps only a person can do
+## Hand steps
 
-Each is its own task, `Hand step: <what> for <REF>`: assigned to them, with this ticket as origin, an estimate, a verify
-line, and every command or click with what they should see. "As in ticket X" is not a step. Before the merge it blocks
-this ticket. After the merge it is only related, and so is a live check.
+Only where no agent role can yet: follow `rules/hand-steps.md` first. Each is its own task, `Hand step: <what> for
+<REF>`: assigned to the person who holds the right, with this ticket as origin, an estimate, a verify line, and every command or click with what
+they should see. "As in ticket X" is not a step. Before the merge it blocks this ticket. After the merge it is only
+related, and so is a live check.
 
 A decision is `Hand step: decide <question> for <REF>`, with the options and your recommendation; it blocks. When this
 ticket has `need-input`, the task says to take that label off once answered. Never set a wait on a person.
@@ -83,7 +84,7 @@ ticket has `need-input`, the task says to take that label off once answered. Nev
 ## Finish
 
 Rewrite a groomed ticket's description to `## Why`, `## Change` and `## Not in this ticket`, keeping every fact still
-needed. Code and bug also get `## At stake`, per `rules/at-stake.md`. Write it before the ticket is approved; a change
+needed. Code/bug also get `## At stake` (`rules/at-stake.md`). Write it before the ticket is approved; a change
 to it afterwards needs a new approval. Move it to groomed, and say so if that ended an agent approval. A hand-back goes
 to backlog. A hand-back with no task, and a close you only recommend, get the label `groomer-asked`. Then log effort and
 write one comment, first line one of:

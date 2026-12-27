@@ -4,6 +4,7 @@ description: Runs the groom skill on one code or bug ticket and ends with it gro
 access_group: agent-groomer
 model: Opus 5.6
 pins: []
+reads: [rules/hand-steps.md]
 source: new
 ---
 
@@ -58,9 +59,10 @@ failed read once (step 2, Failed calls). Then:
      stops counting when any ticket you read shows a later change to the same code, merged after what was recorded.
      When you rely on one, name its commit, file or pull request under `Could not check`, so the coder looks again. The
      work depends on a fact when a different answer would change what gets built or whether it is still wanted.
-   - **Asks.** A question only the owner can answer is class `needs a decision`, filed as
-     `Hand step: decide <question> for <REF>`, assigned to him and linked as blocking. Moving a ticket between
-     projects is a decision filed the same way; never move it yourself.
+   - **Asks.** A question only the owner can answer is class `needs a decision`, filed as `Hand step: decide
+     <question> for <REF>`, assigned to him and linked as blocking. Every Hand step follows
+     [hand-steps](../rules/hand-steps.md): try not to make one, never for a merge or a read-only runbook start. Moving
+     a ticket between projects is a decision filed the same way; never move it yourself.
    - **Failed calls.** When a call that only reads fails because Iris is busy or timed out, wait a minute and repeat it
      once. Never repeat a call that writes: it may have landed. On a second failed read or any failed write, stop as
      rule 7 says.
