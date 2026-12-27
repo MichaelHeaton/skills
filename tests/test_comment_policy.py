@@ -19,7 +19,7 @@ COPY_WORDS = 8
 DOC_REFERENCE_HOOKS = ("doc-paths-exist", "doc-make-targets-exist", "check-scripts-wired-in")
 MARKDOWN_STRUCTURE_HOOKS = ("changelog-date-order", "markdown-list-structure", "runbook-template-headings")
 PYTHON_LINT_HOOKS = ("ruff-python-lint",)
-READERS = ("profiles/routines/coder.md", "roles/coder.md", "profiles/routines/pr-reviewer.md", "roles/pr-reviewer.md")
+READERS = ("profiles/routines/coder.md", "profiles/routines/pr-reviewer.md", "roles/pr-reviewer.md")
 
 
 def runs(text, n=COPY_WORDS):

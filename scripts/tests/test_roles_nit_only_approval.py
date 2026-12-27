@@ -65,7 +65,8 @@ class Reviewers(unittest.TestCase):
 
 
 class Coder(unittest.TestCase):
-    TEXTS = {"role": CODER_ROLE, "routine": flat(routine("coder")), "open PR": flat(OPEN_PR)}
+    # The role sends a run to the routine prompt and the reference file, so those two carry the rule.
+    TEXTS = {"routine": flat(routine("coder")), "open PR": flat(OPEN_PR)}
 
     def test_a_nit_only_approval_is_not_work_and_nothing_is_pushed(self):
         for name, text in self.TEXTS.items():
@@ -73,6 +74,9 @@ class Coder(unittest.TestCase):
                 self.assertIn("An approved pull request with only Nits open is not work: push nothing and stop", text)
                 self.assertNotRegex(text, "Nits on an approval|fix the Nits in the same pull request|Nits at once")
         self.assertNotIn("Nits on an approval", section("Is there work").split("An approved pull request")[0])
+
+    def test_the_role_does_not_bring_back_nit_only_pushes(self):
+        self.assertNotRegex(CODER_ROLE, "Nits on an approv|fix the Nits|Nits at once|on the approved head")
 
     def test_a_push_for_another_reason_still_fixes_the_nits(self):
         for name, text in self.TEXTS.items():
@@ -86,12 +90,10 @@ class Coder(unittest.TestCase):
                 self.assertIn("The reviewer marks anything that must be fixed before the merge as Important", text)
 
     def test_a_refused_push_is_not_sent_again(self):
-        for name in ("role", "open PR"):
-            with self.subTest(name):
-                self.assertIn("stop and do not send it again", self.TEXTS[name])
+        self.assertIn("stop and do not send it again", self.TEXTS["open PR"])
 
     def test_no_prompt_gives_the_coder_a_time_limit(self):
-        for text in (*self.TEXTS.values(), *REVIEWERS.values(), flat(LAYOUT), flat(read("profiles/routines/coder.md"))):
+        for text in (CODER_ROLE, *self.TEXTS.values(), *REVIEWERS.values(), flat(LAYOUT), flat(read("profiles/routines/coder.md"))):
             self.assertNotRegex(text, "limited time|time limit")
 
     def test_only_a_changes_needed_review_counts_as_a_round(self):

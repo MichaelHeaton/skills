@@ -4,8 +4,9 @@
 The QA role runs this on a skill PR after the PR reviewer approves the current head and before merge (roles/qa.md).
 Scenarios are the files the repo already keeps, evals/<skill>/*.json: a JSON list of objects, each with a `name`,
 the fixture data the skill would otherwise read from a tool, and `expect_*` keys. A role's scenarios,
-evals/<role>/*.json, run against roles/<role>.md when there is no skills/<role>/SKILL.md, except routine.json, which
-runs against profiles/routines/<role>.md and the files that prompt reads (ROUTINE_REFERENCES). How to add one: the
+evals/<role>/*.json, run against roles/<role>.md when there is no skills/<role>/SKILL.md, with the files its
+frontmatter lists in `reads: [...]`, except routine.json, which runs against profiles/routines/<role>.md and the files
+that prompt reads (ROUTINE_REFERENCES). How to add one: the
 "Skill fixture runs" section of README.md.
 
 Usage:
@@ -35,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PATH_SKILL = re.compile(r"^(?:skills|evals)/([^/]+)/")
 PATH_ROLE = re.compile(r"^roles/([^/]+)\.md$")
 PR_REF = re.compile(r"^([\w.-]+)/([\w.-]+)#(\d+)$")
+READS = re.compile(r"^reads: \[([^\]]*)\]$", re.M)
 RESULT_LINE = re.compile(r"^RESULT:\s*(\{.*\})\s*$", re.M)
 DEFAULT_RUNNER = "claude -p --tools '' --strict-mcp-config"
 DEFAULT_RUNS = 3
@@ -102,6 +104,17 @@ def source_file(skill, root=ROOT):
         if path.is_file():
             return path
     return None
+
+
+def loaded_text(path, root=ROOT):
+    text = path.read_text(encoding="utf-8")
+    front = text.split("\n---\n", 1)[0] if text.startswith("---\n") else ""
+    listed = READS.search(front)
+    parts = [text]
+    # A fixture run has no tool to open a listed file, so its text goes in.
+    for rel in filter(None, (r.strip() for r in listed.group(1).split(","))) if listed else ():
+        parts.append(f"--- {rel} ---\n{(root / rel).read_text(encoding='utf-8')}")
+    return "\n".join(parts)
 
 
 def pr_paths(ref):
@@ -226,7 +239,7 @@ def run(skills, runner=DEFAULT_RUNNER, runs=DEFAULT_RUNS, timeout=600, dry_run=F
                 print(f"FAIL {label}: missing source file, needs {wanted}", file=out)
                 failed += 1
                 continue
-            skill_text = "\n".join(p.read_text(encoding="utf-8") for p in sources)
+            skill_text = "\n".join(loaded_text(p, root) for p in sources)
             for scenario in json.loads(f.read_text(encoding="utf-8")):
                 prompt = build_prompt(skill_text, scenario)
                 name = scenario.get("name", "(unnamed)")

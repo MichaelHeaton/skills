@@ -104,7 +104,7 @@ class CoderPrompts(unittest.TestCase):
         self.assertNotIn("It refuses .github/workflows", CODER_ROUTINE)
         self.assertNotIn("secrets, applies, workflow files", CODER_ROUTINE)
         self.assertIn("secrets, applies, UI clicks", CODER_ROUTINE)
-        self.assertIn(".github/workflows", CODER_ROLE)
+        self.assertIn(".github/workflows", CODER_ROUTINE)
         self.assertIn("tier-3", CODER_ROUTINE)
 
     def test_fixes_prs_opened_by_michael_through_target_branch(self):
@@ -113,7 +113,6 @@ class CoderPrompts(unittest.TestCase):
         self.assertNotIn("open, by `michaelheaton-coding-agents[bot]`", CODER_ROUTINE)
         self.assertIn("INPUT_TARGET_BRANCH=<the PR's head branch>", CODER_ROUTINE)
         self.assertIn("anyone else", CODER_ROUTINE)
-        self.assertIn("INPUT_TARGET_BRANCH", CODER_ROLE)
 
     def test_coder_paths_use_the_items_own_owner(self):
         # A fixed MichaelHeaton owner in a repo path would read the wrong repository for a SpecterRealm item.
@@ -138,18 +137,17 @@ class CoderPrompts(unittest.TestCase):
         self.assertIn("the groomer exists to settle them first", re.sub(r"\s+", " ", text))
 
     def test_resume_carries_on(self):
-        for prompt in (CODER_ROUTINE, CODER_ROLE):
-            self.assertIn("Resume", prompt)
-            self.assertIn("Do not start over", prompt.replace("do not start over", "Do not start over"))
+        self.assertIn("Resume", CODER_ROUTINE)
+        self.assertIn("Do not start over", CODER_ROUTINE)
 
     def test_claim_comment_has_no_time(self):
         # No dates or times in ticket comments.
         self.assertNotIn("run <time Mountain>", CODER_ROUTINE)
 
-    def test_coder_role_is_patch_mode_not_draft(self):
+    def test_coder_is_patch_mode_not_draft(self):
         self.assertNotIn("draft pull request", CODER_ROLE)
         self.assertNotIn("scratch branch", CODER_ROLE)
-        self.assertIn("patch mode", CODER_ROLE)
+        self.assertIn("patch mode", CODER_ROUTINE)
 
 
 class ReviewerPrompts(unittest.TestCase):
@@ -354,7 +352,7 @@ class WoodpeckerStepLog(unittest.TestCase):
         return re.sub(r"\s+", " ", text).replace("`", "")
 
     def test_coder_reads_woodpecker_logs_with_the_tool(self):
-        for name, text in (("coder routine", CODER_ROUTINE), ("coder role", CODER_ROLE)):
+        for name, text in (("coder routine", CODER_ROUTINE),):
             text = self.flat(text)
             for item in ("woodpecker_step_log", "woodpecker.specterrealm.com", "the number at the end of the status link",
                          "failing step", "--log-failed"):
@@ -374,7 +372,7 @@ class WoodpeckerStepLog(unittest.TestCase):
 
 class ChestertonsFence(unittest.TestCase):
     def test_in_both_prompts_and_the_shared_rules(self):
-        for name, text in {"coder routine": CODER_ROUTINE, "coder role": CODER_ROLE, "reviewer routine": REVIEWER_ROUTINE,
+        for name, text in {"coder routine": CODER_ROUTINE, "reviewer routine": REVIEWER_ROUTINE,
                            "reviewer role": REVIEWER_ROLE, "managed": MANAGED, "rules": RULES}.items():
             self.assertIn("Chesterton", text, name)
 
@@ -384,7 +382,9 @@ class ChestertonsFence(unittest.TestCase):
 
     def test_coder_asks_instead_of_removing(self):
         self.assertIn("do not remove it", CODER_ROUTINE)
-        self.assertIn("do not remove it", CODER_ROLE)
+        # A role run hands the ticket back instead of asking through a wait.
+        self.assertIn("A reason nobody can find for something you would remove is class `needs a decision`",
+                      " ".join(CODER_ROLE.split()))
 
 
 class RoutineSources(unittest.TestCase):
@@ -533,9 +533,36 @@ class InventoryAndWording(unittest.TestCase):
         self.assertIn("with its own access; its one write is\ndispatching PR Review Post", REVIEWER_ROLE)
 
     def test_fence_does_not_renumber_the_coder_steps(self):
-        steps = re.findall(r"^(\d+)\. ", CODER_ROLE, re.M)
-        self.assertEqual(steps, [str(n) for n in range(1, 11)])
-        self.assertIn("Chesterton's fence", CODER_ROLE)
+        steps = re.findall(r"^(\d+)\. ", CODER_PROMPT, re.M)
+        self.assertEqual(steps, [str(n) for n in range(1, 8)])
+        self.assertIn("Chesterton's fence", CODER_PROMPT)
+
+
+class CoderRolePointsToThePrompt(unittest.TestCase):
+    ROLE = " ".join(CODER_ROLE.split())
+
+    def test_the_role_names_the_prompt_as_the_one_copy_and_says_which_wins(self):
+        self.assertIn("Follow the prompt in [profiles/routines/coder.md](../profiles/routines/coder.md)", self.ROLE)
+        self.assertIn("That prompt is the one copy of the steps", self.ROLE)
+        self.assertIn("differs from the prompt or the rules, this file wins", self.ROLE)
+        self.assertIn("lists only what differs", " ".join(read("profiles/routines/coder.md").split()))
+
+    def test_the_role_lists_each_difference(self):
+        for text in ("**Claim first.**", "**Then check, then move.**", "**Hand back, never a person wait.**",
+                     "**You don't move the ticket to `pr_open`.**", "**The repository's `AGENTS.md`**",
+                     "Comment on GitHub only through the replies", "Never weaken, skip, disable or loosen",
+                     "Stop after three rounds of fixes", "A patch refused as stale is made again"):
+            self.assertIn(text, self.ROLE)
+
+    def test_the_role_does_not_copy_the_steps(self):
+        # Hand steps stays: rules/reason-classes.md sends other roles to it.
+        role = re.sub(r"^## Hand steps\n.*?(?=^## )", "", CODER_ROLE, flags=re.S | re.M)
+
+        def runs(text, n=15):
+            words = re.findall(r"[a-z0-9_']+", text.lower())
+            return {" ".join(words[i:i + n]) for i in range(len(words) - n + 1)}
+
+        self.assertEqual(sorted(runs(role) & runs(CODER_ROUTINE)), [])
 
 
 class SelfReview(unittest.TestCase):
@@ -550,7 +577,7 @@ class SelfReview(unittest.TestCase):
 
     def test_standard_is_referenced_not_copied(self):
         # By reference so the two cannot drift: name the reviewer's file and REVIEW.md, copy none of its checklist.
-        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+        for name, text in (("routine", CODER_ROUTINE),):
             with self.subTest(name):
                 self.assertIn("profiles/routines/pr-reviewer.md", text)
                 self.assertIn("REVIEW.md", text)
@@ -559,10 +586,10 @@ class SelfReview(unittest.TestCase):
         self.assertIn("step 3 of profiles/routines/pr-reviewer.md", CODER_ROUTINE)
         self.assertRegex(REVIEWER_ROUTINE, r"\n3\. Review\.")
 
-    def test_both_coder_files_give_the_same_checklist(self):
+    def test_the_self_review_checklist(self):
         # skills#62 review: the role lacked the `No doc impact:` alternative, and the routine's inline
         # "(no hostnames, pins, ...)" read as "no pins"; the hard rules come from REVIEW.md by reference.
-        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+        for name, text in (("routine", CODER_ROUTINE),):
             with self.subTest(name):
                 flat = text.replace("\n   ", " ")
                 self.assertIn("(or the body has a `No doc impact:` line)", flat)
@@ -570,7 +597,7 @@ class SelfReview(unittest.TestCase):
                 self.assertNotIn("no hostnames, pins", flat)
 
     def test_comment_reports_findings_fixed(self):
-        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+        for name, text in (("routine", CODER_ROUTINE),):
             with self.subTest(name):
                 self.assertIn("`self-review: <N> findings fixed before push`", text.replace("\n   ", " "))
 
@@ -637,10 +664,9 @@ class RequiredContextsAndBehindBy(unittest.TestCase):
         for exception in ("a required context never posted at the head", "a cause main has already fixed"):
             self.assertIn(exception, main_first)
         self.assertIn("`--behind-ok` when that PR's `mergeable_state` is `behind`", CODER_ROUTINE)
-        self.assertIn("A pull request whose `mergeable_state` is `behind` is left as it is", re.sub(r"\s+", " ", CODER_ROLE))
 
     def test_coder_takes_the_stacked_behind_pr_that_sessions_send_it(self):
-        # Rule 4 and the project template send this case to the coder, so the coder's prompt and role accept it.
+        # Rule 4 and the project template send this case to the coder, so the coder's prompt accepts it.
         self.assertIn("(in a stack, start the coder)", re.sub(r"\s+", " ", RULES))
         self.assertIn("(a PR in a stack: start the coder, as below)", read("profiles/claude-projects/_template.md"))
         work = section(OPEN_PR, "Is there work")
@@ -651,7 +677,6 @@ class RequiredContextsAndBehindBy(unittest.TestCase):
         clean = section(MERGE_MAIN, "Start it")
         self.assertIn("in a stack", clean)
         self.assertIn("a path changed on both sides", clean)
-        self.assertIn("`behind`, approved and in a stack", re.sub(r"\s+", " ", CODER_ROLE))
 
     def test_missing_context_after_merge_is_a_hand_step(self):
         line = section(MERGE_MAIN, "A required context that never posted")
@@ -691,7 +716,7 @@ class AgentAuthorPrThroughWoodpecker(unittest.TestCase):
     GitHub workflow agent-author-pr.yml with `-F patch=@patch.b64`; that workflow is disabled."""
 
     def test_no_github_dispatch_is_left(self):
-        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+        for name, text in (("routine", CODER_ROUTINE),):
             with self.subTest(name):
                 self.assertNotIn("gh workflow run agent-author-pr.yml", text)
                 self.assertNotIn("patch=@patch.b64", text)
@@ -701,7 +726,7 @@ class AgentAuthorPrThroughWoodpecker(unittest.TestCase):
                 self.assertIn("is no fallback", flat)
 
     def test_run_is_read_back_and_its_tree_compared(self):
-        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+        for name, text in (("routine", CODER_ROUTINE),):
             with self.subTest(name):
                 flat = " ".join(text.split())
                 self.assertIn("ci_run_status", flat)
@@ -712,7 +737,7 @@ class AgentAuthorPrThroughWoodpecker(unittest.TestCase):
                 self.assertIn("may be yours", flat)
 
     def test_patch_is_copied_exactly_and_plain_diff_is_named(self):
-        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+        for name, text in (("routine", CODER_ROUTINE),):
             with self.subTest(name):
                 flat = " ".join(text.split())
                 self.assertIn("never retype it, rebuild it from memory or edit it", flat)
@@ -724,7 +749,6 @@ class AgentAuthorPrThroughWoodpecker(unittest.TestCase):
 
     def test_patch_is_built_as_before(self):
         self.assertIn("git diff --full-index origin/main HEAD | gzip -9 | base64 -w0 > patch.b64", CODER_ROUTINE)
-        self.assertIn("git diff --full-index origin/main HEAD | gzip -9 | base64 -w0", CODER_ROLE)
 
 
 class ConflictPatchRecipe(unittest.TestCase):
@@ -814,7 +838,7 @@ class PrePushGate(unittest.TestCase):
     gate."""
 
     def test_gate_runs_before_every_patch_and_dispatch(self):
-        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+        for name, text in (("routine", CODER_ROUTINE),):
             with self.subTest(name):
                 flat = " ".join(text.split())
                 gate = flat.index("scripts/pre_push_gate.py --repo . --base origin/<base>")
@@ -826,7 +850,7 @@ class PrePushGate(unittest.TestCase):
                         CODER_ROUTINE.index("Call ci_start_request"))
 
     def test_description_is_rebuilt_not_patched(self):
-        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+        for name, text in (("routine", CODER_ROUTINE),):
             with self.subTest(name):
                 flat = " ".join(text.split())
                 self.assertIn("never patched", flat)
@@ -835,16 +859,13 @@ class PrePushGate(unittest.TestCase):
     def test_merge_main_is_checked_for_dropped_edits(self):
         self.assertIn("--review-round --before <old head sha> --after <new head sha>", CODER_ROUTINE)
         self.assertIn("--review-round --before HEAD^1 --after HEAD", CODER_ROUTINE)
-        self.assertIn("--review-round --before <old head>", " ".join(CODER_ROLE.split()))
 
     def test_evidence_comment_quotes_the_gate(self):
         step6 = re.search(r"\n6\. (.*?)\n7\. ", CODER_PROMPT, re.S).group(1)
         self.assertIn("the pre-push gate's first line", step6)
-        step8 = re.search(r"\n8\. (.*?)\n9\. ", CODER_ROLE, re.S).group(1)
-        self.assertIn("pre-push gate: PASS (...)", step8)
 
     def test_old_wording_step_is_documented_and_quoted(self):
-        for name, text in (("routine", CODER_ROUTINE), ("role", CODER_ROLE)):
+        for name, text in (("routine", CODER_ROUTINE),):
             with self.subTest(name):
                 flat = " ".join(text.split())
                 self.assertIn("old wording of anything the diff removed or replaced", flat)

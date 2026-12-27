@@ -55,7 +55,8 @@ every item below, and stops cleanly when it cannot.
        agents. It says on its ticket that the pull request is out of date, with its `mergeable_state` and
        `behind_by`. When the coder is started on that pull request, it merges the default branch in itself through
        Agent Author PR merge-main mode, which has GitHub make the merge commit (update-branch) when there are no
-       conflicts and pushes a two-parent merge commit as the App when there are.
+       conflicts and pushes a two-parent merge commit as the App when there are. The coder's own
+       prompt decides when that is work.
      - **A chat session working the owner's pull request queue** (its project instructions carry this case): out
        of date with no conflicts, call GitHub's update-branch, `PUT /repos/{owner}/{repo}/pulls/{n}/update-branch`, so
        GitHub makes the merge commit itself and the branch stays pushable for the App. Conflicts, or a pull request

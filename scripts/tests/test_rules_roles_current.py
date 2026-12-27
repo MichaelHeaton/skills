@@ -99,7 +99,8 @@ class RulesAndRolesCurrent(unittest.TestCase):
         self.assertNotIn("The coordinator writes the claim comment", r12)
 
     def test_coder_uses_patch_mode(self):
-        text = flat((ROOT / "roles" / "coder.md").read_text())
+        files = [ROOT / "profiles/routines/coder.md", *sorted((ROOT / "roles/coder-reference").glob("*.md"))]
+        text = flat("\n".join(p.read_text() for p in files))
         self.assertIn("patch mode", text)
         self.assertIn("replies.json", text)
         self.assertIn("INPUT_MERGE_MAIN", text)
