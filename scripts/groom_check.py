@@ -19,6 +19,7 @@ SPLIT_HINT_UNITS = 8
 AT_STAKE_NAMES = {1: "access", 2: "data", 3: "merge", 4: "revert"}
 AT_STAKE_PART = re.compile(r"^## At stake[ \t]*$(.*?)(?=^#{1,6} |\Z)", re.M | re.S)
 AT_STAKE_LINE = re.compile(r"- (\d+) ([a-z]+):(.*)")
+NOT_PATHS = {"none", "tbd", "unknown", "n/a"}
 TICKET_FIELDS = ("blocked_by", "waits", "waiting", "lease")
 LINKED_FIELDS = ("blocked_by",)
 
@@ -181,7 +182,7 @@ def at_stake_problem(line):
     words, _, paths = rest.partition("Paths:")
     if not re.search(r"[A-Za-z]", words):
         return f"condition {number} has no words"
-    if not all(re.fullmatch(r"[^\s`]+", p.strip()) for p in paths.split(",")):
+    if not all(re.fullmatch(r"[^\s`]+", p) and p.lower() not in NOT_PATHS for p in map(str.strip, paths.split(","))):
         return f"condition {number} has no path"
     return None
 

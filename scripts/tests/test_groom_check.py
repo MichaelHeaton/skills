@@ -206,7 +206,12 @@ class AtStake(unittest.TestCase):
 
     def test_a_condition_line_with_no_path_is_refused(self):
         for line in ("- 1 access: a role can rename.", "- 1 access: a role can rename. Paths:",
-                     "- 1 access: a role can rename. Paths: the access folder"):
+                     "- 1 access: a role can rename. Paths: the access folder",
+                     "- 1 access: a role can rename. Paths: none",
+                     "- 1 access: a role can rename. Paths: TBD",
+                     "- 1 access: a role can rename. Paths: unknown",
+                     "- 1 access: a role can rename. Paths: N/A",
+                     "- 1 access: a role can rename. Paths: a/, tbd"):
             with self.subTest(line=line):
                 self.assertRefused(f"## At stake\n{line}\n", "no path")
 

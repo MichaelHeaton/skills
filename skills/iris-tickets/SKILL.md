@@ -26,7 +26,7 @@ write no address at all.
 
 ## House rules
 
-- **A new code or bug ticket** starts with `## At stake` (`rules/at-stake.md`) if you know it.
+- **New code/bug tickets** start with `## At stake` if known (`rules/at-stake.md` in the skills repository).
 - **Work that turned out not to be needed** closes as `cancelled`, not `completed`. `completed` on code or bug needs a
   merged pull request.
 - **A ticket sitting at `pr_open`** may have a pull request that merged. Look at the pull request before you call the work
