@@ -1,6 +1,6 @@
-# Runs the shared pre-commit hooks in .pre-commit-config.yaml on every file, then the hook tests that need pre-commit
-# (the real hooks on fixture files, skipped by the checks job, which installs nothing), and reports the commit
-# status ci/woodpecker/pr/lint.
+# Runs the shared pre-commit hooks in .pre-commit-config.yaml on every file, the one for new comments on the lines the
+# pull request adds, then the hook tests that need pre-commit (the real hooks on fixture files, skipped by the checks
+# job, which installs nothing), and reports the commit status ci/woodpecker/pr/lint.
 # The image has git and python3 but not pre-commit, so the step installs one pinned version; with the hook repo
 # clone that keeps the step to about a minute. It goes into a venv under /tmp: the image's own venv, /opt/venv, is
 # owned by root and the step does not run as root, so pip cannot write there.
@@ -14,7 +14,10 @@ clone:
   git:
     image: woodpeckerci/plugin-git
     settings:
-      depth: 1
+      # A hook that reads only added lines needs main and the shared history, and the step has no credentials to fetch
+      # them. A partial clone would leave out the old file contents.
+      partial: false
+      fetch-target-branch: true
 
 steps:
   - name: pre-commit
@@ -29,4 +32,13 @@ steps:
       - python3 -m venv /tmp/pre-commit-venv
       - /tmp/pre-commit-venv/bin/pip install --quiet --no-cache-dir pre-commit==4.7.0
       - /tmp/pre-commit-venv/bin/python -m pre_commit run --all-files --show-diff-on-failure
+      # This hook reads only added lines, so the run on every file finds nothing: give it both ends of the change.
+      - |
+        if [ "$CI_PIPELINE_EVENT" = pull_request ]; then
+          if ! git merge-base origin/main HEAD >/dev/null; then
+            echo "No common commit with origin/main, so the lint cannot tell which lines this pull request adds. Check the clone step in .woodpecker/lint.yaml." >&2
+            exit 1
+          fi
+          /tmp/pre-commit-venv/bin/python -m pre_commit run no-internal-doc-comments --from-ref origin/main --to-ref HEAD
+        fi
       - PATH="/tmp/pre-commit-venv/bin:$PATH" python3 -m unittest tests.test_tracker_id_hook tests.test_comment_hooks tests.test_name_echo_hooks tests.test_pattern_hooks tests.test_added_docs_hook tests.test_doc_refs tests.test_md_structure tests.test_ruff_lint -v
