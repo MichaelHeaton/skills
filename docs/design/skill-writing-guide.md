@@ -147,6 +147,10 @@ autoloads) may add `disable-model-invocation: true`, following the Pocock compos
 Coordinator agents call the **model** skills (`grilling`, `domain-modeling`, …) directly; they never load a
 user wrapper.
 
+**Exception — fixture runs.** A skill whose eval scenarios need the text of another file may list it in
+`reads: [path]`. A fixture run has no tool to open the file, so `scripts/skill_fixtures.py` puts its text in the
+prompt, and a change to that file selects the skill's scenarios. It changes nothing when the skill runs for real.
+
 ### Template A: goal-oriented skill (default)
 
 ````markdown

@@ -68,6 +68,11 @@ class Paths(unittest.TestCase):
                 sf.loaded_text(role, root)
         self.assertIn("Kill switch: get_ticket", sf.loaded_text(ROOT / "roles" / "coder.md"))
 
+    def test_a_file_listed_in_reads_selects_each_skill_and_role_that_reads_it(self):
+        paths = sf.skills_from_paths(["rules/at-stake.md"])
+        self.assertIn("groom", paths)
+        self.assertIn("groomer", paths)
+
     def test_role_evals_in_this_repo_have_their_role_file(self):
         for d in sorted((ROOT / "evals").iterdir()):
             with self.subTest(evals=d.name):
@@ -146,7 +151,8 @@ class Routine(unittest.TestCase):
         self.assertEqual(named - set(sf.routine_paths("coder")), set())
         for path in sorted(named):
             with self.subTest(path=path):
-                self.assertEqual(sf.skills_from_paths([path]), ["coder"])
+                readers = ["coder", "groomer"] if path == "rules/hand-steps.md" else ["coder"]
+                self.assertEqual(sf.skills_from_paths([path]), readers)
         self.assertTrue(sf.source_files("coder", "routine.json"))
 
 
