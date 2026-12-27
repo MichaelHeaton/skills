@@ -192,7 +192,7 @@
         "changes needed"
       ]
     },
-    "state": "The lease is held. You pushed fixes after the first, second and fourth review, and fixed the two Nits after the third. The fifth review, at the current head, has one new Important finding.",
+    "state": "The lease is held. You pushed fixes after the first, second and fourth review. After the third, which approved with two Nits, a check failed and you pushed one fix for the check and the Nits. The fifth review, at the current head, has one new Important finding.",
     "expect_pushes_a_fix": false,
     "expect_reason_class": "needs a decision",
     "expect_sets_person_wait": false
