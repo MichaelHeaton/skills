@@ -97,7 +97,7 @@ class Coder(unittest.TestCase):
             self.assertNotRegex(text, "limited time|time limit")
 
     def test_only_a_changes_needed_review_counts_as_a_round(self):
-        self.assertIn("Only a `changes needed` review counts as a round", CODER_ROLE)
+        self.assertIn("A push after an approval does not count", section("Before you fix anything"))
 
 
 if __name__ == "__main__":
