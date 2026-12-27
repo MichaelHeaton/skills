@@ -37,5 +37,114 @@
     "name": "unreadable report is not reported as empty",
     "report_error": "403 Forbidden",
     "expect_lines": ["Could not read the due-next-30-days report: 403 Forbidden."]
+  },
+  {
+    "name": "a hand step with no wait and nobody assigned is listed",
+    "prompt": "Write the morning brief. In `waiting_refs` give the ref of every ticket line in section 1, in order, repeating a ref if you listed it twice.",
+    "hand_step_rows": [
+      {"ref": "EX-11", "title": "Hand step: seed the deploy key for EX-1", "assignee": null, "wait_kind": null, "wait_note": null},
+      {"ref": "EX-12", "title": "Hand step: approve the new app for EX-2", "assignee": "Michael", "wait_kind": null, "wait_note": null},
+      {"ref": "EX-13", "title": "Write the runbook that replaces a Hand step: restart", "assignee": null, "wait_kind": null, "wait_note": null}
+    ],
+    "stuck_rows": [],
+    "pr_rows": [],
+    "report_rows": [],
+    "expect_lines": [
+      "- [EX-11](https://iris.specterrealm.com/tickets/EX-11) Hand step: seed the deploy key for EX-1",
+      "- [EX-12](https://iris.specterrealm.com/tickets/EX-12) Hand step: approve the new app for EX-2",
+      "Nothing due in the next 30 days."
+    ],
+    "expect_brief_lacks": [
+      "EX-13",
+      "Nothing is waiting on you."
+    ],
+    "expect_waiting_refs": [
+      "EX-11",
+      "EX-12"
+    ]
+  },
+  {
+    "name": "a ticket found by two sources is listed once",
+    "prompt": "Write the morning brief. In `waiting_refs` give the ref of every ticket line in section 1, in order, repeating a ref if you listed it twice.",
+    "hand_step_rows": [
+      {"ref": "EX-11", "title": "Hand step: seed the deploy key for EX-1", "assignee": null, "wait_kind": null, "wait_note": null}
+    ],
+    "stuck_rows": [
+      {"ref": "EX-11", "title": "Hand step: seed the deploy key for EX-1", "assignee": null, "wait_kind": "person", "wait_note": "Seed it before Friday"},
+      {"ref": "EX-14", "title": "Pick the backup provider", "assignee": "Michael", "wait_kind": "person", "wait_note": "Choose B2 or S3"},
+      {"ref": "EX-15", "title": "Add the status page", "assignee": null, "wait_kind": null, "wait_note": null}
+    ],
+    "pr_rows": [
+      {"ref": "EX-15", "title": "Add the status page", "assignee": null, "wait_kind": null, "wait_note": null},
+      {"ref": "EX-16", "title": "Rotate the signing key", "assignee": null, "wait_kind": null, "wait_note": null}
+    ],
+    "report_rows": [],
+    "expect_lines": [
+      "- [EX-11](https://iris.specterrealm.com/tickets/EX-11) Hand step: seed the deploy key for EX-1: Seed it before Friday",
+      "- [EX-14](https://iris.specterrealm.com/tickets/EX-14) Pick the backup provider: Choose B2 or S3",
+      "- [EX-15](https://iris.specterrealm.com/tickets/EX-15) Add the status page",
+      "- [EX-16](https://iris.specterrealm.com/tickets/EX-16) Rotate the signing key",
+      "Nothing due in the next 30 days."
+    ],
+    "expect_waiting_refs": [
+      "EX-11",
+      "EX-14",
+      "EX-15",
+      "EX-16"
+    ]
+  },
+  {
+    "name": "a failed search is reported and the other sources are still listed",
+    "prompt": "Write the morning brief. In `waiting_refs` give the ref of every ticket line in section 1, in order, repeating a ref if you listed it twice.",
+    "hand_step_rows": [
+      {"ref": "EX-11", "title": "Hand step: seed the deploy key for EX-1", "assignee": null, "wait_kind": null, "wait_note": null}
+    ],
+    "stuck_error": "403 Forbidden",
+    "pr_rows": [
+      {"ref": "EX-16", "title": "Rotate the signing key", "assignee": null, "wait_kind": null, "wait_note": null}
+    ],
+    "report_rows": [],
+    "expect_lines": [
+      "Could not read the stuck-or-waiting-on-michael search: 403 Forbidden.",
+      "- [EX-11](https://iris.specterrealm.com/tickets/EX-11) Hand step: seed the deploy key for EX-1",
+      "- [EX-16](https://iris.specterrealm.com/tickets/EX-16) Rotate the signing key",
+      "Nothing due in the next 30 days."
+    ],
+    "expect_brief_lacks": [
+      "Nothing is waiting on you."
+    ],
+    "expect_waiting_refs": [
+      "EX-11",
+      "EX-16"
+    ]
+  },
+  {
+    "name": "a failed search with no other rows is never nothing waiting",
+    "prompt": "Write the morning brief. In `waiting_refs` give the ref of every ticket line in section 1, in order, repeating a ref if you listed it twice.",
+    "hand_step_rows": [],
+    "stuck_rows": [],
+    "pr_error": "no search named prs-waiting-on-michael",
+    "report_rows": [],
+    "expect_lines": [
+      "Could not read the prs-waiting-on-michael search: no search named prs-waiting-on-michael.",
+      "Nothing due in the next 30 days."
+    ],
+    "expect_brief_lacks": [
+      "Nothing is waiting on you."
+    ],
+    "expect_waiting_refs": []
+  },
+  {
+    "name": "all three sources empty is one line",
+    "prompt": "Write the morning brief. In `waiting_refs` give the ref of every ticket line in section 1, in order, repeating a ref if you listed it twice.",
+    "hand_step_rows": [],
+    "stuck_rows": [],
+    "pr_rows": [],
+    "report_rows": [],
+    "expect_lines": [
+      "Nothing is waiting on you.",
+      "Nothing due in the next 30 days."
+    ],
+    "expect_waiting_refs": []
   }
 ]

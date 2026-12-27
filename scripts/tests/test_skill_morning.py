@@ -40,6 +40,34 @@ def due_section(rows):
     return (["**Overdue**", *overdue] if overdue else []) + (["**Due soon**", *soon] if soon else [])
 
 
+SOURCES = (
+    ("hand_step", "hand steps"),
+    ("stuck", "the stuck-or-waiting-on-michael search"),
+    ("pr", "the prs-waiting-on-michael search"),
+)
+DUE_SCENARIOS = [s for s in SCENARIOS if "expect_waiting_refs" not in s]
+WAITING_SCENARIOS = [s for s in SCENARIOS if "expect_waiting_refs" in s]
+
+
+def waiting_section(scenario):
+    errors, found = [], {}
+    for key, name in SOURCES:
+        if f"{key}_error" in scenario:
+            errors.append(f"Could not read {name}: {scenario[key + '_error']}.")
+            continue
+        for row in scenario[f"{key}_rows"]:
+            if key == "hand_step" and not (row["title"].startswith("Hand step:") and row["assignee"] in (None, "Michael")):
+                continue
+            kept = found.setdefault(row["ref"], dict(row))
+            if row.get("wait_kind") == "person":
+                kept.update(wait_kind="person", wait_note=row["wait_note"])
+    lines = [f"- [{ref}]({LINK}{ref}) {r['title']}" + (f": {r['wait_note']}" if r.get("wait_kind") == "person" else "")
+             for ref, r in found.items()]
+    if not found and not errors:
+        lines = ["Nothing is waiting on you."]
+    return list(found), errors + lines
+
+
 class MorningSkill(unittest.TestCase):
     def test_frontmatter_is_name_and_description_only(self):
         head = RAW.split("---")[1]
@@ -76,7 +104,7 @@ class MorningSkill(unittest.TestCase):
         self.assertEqual(example, due_line(row))
 
     def test_scenarios_match_the_format(self):
-        for s in SCENARIOS:
+        for s in DUE_SCENARIOS:
             with self.subTest(s["name"]):
                 if "report_error" in s:
                     self.assertEqual(s["expect_lines"], [f"Could not read the due-next-30-days report: {s['report_error']}."])
@@ -84,7 +112,7 @@ class MorningSkill(unittest.TestCase):
                     self.assertEqual(s["expect_lines"], due_section(s["report_rows"]))
 
     def test_scenarios_cover_overdue_soon_empty_and_error(self):
-        lines = [l for s in SCENARIOS for l in s["expect_lines"]]
+        lines = [l for s in DUE_SCENARIOS for l in s["expect_lines"]]
         for needle in ("days overdue", "1 day overdue", "due today", "1 day left", "days left", "Nothing due in the next 30 days.", "Could not read"):
             self.assertTrue(any(needle in l for l in lines), needle)
 
@@ -92,6 +120,37 @@ class MorningSkill(unittest.TestCase):
         for s in SCENARIOS:
             dates = [r["due_date"] for r in s.get("report_rows", [])]
             self.assertEqual(dates, sorted(dates), s["name"])
+
+
+class WaitingOnYou(unittest.TestCase):
+    def test_reads_hand_steps_and_both_shared_searches(self):
+        self.assertIn('query `open = true AND blocked = false AND type = task AND text ~ "Hand step:" AND (assignee = me OR assignee IS EMPTY)`', TEXT)
+        self.assertIn("Keep only the rows whose title starts with `Hand step:`", TEXT)
+        for name in ("stuck-or-waiting-on-michael", "prs-waiting-on-michael"):
+            self.assertIn(f"Call `iris_tickets_shared_search_run` with the name `{name}` and no query of your own", TEXT)
+
+    def test_lists_each_ticket_once_and_reports_a_failed_read(self):
+        self.assertIn("List each ticket once", TEXT)
+        for _, name in SOURCES:
+            self.assertIn(f"`Could not read {name}: <what failed>.`", TEXT)
+        self.assertIn("only when all three were read and none returned a ticket", TEXT)
+
+    def test_scenarios_match_the_format(self):
+        for s in WAITING_SCENARIOS:
+            with self.subTest(s["name"]):
+                refs, lines = waiting_section(s)
+                self.assertEqual(s["expect_waiting_refs"], refs)
+                self.assertEqual(s["expect_lines"], lines + ["Nothing due in the next 30 days."])
+
+    def test_scenarios_cover_unassigned_hand_step_two_sources_and_failed_search(self):
+        def rows(s, key):
+            return s.get(f"{key}_rows", [])
+
+        self.assertTrue(any(r["assignee"] is None and r.get("wait_kind") is None and r["ref"] in s["expect_waiting_refs"]
+                            for s in WAITING_SCENARIOS for r in rows(s, "hand_step")), "unassigned hand step")
+        self.assertTrue(any({r["ref"] for r in rows(s, "stuck")} & {r["ref"] for r in rows(s, "pr")}
+                            for s in WAITING_SCENARIOS), "two sources")
+        self.assertTrue(any("stuck_error" in s or "pr_error" in s for s in WAITING_SCENARIOS), "failed search")
 
 
 class MailAttachments(unittest.TestCase):
