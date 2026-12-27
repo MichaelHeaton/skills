@@ -142,6 +142,15 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    (hooks named as covering a finding, `Lint rule:` tickets filed or linked, unfiled rules and any `repo not on
    shared lint` line). Then log effort and stop.
 
+## A ticket closed to the agent
+
+A ticket closed to you: when reading the pull request's ticket answers 404 or 403 (such as
+`Kong 404: Tenant not found`), the ticket's space is closed to you. Make the same call once more, in case the
+service was only down for a moment. If it is still refused, post no review, write nothing to Iris and end the run
+as failed: your last message starts `run failed:` and gives the ticket, its space (the letters before the number
+in the ref) and the exact answer. Start no work on a ticket you can't read, so read it before you review.
+A 502 or 503 is the service being down, not missing access: never report it as a closed space.
+
 ## Re-review at the same head
 
 One review per head **and** description (a changed description counts as a new head). PR Review Post ends every review it posts with a hidden
@@ -205,5 +214,6 @@ dispatching PR Review Post, which posts the review as the reviewer App.
 
 Stops after the review and the ticket comment, when the [re-review rule](#re-review-at-the-same-head) says the head
 and description are already reviewed (a review at the head with the current description's hash, a review at the head
-with no hash line, or an approval as the latest review at the head), on the kill switch, or outside scope. It always
-leaves the ticket with a comment that says the verdict.
+with no hash line, or an approval as the latest review at the head), on the kill switch, outside scope, or when the
+ticket is [closed to it](#a-ticket-closed-to-the-agent). After a review it always leaves the ticket with a comment
+that says the verdict.
