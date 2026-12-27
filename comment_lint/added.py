@@ -17,8 +17,8 @@ JS_CODE = re.compile(
     r"\s*(?::[^=]+)?=>)")
 CODE = {".go": GO_CODE, **dict.fromkeys((".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue"), JS_CODE)}
 COMMENT_LINE = re.compile(r"^(?://|/\*|\*)")
-# Text a tool reads: go directives, linter switches, and Go's deprecation notice.
-DIRECTIVE = re.compile(r"^(?://go:|//\s*nolint|//\s*(?:eslint|prettier|ts-|@ts-|biome-|istanbul)|//\s*Deprecated:|/\*\s*eslint)")
+DIRECTIVE = re.compile(r"^(?://(?:go:|export |lint:)|//\s*\+[a-z][\w-]*(?:[:=]|$)|"
+                       r"//\s*nolint|//\s*(?:eslint|prettier|ts-|@ts-|biome-|istanbul)|//\s*Deprecated:|/\*\s*eslint)")
 GENERATED = re.compile(r"(?m)^(?://|#)\s*(?:Code generated .* DO NOT EDIT|@generated)")
 HUNK = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@")
 MESSAGE = ("this code is internal, so a comment that describes {name} goes; keep only a non-obvious why, on the line in "
@@ -54,6 +54,8 @@ def block_docs(lines, code):
         top = i
         while top > 0 and COMMENT_LINE.match(lines[top - 1].strip()):
             top -= 1
+        if top == 0 or (top == 1 and lines[0].startswith("#!")):
+            continue
         text = [c for c in range(top, i) if not DIRECTIVE.match(lines[c].strip())]
         if text:
             found.append((text[0] + 1, text[-1] + 1, line.strip().rstrip("{( ")[:60]))
@@ -68,12 +70,20 @@ def internal_docs(text, path, added):
     return sorted((first, name) for first, last, name in docs if any(n in added for n in range(first, last + 1)))
 
 
+def git_output(*args):
+    command = ["git", "-c", "core.quotePath=false", *args]
+    return subprocess.run(command, capture_output=True, check=True).stdout.decode("utf-8", "replace")
+
+
 def added_lines(paths):
     base, head = os.environ.get("PRE_COMMIT_FROM_REF"), os.environ.get("PRE_COMMIT_TO_REF")
-    span = [f"{base}...{head}"] if base and head else ["--cached"]
-    diff = subprocess.run(["git", "-c", "core.quotePath=false", "diff", "-U0", "--no-color", "--no-ext-diff",
-                           "--src-prefix=a/", "--dst-prefix=b/", *span, "--", *paths],
-                          capture_output=True, check=True).stdout.decode("utf-8", "replace")
+    span, untracked = [f"{base}...{head}"], ""
+    if not (base and head):
+        born = subprocess.run(["git", "rev-parse", "--verify", "-q", "HEAD"], capture_output=True).returncode == 0
+        span = ["HEAD" if born else "--cached"]
+        untracked = git_output("ls-files", "-z", "--others", "--exclude-standard", "--", *paths)
+    diff = git_output("diff", "-U0", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", *span, "--",
+                      *paths)
     added, path = {}, None
     for line in diff.splitlines():
         if line.startswith("+++ "):
@@ -81,6 +91,7 @@ def added_lines(paths):
         elif (hunk := HUNK.match(line)) and path:
             start, count = int(hunk[1]), int(hunk[2] or 1)
             added.setdefault(path, set()).update(range(start, start + count))
+    added.update({new: range(1, sys.maxsize) for new in untracked.split("\0") if new})
     return added
 
 

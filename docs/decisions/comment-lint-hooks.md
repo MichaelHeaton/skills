@@ -112,14 +112,16 @@ application folders added to `files`:
 
 How it decides:
 
-- **Only added or edited lines count**, read from the commits pre-commit compares, or from the staged change. The
-  repositories hold thousands of old doc comments, and a hook on whole files would make every change remove them.
+- **Only added or edited lines count**, read from the commits pre-commit compares, or else from the working tree
+  against `HEAD`, where an untracked file counts as all added. The repositories hold thousands of old doc comments, and
+  a hook on whole files would make every change remove them.
 - **What a tool reads passes:** a decorated Python function or class, a class with a base (its docstring can end up in a
   schema) unless that is a `TestCase`, and a name whose `__doc__` the file reads.
 - **Directives, deprecation notices, generated files, file headers and comments on a constant pass.**
 
-A why worth keeping moves to the line in the body that needs it. Known limits: with `--all-files` and nothing staged
-there is no change to read, so it passes; a doc comment on a method inside a TypeScript class passes.
+A block that starts a file, or follows its shebang, is a header. A why worth keeping moves to the line in the body that
+needs it. Known limits: with `--all-files` and nothing changed there is no change to read, so it passes; a doc comment
+on a method inside a TypeScript class passes.
 
 ## Rule map
 

@@ -176,7 +176,8 @@ why formatting is left out are in [docs/decisions/python-lint-hook.md](docs/deci
 
 A Renovate bump of `rev` does not add hook ids: a repo adds the new ids in the same change, or later.
 
-Try one here with `pre-commit try-repo . <hook id> --all-files`. Tests:
+Try one here with `pre-commit try-repo . <hook id> --all-files`; `no-internal-doc-comments`
+reads only a change, so give it `--from-ref origin/main --to-ref HEAD` instead. Tests:
 `python3 -m unittest tests.test_tracker_id_hook tests.test_comment_hooks tests.test_name_echo_hooks
 tests.test_pattern_hooks` (the tests that run the real hooks need pre-commit; the lint pipeline installs it and
 runs them). `python3 -m unittest tests.test_comment_policy` fails when a Delete rule is missing from the rule map.

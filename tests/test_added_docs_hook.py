@@ -81,6 +81,11 @@ class Blocks(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(hits(text, "internal/a.go"), [])
         self.assertEqual(hits("// The API caps a page at 100.\nconst size = 100\n", "scripts/a.ts"), [])
+        header = "// Posts the review.\nfunction main() {\n}\n"
+        for text in (header, f"#!/usr/bin/env node\n{header}"):
+            self.assertEqual(hits(text, "scripts/a.js"), [], text)
+        for comment in ("//export Load", "//lint:ignore U1000 cgo", "// +kubebuilder:object:root=true"):
+            self.assertEqual(hits(f"package a\n\n{comment}\nfunc Load() {{}}\n", "internal/a.go"), [], comment)
 
 
 class OnlyWhatTheChangeAdds(unittest.TestCase):
@@ -113,6 +118,11 @@ class OnlyWhatTheChangeAdds(unittest.TestCase):
                 self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
                 self.assertIn("scripts/new.py:2: ", run.stdout)
                 self.assertNotIn("old name.py", run.stdout)
+            new.write_text(PY_HELPER + PY_HELPER.replace("load", "read"))
+            (new.parent / "untracked.py").write_text(PY_HELPER)
+            unstaged = run_hooks(work, HOOK, "--files", "scripts/new.py", "scripts/untracked.py")
+            self.assertIn("scripts/new.py:5: ", unstaged.stdout)
+            self.assertIn("scripts/untracked.py:2: ", unstaged.stdout)
 
 
 if __name__ == "__main__":
