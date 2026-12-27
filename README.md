@@ -41,6 +41,7 @@ Tests: `python3 -m unittest scripts.tests.test_gateway_skills scripts.tests.test
 ## Grooming
 
 [skills/groom](skills/groom/SKILL.md) is the Groom lane: it takes one accepted ticket of any type and ends with it groomed, split, handed back with one reason class, or recommended for closing. A person can run it by hand; the role [roles/groomer.md](roles/groomer.md) runs it on code and bug tickets and adds only the agent's scope, access and stops. Tests: `python3 -m unittest scripts.tests.test_skill_groom`; scenarios: `python3 scripts/skill_fixtures.py --skill groom`. [scripts/groom_check.py](scripts/groom_check.py) decides the mechanical checks from saved ticket JSON and the skill runs it first; its tests are `python3 -m unittest scripts.tests.test_groom_check`.
+The groom check exits 2 when the ticket lacks `blocked_by`, `waits`, `waiting` or `lease`, or a linked one lacks `blocked_by`.
 
 ## Update risk evaluation
 
@@ -138,6 +139,10 @@ limits, and a rule map from every Delete rule in the policy to the hooks and the
 - `no-history-comments`: a story of what the code used to do or the bug behind a change.
 - `no-literal-newline-in-markdown`: a literal backslash-n in Markdown text where a line break was meant.
 
+One Python hook ([comment_lint/added.py](comment_lint/added.py), from v0.9.0) reads only what the change adds:
+
+- `no-internal-doc-comments`: a docstring or doc comment on a function, class or type in internal code.
+
 Another repo uses them from its `.pre-commit-config.yaml`, pinned to a tag of this repo. [CHANGELOG.md](CHANGELOG.md)
 lists the hooks each tag adds:
 
@@ -171,7 +176,8 @@ why formatting is left out are in [docs/decisions/python-lint-hook.md](docs/deci
 
 A Renovate bump of `rev` does not add hook ids: a repo adds the new ids in the same change, or later.
 
-Try one here with `pre-commit try-repo . <hook id> --all-files`. Tests:
+Try one here with `pre-commit try-repo . <hook id> --all-files`; `no-internal-doc-comments`
+reads only a change, so give it `--from-ref origin/main --to-ref HEAD` instead. Tests:
 `python3 -m unittest tests.test_tracker_id_hook tests.test_comment_hooks tests.test_name_echo_hooks
 tests.test_pattern_hooks` (the tests that run the real hooks need pre-commit; the lint pipeline installs it and
 runs them). `python3 -m unittest tests.test_comment_policy` fails when a Delete rule is missing from the rule map.
@@ -243,8 +249,9 @@ prints what to fix when:
   the hit, or list the token in the description under `## Old wording kept on purpose` as a bullet naming it with
   a reason of a few words; the section is not checked as a description of the diff. It runs only with `--body`.
   Prose that no longer holds but does not carry the old token stays with the reviewer;
-- **the ticket** (`--ticket ticket.json --run-id <session id>`, the coder's fresh `get_ticket` read) shows a hold,
-  a close, a block or a wait other than Iris's automatic `pr` wait; an owner comment since the claim that no comment
+- **the ticket** (`--ticket ticket.json --run-id <session id>`, the coder's fresh `get_ticket` read) lacks
+  `status`, `blocked_by`, `waits`, `waiting` or `lease` (there and empty means none; a held `lease` does not refuse), or shows
+  a hold, a close, a block or a wait other than Iris's automatic `pr` wait; an owner comment since the claim that no comment
   quotes (a short one in a `>` line); a ticked criterion with no comment since the claim that names
   `Criterion N`, quotes its verify command and has a fenced output block; a follow-up or "later" in the description with no ticket ref; or a change to an
   approved file under `docs/design/` with no `sign-off: approved` line in an owner comment;

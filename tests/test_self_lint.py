@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / ".pre-commit-config.yaml"
 PIPELINE = ROOT / ".woodpecker" / "lint.yaml"
 RENOVATE = ROOT / "renovate.json"
+ADDED_LINE_HOOKS = ("no-internal-doc-comments",)
 
 
 class Config(unittest.TestCase):
@@ -60,7 +61,7 @@ class Pipeline(unittest.TestCase):
         self.assertLess(run, tests)
         line = self.text[tests:self.text.index("\n", tests)]
         for module in ("tests.test_tracker_id_hook", "tests.test_comment_hooks", "tests.test_name_echo_hooks",
-                       "tests.test_pattern_hooks"):
+                       "tests.test_pattern_hooks", "tests.test_added_docs_hook"):
             with self.subTest(module=module):
                 self.assertIn(f" {module}", line)
 
@@ -77,7 +78,8 @@ class RepoIsClean(unittest.TestCase):
 
     def test_every_hook_in_the_hook_file_is_checked_here(self):
         ids = re.findall(r"(?m)^- id: (\S+)$", HOOKS.read_text(encoding="utf-8"))
-        ids = [i for i in ids if i not in DOC_REFERENCE_HOOKS + MARKDOWN_STRUCTURE_HOOKS + PYTHON_LINT_HOOKS]
+        elsewhere = DOC_REFERENCE_HOOKS + MARKDOWN_STRUCTURE_HOOKS + PYTHON_LINT_HOOKS + ADDED_LINE_HOOKS
+        ids = [i for i in ids if i not in elsewhere]
         self.assertEqual(sorted(ids), sorted([HOOK_ID, DOCSTRING_HOOK_ID, *ALL, COMMENTS, DOCSTRINGS, *CHECKS]))
 
     def test_no_tracked_file_fails_a_comment_hook(self):
