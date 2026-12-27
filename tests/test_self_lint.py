@@ -3,8 +3,10 @@
 Run: python3 -m unittest tests.test_self_lint -v
 """
 import json
+import os
 import re
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -31,9 +33,12 @@ class Config(unittest.TestCase):
         self.assertIn("- repo: https://github.com/MichaelHeaton/skills\n", self.text)
         self.assertRegex(self.text, r"\n    rev: v\d+\.\d+\.\d+\n")
 
-    def test_runs_the_hook_this_repo_defines(self):
-        self.assertIn(f"- id: {HOOK_ID}\n", self.text)
-        self.assertEqual(hook()["id"], HOOK_ID)
+    def test_every_hook_this_repo_defines_is_on_or_named_as_left_out(self):
+        defined = re.findall(r"(?m)^- id: (\S+)$", HOOKS.read_text(encoding="utf-8"))
+        on = re.findall(r"(?m)^ +- id: (\S+)$", self.text)
+        left_out = re.findall(r"(?m)^ +# (\S+) is left out: ", self.text)
+        self.assertEqual(sorted(set(on) - {"ruff"} | set(left_out)), sorted(defined))
+        self.assertEqual(set(on) & set(left_out), set())
 
 
 class Renovate(unittest.TestCase):
@@ -64,6 +69,37 @@ class Pipeline(unittest.TestCase):
                        "tests.test_pattern_hooks", "tests.test_added_docs_hook"):
             with self.subTest(module=module):
                 self.assertIn(f" {module}", line)
+
+    def added_line_step(self):
+        block = re.search(r"      - \|\n((?:        .*\n)+)", self.text).group(1)
+        self.assertIn(ADDED_LINE_HOOKS[0], block)
+        return re.sub(r"(?m)^        ", "", block).replace("/tmp/pre-commit-venv/bin/python -m pre_commit", "echo ran")
+
+    def run_added_line_step(self, event, with_main=True):
+        with tempfile.TemporaryDirectory() as tmp:
+            git = ["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@example.com"]
+            subprocess.run([*git, "init", "-q"], check=True)
+            subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+            if with_main:
+                subprocess.run([*git, "update-ref", "refs/remotes/origin/main", "HEAD"], check=True)
+            return subprocess.run(["sh", "-e", "-c", self.added_line_step()], cwd=tmp, capture_output=True, text=True,
+                                  env={"PATH": os.environ["PATH"], "CI_PIPELINE_EVENT": event})
+
+    def test_the_added_line_hook_gets_both_ends_of_the_change(self):
+        done = self.run_added_line_step("pull_request")
+        self.assertEqual(done.stdout, f"ran run {ADDED_LINE_HOOKS[0]} --from-ref origin/main --to-ref HEAD\n")
+        self.assertEqual(done.returncode, 0)
+
+    def test_a_clone_without_main_fails_and_says_why(self):
+        done = self.run_added_line_step("pull_request", with_main=False)
+        self.assertEqual((done.returncode, done.stdout), (1, ""))
+        self.assertIn("No common commit with origin/main", done.stderr)
+        self.assertIn("      fetch-target-branch: true\n", self.text)
+        self.assertNotIn("depth:", self.text)
+
+    def test_a_manual_run_has_no_change_to_read(self):
+        done = self.run_added_line_step("manual", with_main=False)
+        self.assertEqual((done.returncode, done.stdout), (0, ""))
 
     def test_pins_the_pre_commit_version_in_a_writable_venv(self):
         self.assertIn("python3 -m venv /tmp/pre-commit-venv\n", self.text)
