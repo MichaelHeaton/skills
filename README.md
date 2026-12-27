@@ -139,6 +139,10 @@ limits, and a rule map from every Delete rule in the policy to the hooks and the
 - `no-history-comments`: a story of what the code used to do or the bug behind a change.
 - `no-literal-newline-in-markdown`: a literal backslash-n in Markdown text where a line break was meant.
 
+One Python hook ([comment_lint/added.py](comment_lint/added.py), from v0.9.0) reads only what the change adds:
+
+- `no-internal-doc-comments`: a docstring or doc comment on a function, class or type in internal code.
+
 Another repo uses them from its `.pre-commit-config.yaml`, pinned to a tag of this repo. [CHANGELOG.md](CHANGELOG.md)
 lists the hooks each tag adds:
 

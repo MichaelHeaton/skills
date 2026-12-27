@@ -96,6 +96,31 @@ Known limits: like the other hooks, they read lines, so a marker inside a string
 The wording hooks catch the phrasings above and not their paraphrases; the reviewer judges the rest. An indented
 Markdown code block is read as text. A file that is not UTF-8 is skipped.
 
+## The internal doc comment hook
+
+`no-internal-doc-comments` (`comment_lint/added.py`) fails a docstring or doc comment on a function, class or type in
+code nothing outside the repository reads. The policy already deletes these; the coder's prompt pointed to it, and they
+still came back.
+
+Measured on the pull requests of 17 to 26 Dec 2026 in four repositories, at the commit the first review read, with the
+application folders added to `files`:
+
+- 223 had a comment finding. The hook fires on 151 of them.
+- 205 of the 400 lines the reviewer named are ones it catches. The rest are file headers, comments in configuration
+  and comments inside a body, which need judgement.
+- It also fires on 52 pull requests with no comment finding: docstrings the policy deletes and the reviewer let pass.
+
+How it decides:
+
+- **Only added or edited lines count**, read from the commits pre-commit compares, or from the staged change. The
+  repositories hold thousands of old doc comments, and a hook on whole files would make every change remove them.
+- **What a tool reads passes:** a decorated Python function or class, a class with a base (its docstring can end up in a
+  schema) unless that is a `TestCase`, and a name whose `__doc__` the file reads.
+- **Directives, deprecation notices, generated files, file headers and comments on a constant pass.**
+
+A why worth keeping moves to the line in the body that needs it. Known limits: with `--all-files` and nothing staged
+there is no change to read, so it passes; a doc comment on a method inside a TypeScript class passes.
+
 ## Rule map
 
 Each rule on the policy's Delete list is checked by lint, by judgement or both. A rule is named by the words its
@@ -104,7 +129,7 @@ id is not in `.pre-commit-hooks.yaml`, or a judgement label is not in the list b
 
 | Delete rule | Lint | Judgement |
 | --- | --- | --- |
-| Name echoes | `no-name-echo-comments`, `no-name-echo-docstrings` | restates the code |
+| Name echoes | `no-name-echo-comments`, `no-name-echo-docstrings`, `no-internal-doc-comments` | restates the code |
 | Comments that narrate the code | `no-section-banner-comments` | restates the code, restates a test |
 | Tracker IDs, dates | `no-tracker-ids-in-comments`, `no-tracker-ids-in-docstrings`, `no-dated-decisions-in-comments`, `no-broken-punctuation-in-comments`, `no-doubled-full-stops` | history |
 | History and changelog notes | `no-history-comments` | history |
@@ -124,8 +149,8 @@ good comments. Each has a label the rule map uses and one example.
 
 - **non-obvious why**: whether a why is non-obvious, or an outside-world fact is true and still current. Example:
   `# retry once, the vendor drops the first call` stays only while the vendor still does.
-- **public API**: whether a docstring is public API that an outside consumer or a doc generator reads. Example: the
-  same one-line docstring goes on a helper in `scripts/` and stays on an exported Go function godoc publishes.
+- **public API**: whether a docstring is public API that an outside consumer or a doc generator reads. Example: a
+  doc comment on an exported function in a shared `lib/` folder. The hook decides for `scripts/`, tests and `internal/`.
 - **restates the code**: narration that adds words beyond the name, or describes the next block rather than naming
   it. Example: `# loop over the users and email each one` above that loop.
 - **restates a test**: a test comment that says what the test name already says. Example:

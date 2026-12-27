@@ -4,6 +4,13 @@ The pre-commit hooks other repos pin by tag. A Renovate bump of `rev` does not a
 tag brings when it moves to that tag. Why each hook exists, and what it leaves to the reviewer:
 [docs/decisions/comment-lint-hooks.md](docs/decisions/comment-lint-hooks.md).
 
+## v0.9.0
+
+- `no-internal-doc-comments`: new. Fails a docstring or doc comment on a Python, Go, TypeScript, JavaScript or Vue
+  function, class or type in a scripts, tests, internal or cmd folder, or in a test file. It reads only the lines the
+  change adds or edits, so an old one passes until someone edits it. Override `files` to add folders, such as `app/src`.
+  Why and its limits: [docs/decisions/comment-lint-hooks.md](docs/decisions/comment-lint-hooks.md).
+
 ## v0.8.0
 
 - `no-until-workaround-comments`: also fails "remove it once settled", "remove ... once the patch (or PR, fix, change) is
