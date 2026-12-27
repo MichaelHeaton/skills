@@ -78,3 +78,11 @@ starts it for the coder only. ci_start_request carries each value in the call, s
 patch is the printed patch.b64 copied exactly. The job checks every file's result against the patch's blob ids and
 refuses any slip with nothing committed (a diff rebuilt from memory was refused that way the same day), and the `Tree
 check passed` line lets the coder compare the pushed tree with its own.
+
+### A ticket closed to the agent (before step 1)
+
+On 11 Dec 2026 every coder run on a cp-verdant pull request got `Kong 404: Tenant not found` for its ticket and
+stopped without writing anything, so nothing said why (LAB-2589). The ticket and its comments are out of reach, so
+the run's last message and its failed result carry the reason. Michael decided on 27 Dec 2026 (SKILLS-567) that the
+run posts no pull request comment: the starter posts it (LAB-3791). The reviewer prompt has the same rule. One retry
+covers a short outage, and a 502 or 503 is named apart so it is not read as a missing grant.
