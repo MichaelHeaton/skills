@@ -141,6 +141,8 @@ class Routine(unittest.TestCase):
         named = {f"roles/coder-reference/{name}" for name in re.findall(r"([\w-]+\.md)", prompt)
                  if (sf.ROOT / "roles" / "coder-reference" / name).is_file()}
         self.assertTrue(named)
+        named |= set(re.findall(r"rules/[\w-]+\.md", prompt))
+        self.assertIn("rules/hand-steps.md", named)
         self.assertEqual(named - set(sf.routine_paths("coder")), set())
         for path in sorted(named):
             with self.subTest(path=path):

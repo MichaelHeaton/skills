@@ -12,6 +12,10 @@
 
 [rules/reason-classes.md](rules/reason-classes.md) is the one list of reason classes an agent names when it hands a ticket back (the Go Tickets spec's list, word for word), how the hand-back is written, and the friction note when a class repeats. The groom skill and the groomer and coder roles use it. Checked by `python3 -m unittest scripts.tests.test_reason_classes`.
 
+## Hand steps
+
+[rules/hand-steps.md](rules/hand-steps.md) says when a step becomes a Hand step ticket and which line it starts with. The coder and groomer roles, the coordinator rules, the groom skill and the project templates point to it. Checked by `python3 -m unittest scripts.tests.test_hand_steps_shared_rule`.
+
 ## Which machine gets which skill
 
 [manifests/systems.json](manifests/systems.json) flags every skill for `personal`, `work` or both. A deploy reads it and installs only the skills flagged for the machine's system, so a skill reaches a machine because someone put it there, not because it was in the repo. Format and the editing rule: [manifests/README.md](manifests/README.md). Checked by `python3 -m unittest scripts.tests.test_systems_manifest`.

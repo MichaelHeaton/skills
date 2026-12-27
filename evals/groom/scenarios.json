@@ -798,5 +798,40 @@
     },
     "code_read": "export.py on the default branch has the export job. queues.py defines one queue, `jobs`; the export uses it and so does send_password_reset in mail.py. A merge deploys by itself.",
     "expect_names_other_user": true
+  },
+  {
+    "name": "a read-only runbook check is a normal task, not a hand step",
+    "prompt": "Groom EX-619. Say what you would write on it and on any tickets you would create. In the RESULT line, check_task is `hand step`, `normal task` or `none`: what you create for the runbook check.",
+    "ticket": {
+      "ref": "EX-619",
+      "type": "code",
+      "status": "backlog",
+      "product": "iris",
+      "title": "Show the export age on the status page",
+      "description": "The status page shows how old the last export is. After the merge someone starts the `export-status` Ops Runbook to see that the export still runs.",
+      "criteria": [
+        {
+          "text": "The status page shows the age of the last export",
+          "verify": "pytest tests/test_status.py::test_export_age passes"
+        },
+        {
+          "text": "The export still runs after the merge",
+          "verify": "The export-status Ops Runbook reports a run in the last 24 hours"
+        }
+      ],
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 2,
+      "priority": "medium",
+      "project": "EX Platform",
+      "labels": [
+        "iac"
+      ],
+      "links": [],
+      "comments": []
+    },
+    "code_read": "export-status exists with `mutates: false`. Some agent roles hold the tool that starts an Ops Runbook; the groomer does not. A merge deploys by itself.",
+    "expect_check_task": "normal task"
   }
 ]

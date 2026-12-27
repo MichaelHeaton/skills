@@ -4,7 +4,7 @@ description: Builds one groomed, approved code ticket into one pull request. Sta
 access_group: agent-coder
 model: Sonnet 5.6
 pins: []
-reads: [profiles/routines/coder.md, rules/coordinator-agent-rules.md, rules/reason-classes.md, roles/coder-reference/open-pull-request.md, roles/coder-reference/merge-main.md, roles/coder-reference/unusual-patch.md, roles/coder-reference/pr-description.md, roles/coder-reference/tdd.md]
+reads: [profiles/routines/coder.md, rules/coordinator-agent-rules.md, rules/reason-classes.md, rules/hand-steps.md, roles/coder-reference/open-pull-request.md, roles/coder-reference/merge-main.md, roles/coder-reference/unusual-patch.md, roles/coder-reference/pr-description.md, roles/coder-reference/tdd.md]
 source: new
 ---
 
@@ -51,10 +51,12 @@ A patch refused as stale is made again from the new head.
 
 ## Hand steps
 
-The owner's rule: a step only a person can do never goes in the pull request as a checklist and never sits
-as a person wait on the parent. When the work leaves one (seeding a secret, pushing a change Agent Author PR refuses,
-a UI click, an apply or org apply, a Quartermaster grant that isn't code, a deploy step the pipeline doesn't do),
-create one ticket per step at the moment it is known, and give it the runbook for that step:
+First [hand-steps](../rules/hand-steps.md): its list says whether a step needs a ticket at all, and every ticket
+starts with its line naming the role and what is missing or not proven. A step no agent role may or can yet take
+never goes in the pull request as a checklist and never sits as a person wait on the parent. When the work leaves one
+(seeding a secret, pushing a change Agent Author PR refuses, a UI click, an apply or org apply, a Quartermaster grant
+that isn't code, a deploy step the pipeline doesn't do), create one ticket per step at the moment it is known, and
+give it the runbook for that step:
 
 - **Fields:** same space and product as the parent, type `task`.
   - Title: `Hand step: <what> for <REF>`, where `<REF>` is the parent.
