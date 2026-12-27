@@ -35,3 +35,9 @@ recur most.
 The owner decided on class tickets on 24 Nov 2026, prevention tickets on 29 Nov 2026 and lint-rule tickets on
 12 Dec 2026. Iris cannot limit ticket creation to these kinds, so the text does. Why shared lint rules exist:
 [review-findings-need-checks.md](review-findings-need-checks.md).
+
+### A ticket closed to the agent (before step 1)
+
+A review without the ticket cannot check its criteria, so the run posts none and fails (SKILLS-567, decided by
+Michael on 27 Dec 2026). The incident behind the rule, and why the run posts no pull request comment, are in
+[coder-routine.md](coder-routine.md).

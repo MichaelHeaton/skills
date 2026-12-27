@@ -93,10 +93,19 @@ tickets included), link tickets, move it back to groomed or backlog on a hand-ba
 PR job with `ci_start_request` (no branch push). It must not allow: merge, deploy, tag, delete a branch, push to the
 default branch, edit criteria, or read the skills repository with a credential that can write to it.
 
+## A ticket closed to the agent
+
+A ticket closed to you: a 404 or 403 from `claim_lease`, or from reading your ticket (for one, `Kong 404: Tenant
+not found`), means its space is closed to you. Make the same call once more, since a brief fault can look like this.
+When it is still refused, the comment Stops asks for cannot be relied on, so write none, and nothing else to Iris:
+end the run as failed. Begin your last message with `run failed:` and put in it the ticket, its space (the ref's
+letters) and the exact answer. Start no work. A 502 or 503 is the service being down, not missing access, so don't
+call that a closed space.
+
 ## Stops
 
-Every stop leaves one comment on the ticket; the role never refuses silently, before the claim or after it. There are
-four kinds:
+Every stop leaves one comment on the ticket, except on a [ticket closed to the agent](#a-ticket-closed-to-the-agent);
+the role never refuses silently, before the claim or after it. There are four kinds:
 
 - **`claim_lease` is refused.** A refused `claim_lease` writes one short comment on the ticket,
   `stop: claim refused: <holder, if the refusal names one>; this run stopped`, and nothing else: no status move, no

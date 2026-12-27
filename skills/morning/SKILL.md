@@ -29,8 +29,29 @@ Write the brief's sections 1 and 2 in this order, each under its own heading. Se
 
 ### 1. Waiting on you
 
-Call `iris_tickets_list` with query `open = true AND waiting = true`. List each ticket whose wait is a person wait,
-with its wait note. If there are none, write one line: `Nothing is waiting on you.`
+Read all three sources, even when an earlier one fails. For all three, pass `compact: true` and `limit: 500`. An
+answer with as many rows as the limit may have more after it, even with no note, so call again with the next `offset`
+until an answer has fewer rows than the limit and no note that it was cut.
+
+1. **Hand steps.** Call `iris_tickets_list` with query `open = true AND blocked = false AND type = task AND text ~ "Hand step:" AND (assignee = me OR assignee IS EMPTY)`.
+   Keep only the rows whose title starts with `Hand step:`: the query also matches a ticket that only mentions one.
+2. Call `iris_tickets_shared_search_run` with the name `stuck-or-waiting-on-michael` and no query of your own.
+3. Call `iris_tickets_shared_search_run` with the name `prs-waiting-on-michael` and no query of your own.
+
+List each ticket once, one line each, in the order above: a ticket that an earlier source already returned gets no
+second line. The line is the ticket link and title; when any source gives the ticket a person wait, add `: ` and the
+wait note:
+`- [EX-9](https://iris.specterrealm.com/tickets/EX-9) Pick the backup provider: Choose B2 or S3`
+
+For each source that cannot be read (an error, a missing tool, no access, no search by that name), write its line
+before the tickets, and still list what the other sources returned:
+
+- `Could not read hand steps: <what failed>.`
+- `Could not read the stuck-or-waiting-on-michael search: <what failed>.`
+- `Could not read the prs-waiting-on-michael search: <what failed>.`
+
+Write `Nothing is waiting on you.` only when all three were read and none returned a ticket: a failed read is never
+shown as nothing waiting.
 
 ### 2. Due in the next 30 days
 
@@ -77,7 +98,8 @@ Follow this for each PDF (or other document) attached to a mail that the morning
 
 ## Done when
 
-Both sections of the brief are written, every ticket the report returned is listed once, overdue first, each with its
+Both sections of the brief are written. Section 1 lists every ticket its three sources returned once, and names each
+source that could not be read. Every ticket the report returned is listed once, overdue first, each with its
 link, its due date in Mountain time and its days left, and an empty or unreadable report says so in one line.
 
 For a mail that became a ticket, the ticket holds the details from each attachment (account numbers masked to the last
@@ -86,9 +108,10 @@ the ticket with what failed and a question for Michael about each missing detail
 
 ## Evals
 
-Scenarios are in `evals/morning/scenarios.json`: a report row set and the lines the due section should show for it.
-Give an agent with this skill each scenario's report answer in place of the live call and compare its section with
-`expect_lines`.
+Scenarios are in `evals/morning/scenarios.json`: what the due report answers, and for section 1 what the hand-step
+query (`hand_step_rows`) and the two shared searches (`stuck_rows`, `pr_rows`) answer, each `_error` standing for a
+failed read. Give an agent with this skill each scenario's answers in place of the live calls and compare its lines with
+`expect_lines`, and for section 1 the refs it listed with `expect_waiting_refs`.
 
 Mail attachment scenarios are in `evals/morning/mail-attachments.json`: what `read_resource`, upload_start and the PUT
 answer for one attachment, and what the ticket should then hold (`expect_ticket_has`) and never hold
