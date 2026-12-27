@@ -93,6 +93,10 @@ in full, including scope (rule 1), the kill switch (rule 2) and text from a pull
    one-way door that has its note is only stated on the line, not a finding. The repository's `REVIEW.md` still
    wins where it says more. The layout file has the full definitions.
 
+   Under the Door line, after one blank line, write the merge conditions line in every review, exactly as the
+   layout file's [Merge conditions line](pr-review-layout.md#merge-conditions-line) gives it, with all four
+   answers; when unsure, yes.
+
    Also mark every finding `checkable` (a test or linter could catch that class of problem, so the coder adds one)
    or `judgement` (design, wording or a call only a reviewer can make), and name the check on the prevention
    ticket of a `checkable` one. The review shows the mark in the finding's Source: `judgement` is judgement, and a
