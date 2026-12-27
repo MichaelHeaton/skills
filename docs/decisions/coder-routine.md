@@ -12,8 +12,7 @@ under `roles/coder-reference/`, and the prompt says when to read it.
 
 The role file, [roles/coder.md](../../roles/coder.md), is for a run the headless runner starts. It was a second long copy
 of these steps, and the two drifted: the prompt learned merge-main mode and the role did not. It now names the prompt
-and lists only what differs. The rules for fixing review findings
-([review-findings-need-checks.md](review-findings-need-checks.md)) are in the role and not yet in the prompt.
+and lists only what differs.
 
 ## The rules
 

@@ -2,7 +2,7 @@
 
 ## Decision
 
-When a review finding on an agent pull request is fixed, the fix comes with a check: a test that fails on the old code and passes on the new. If no check fits, the agent records why in a written judgement instead. One pull request gets at most three rounds of fixes, and the ticket comment ends with a tally of the findings and how each was handled. The coder role carries these steps, because the coder fixes review findings on its own pull requests.
+When a review finding on an agent pull request is fixed, the fix comes with a check: a test that fails on the old code and passes on the new. If no check fits, the agent records why in a written judgement instead. One pull request gets at most three rounds of fixes, and the ticket comment ends with a tally of the findings and how each was handled. The coder carries these steps, because it fixes review findings on its own pull requests.
 
 ## Why
 
@@ -10,7 +10,12 @@ A fix without a check lets the same finding come back, and a reviewer cannot tel
 
 ## What enforces it
 
-`roles/coder.md` holds the steps.
+`roles/coder-reference/open-pull-request.md` holds the steps. Every coder run that fixes findings reads it.
+`scripts/tests/test_roles_review_learning.py` fails when one of them goes, and `evals/coder/routine.json` has a
+scenario for each.
+
+Before that, only `roles/coder.md` held them, which the live routine does not read. In fixture runs without them,
+Sonnet 5.6 pushed a fourth round of fixes and left out the tally every time.
 
 ## Shared lint rules from repeated findings
 

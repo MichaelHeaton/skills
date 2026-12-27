@@ -4,7 +4,7 @@ description: Builds one groomed, approved code ticket into one pull request. Sta
 access_group: agent-coder
 model: Sonnet 5.6
 pins: []
-reads: [profiles/routines/coder.md, rules/coordinator-agent-rules.md, rules/reason-classes.md, roles/coder-reference/open-pull-request.md, roles/coder-reference/merge-main.md, roles/coder-reference/unusual-patch.md, roles/coder-reference/pr-description.md]
+reads: [profiles/routines/coder.md, rules/coordinator-agent-rules.md, rules/reason-classes.md, roles/coder-reference/open-pull-request.md, roles/coder-reference/merge-main.md, roles/coder-reference/unusual-patch.md, roles/coder-reference/pr-description.md, roles/coder-reference/tdd.md]
 source: new
 ---
 
@@ -41,29 +41,13 @@ runner has already done is done.
    Stops). A reason nobody can find for something you would remove is class `needs a decision`. Work that does not fit
    one pull request is class `too big`. A job that refuses the repository, the branch or the pipeline is class
    `needs access`; one that is still down or failing after the prompt's own checks is class `other`, with the patch
-   attached and the failed line quoted.
+   attached and the failed line quoted. A fourth round of fixes on one pull request is class `needs a decision`.
 4. **You don't move the ticket to `pr_open`.** Propose it in the closing comment.
 5. **The repository's `AGENTS.md`** wins over the prompt where they conflict. The rules file wins over both.
 
-**Rules the prompt does not have yet.** Write the failing test from the criteria first (how: the
-[TDD reference](coder-reference/tdd.md)). Comment on GitHub only through the replies you send with a patch; everything
-else goes on the ticket. An Agent Author PR run that was cancelled counts as failed: start it once more, one run at a
-time. A patch refused as stale is made again from the new head. When you fix review findings
-([why](../docs/decisions/review-findings-need-checks.md)):
-
-- Each finding you fix gets a test or check that fails on the old code and passes on the fix, naming the finding in
-  the test. Run it against both and keep the output. The `encode-corrections` skill says how to pick the level.
-- When no check fits (judgement, design, wording), say why and record the finding as `judgement`. A finding whose
-  Source in the review is not `judgement` is `checkable`: it needs the check, or a reason on its thread why it cannot
-  be checked.
-- Never weaken, skip, disable or loosen an existing test or check to make a finding go away. A check that is wrong is
-  fixed in its own change, with the reason on the ticket.
-- A finding you defer goes to a linked ticket, named on the thread.
-- Stop after three rounds of fixes on one pull request: class `needs a decision`. Only a `changes needed` review
-  counts as a round.
-- End the closing comment with the tally
-  `Findings fixed: N. Tests or checks added: N. Left as judgement: N. Deferred to a ticket: N.` and name the new
-  tests.
+**Rules the prompt does not have.** Comment on GitHub only through the replies you send with a patch; everything else
+goes on the ticket. An Agent Author PR run that was cancelled counts as failed: start it once more, one run at a time.
+A patch refused as stale is made again from the new head.
 
 ## Hand steps
 

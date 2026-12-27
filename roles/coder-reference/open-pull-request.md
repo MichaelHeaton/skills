@@ -17,6 +17,8 @@ someone else opened it, comment once on its ticket, if it names one, with
 ```bash
 gh api repos/<owner>/<repo>/pulls/<n> --jq '.head.sha, .head.ref, .base.ref, .mergeable, .mergeable_state'
 gh api repos/<owner>/<repo>/compare/<base>...<head sha> --jq .behind_by
+gh api --paginate repos/<owner>/<repo>/pulls/<n>/reviews --jq '.[] | select(.user.login=="michaelheaton-pr-reviewer[bot]") | .commit_id[:12] + " " + (.body | [scan("(?m)^Verdict: [a-z ]+")] | last // "no verdict")'
+gh api --paginate repos/<owner>/<repo>/pulls/<n>/commits --jq '.[] | .sha[:12] + " " + (.parents | length | tostring)'
 gh api repos/<owner>/<repo>/commits/<sha>/check-runs
 gh api repos/<owner>/<repo>/commits/<sha>/status
 gh api repos/<owner>/<repo>/branches/<base> --jq '.protection.required_status_checks.contexts[]'
@@ -26,6 +28,8 @@ gh api 'repos/<owner>/<repo>/stacks?per_page=100' --jq '[(if type=="array" then 
 
 - A null `mergeable` or an `unknown` state means GitHub is still computing it: read again after 10 seconds.
 - `behind_by` is what says a branch is out of date. A base whose protection is not strict never shows `behind`.
+- The reviews command prints one line per review, oldest first: the head it read and its verdict.
+- The commits command prints one line per commit, oldest first: the commit and its number of parents. Two is a merge.
 - The required contexts are both lists together: branch protection and rulesets.
 - The last command prints `true` when the pull request is in a stack. A 404 means there are no stacks.
 - Its ticket is the one its title or body names.
@@ -61,6 +65,12 @@ coder: nothing to do on <repo>#<n>: <mergeable_state>, behind_by <N>, required <
 
 ## Before you fix anything
 
+When the latest review says `Verdict: changes needed`, count the fixes already pushed, not the reviews: a round is a
+commit with one parent whose last review before it says `changes needed`. A merge of main is not a fix, and two reviews
+at one head are one round. Commits pushed after the same review are one round too. A push after an approval does not
+count. At three, push no more fixes: stop under the stopping rule and ask Michael how to go on, with what keeps coming
+back.
+
 Check out the head branch: `agent/<slug>` on an agent pull request, its own branch name on one Michael opened.
 
 Read [merge-main.md](merge-main.md) when the pull request is `dirty`, has `behind_by` above 0, or has a required context
@@ -68,9 +78,18 @@ that never posted. It says whether main comes in first.
 
 ## Fixing findings
 
-Once there is work, address every open finding, Nits included: the goal is clean, easy-to-support code.
-Fix each one, with a test or check where it changes behavior. Answer `Not changed: <reason>` only when a finding is wrong or truly out of the ticket's
-scope, and say so on the ticket. Change nothing else.
+Once there is work, address every open finding, Nits included: the goal is clean, easy-to-support code. Answer
+`Not changed: <reason>` only when a finding is wrong or truly out of the ticket's scope, and say so on the ticket.
+Change nothing else.
+
+**Each fix comes with a check** ([why](../../docs/decisions/review-findings-need-checks.md)): a test or other check that
+names the finding. Run it on the old code, where it must fail, then on the fix, and keep both outputs.
+
+- When no check fits (judgement, design, wording), say why on the thread and count the finding as `judgement`. A finding
+  whose Source in the review is not `judgement` is `checkable`: say why it still cannot be checked.
+- Fix the cause. Never weaken, skip or disable a test or check to clear a finding. One that is itself wrong is fixed in
+  its own change, with the reason on the ticket.
+- A finding left for later goes to a linked ticket, named on its thread.
 
 If Agent Author PR refuses a push because it only answers Nits or would drop the approval, or the pull request merged,
 stop and do not send it again.
@@ -104,3 +123,9 @@ never ask Michael for the log.
 
 Add its `behind_by`, each required context with its state at head, and any merge-main run with the `mergeable_state`
 after it.
+
+When you fixed findings, name the new tests and end with this line:
+
+```text
+Findings fixed: N. Tests or checks added: N. Left as judgement: N. Deferred to a ticket: N.
+```

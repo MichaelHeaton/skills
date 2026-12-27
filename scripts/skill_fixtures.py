@@ -43,7 +43,7 @@ DEFAULT_RUNS = 3
 ROUTINE_FIXTURE = "routine.json"
 ROUTINE_REFERENCES = {
     "coder": tuple(f"roles/coder-reference/{name}.md"
-                   for name in ("open-pull-request", "merge-main", "unusual-patch", "pr-description")),
+                   for name in ("open-pull-request", "merge-main", "unusual-patch", "pr-description", "tdd")),
     "pr-reviewer": ("roles/pr-reviewer-reference/finding-tickets.md",),
 }
 

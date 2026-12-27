@@ -550,8 +550,8 @@ class CoderRolePointsToThePrompt(unittest.TestCase):
     def test_the_role_lists_each_difference(self):
         for text in ("**Claim first.**", "**Then check, then move.**", "**Hand back, never a person wait.**",
                      "**You don't move the ticket to `pr_open`.**", "**The repository's `AGENTS.md`**",
-                     "Comment on GitHub only through the replies", "Never weaken, skip, disable or loosen",
-                     "Stop after three rounds of fixes", "A patch refused as stale is made again"):
+                     "Comment on GitHub only through the replies",
+                     "A fourth round of fixes on one pull request is class", "A patch refused as stale is made again"):
             self.assertIn(text, self.ROLE)
 
     def test_the_role_does_not_copy_the_steps(self):
