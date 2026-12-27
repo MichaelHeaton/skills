@@ -56,6 +56,13 @@
   entry: no-name-echo-docstrings
   files: '\.py$'
   exclude: '^docs/'
+- id: no-internal-doc-comments
+  name: no new doc comments on internal code
+  description: 'Fails a docstring or doc comment the change adds or edits on a function, class or type in scripts, tests, internal or cmd folders; override `files` for other folders.'
+  language: python
+  entry: no-internal-doc-comments
+  files: '(^|/)((scripts|tests?|internal|cmd)/.*|test_[^/]*)\.(go|js|jsx|mjs|py|ts|tsx|vue)$|_test\.(go|py)$|\.(test|spec)\.(js|jsx|ts|tsx)$'
+  exclude: '^docs/'
 - id: no-section-banner-comments
   name: no section banner comments
   description: 'Flags a whole-line comment that is a decoration rule, or a few words between decoration runs, naming the code below.'
