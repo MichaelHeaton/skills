@@ -129,6 +129,12 @@ class WaitingOnYou(unittest.TestCase):
         for name in ("stuck-or-waiting-on-michael", "prs-waiting-on-michael"):
             self.assertIn(f"Call `iris_tickets_shared_search_run` with the name `{name}` and no query of your own", TEXT)
 
+    def test_reads_past_a_full_first_page_of_each_source(self):
+        section = TEXT[TEXT.index("### 1. Waiting on you"):TEXT.index("### 2. Due in the next 30 days")]
+        self.assertIn("For all three, pass `compact: true` and `limit: 500`", section)
+        self.assertIn("An answer with as many rows as the limit may have more after it, even with no note", section)
+        self.assertIn("call again with the next `offset` until an answer has fewer rows than the limit and no note that it was cut", section)
+
     def test_lists_each_ticket_once_and_reports_a_failed_read(self):
         self.assertIn("List each ticket once", TEXT)
         for _, name in SOURCES:

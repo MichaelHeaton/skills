@@ -29,8 +29,9 @@ Write the brief's sections 1 and 2 in this order, each under its own heading. Se
 
 ### 1. Waiting on you
 
-Read all three sources, even when an earlier one fails. If an answer says there are more rows than it returned, read
-the next page until you have them all.
+Read all three sources, even when an earlier one fails. For all three, pass `compact: true` and `limit: 500`. An
+answer with as many rows as the limit may have more after it, even with no note, so call again with the next `offset`
+until an answer has fewer rows than the limit and no note that it was cut.
 
 1. **Hand steps.** Call `iris_tickets_list` with query `open = true AND blocked = false AND type = task AND text ~ "Hand step:" AND (assignee = me OR assignee IS EMPTY)`.
    Keep only the rows whose title starts with `Hand step:`: the query also matches a ticket that only mentions one.
