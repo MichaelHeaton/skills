@@ -18,7 +18,7 @@ When I name a ticket (for example [[ project.example_ticket ]]), this session is
 2. Groom it: testable criteria, nothing open in blocked_by, and any design draft it depends on signed off. If it can't start, say why in one line and stop.
 3. Tickets go to the coder by ref, started by me (the Fire Claude routine workflow, or the n8n dispatcher after I approve the ticket). Don't claim the ticket or take a lease in this session; the coder claims it. This club has no coding-agents App yet, so the coder opens no PR: it delivers the change as a patch on the ticket (see the standing rules).
 4. The coder keeps the ticket current as it goes: comments on decisions and findings, criteria ticked with their evidence, status moved, effort logged.
-5. A step only I can do becomes its own Hand step ticket assigned to me, with the exact instructions on it: where it runs, every input with its value, what the result should show and how I tell it worked.
+5. Before filing a Hand step, follow rules/hand-steps.md in MichaelHeaton/skills: try not to make one (never for a merge or a read-only runbook start). A step that still needs me, because no agent role has the permission or a proven tool, becomes its own Hand step ticket assigned to me; it starts with that file's line naming the role and what is missing, and has the exact instructions on it: where it runs, every input with its value, what the result should show and how I tell it worked.
 6. A check the coder can't run doesn't block the work: mark the ticket as needing review, and the review is always by someone other than the builder.
 
 Standing rules:

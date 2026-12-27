@@ -19,7 +19,9 @@ Changing this list is a reviewed edit made to the spec and here together.
 
 - `more than one repo`: the work needs changes in more than one repository; split it into one-repo tickets.
 - `missing verify step`: a criterion has no verify line naming the tool, route or runbook and the expected output.
-- `needs a hand step`: a step only a person can do is mixed into the ticket; it becomes its own Hand step task.
+- `needs a hand step`: a step only a person can do is mixed into the ticket; it becomes its own Hand step task. Only a
+  person means no agent role has the permission or the proven tool yet ([hand-steps](hand-steps.md)); the task says
+  which is missing.
 - `needs a decision`: a person's choice is needed before the work can be groomed, started or finished.
 - `needs access`: the agent lacks a grant, connector or repository access the work needs.
 - `too big`: the estimate is over the split hint, or the work needs more than one pull request.
@@ -40,11 +42,12 @@ Changing this list is a reviewed edit made to the spec and here together.
    `too big`, `wrong type`, `wrong product`, `stale grooming`, `needs a decision`), otherwise to groomed. A ticket
    that fails grooming goes to backlog whatever the class, because it was never groomed. Iris may refuse a move; then say so in the comment and leave the status.
 2. Write one comment: `hand-back: <class>: <one-line reason>`, then the evidence (what was read, what failed).
-3. A class only a person can clear (`needs a hand step`, `needs a decision`, `needs access`) also files a task,
-   one per ask, titled `Hand step: <what> for <REF>`, or `Hand step: decide <question> for <REF>` for a decision,
-   assigned to that person and linked as blocking the ticket (`blocks`, with `origin` the ticket). A decision's
-   comment and task carry the question and a recommended answer. The fields and the runbook format are the coder
-   role's [Hand steps](../roles/coder.md#hand-steps).
+3. A class that waits on a permission, proof or choice no agent role has (`needs a hand step`, `needs a decision`,
+   `needs access`) also files a task (go through [hand-steps](hand-steps.md) first), one per ask, titled `Hand step:
+   <what> for <REF>`, or `Hand step: decide <question> for <REF>` for a decision, assigned to that person and linked
+   as blocking the ticket (`blocks`, with `origin` the ticket). A decision's comment and task carry the question and a
+   recommended answer. The fields and the runbook format are the coder role's [Hand
+   steps](../roles/coder.md#hand-steps).
 4. Never a person wait. The Go Tickets spec retires it (sections 1.5 and 3): the blocking task is the record, and
    the `blocks` link keeps the ticket out of agent work until the task is closed. A hand-back from grooming that files
    no task gets the label `groomer-asked` instead, which whoever answers takes off.
