@@ -11,11 +11,15 @@ from scripts import groom_check as gc
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILL = (ROOT / "skills" / "groom" / "SKILL.md").read_text(encoding="utf-8")
+RULE = (ROOT / "rules" / "at-stake.md").read_text(encoding="utf-8")
+EXAMPLE = ("- 1 access: an agent with the role can rename labels. "
+           "Paths: services/tickets/internal/access/")
 
 
 def ticket(**over):
     base = {"ref": "EX-1", "type": "code", "status": "backlog", "title": "Fix it", "product": "p", "project": "PRJ-1",
-            "description": "Change `a/b.py`.", "criteria": [{"text": "done", "verify": "pytest passes"}],
+            "description": "Change `a/b.py`.\n\n## At stake\nnone",
+            "criteria": [{"text": "done", "verify": "pytest passes"}],
             "permissions": ["None needed"], "estimate_units": 2,
             "blocked_by": [], "waits": [], "waiting": False, "lease": None}
     return {**base, **over}
@@ -160,6 +164,62 @@ class EachStep(unittest.TestCase):
                            "needs a look", "EX-4, EX-5")
 
 
+class AtStake(unittest.TestCase):
+    def got(self, part, **over):
+        return verdict("At stake", ticket(description=f"## Why\nx\n\n{part}\n## Not in this ticket\n- y", **over))
+
+    def assertRefused(self, part, detail, **over):
+        got = self.got(part, **over)
+        self.assertEqual(got[0], "fail", got)
+        self.assertIn(detail, got[1])
+
+    def test_the_example_in_the_rule_passes(self):
+        self.assertIn(f"\n## At stake\n{EXAMPLE}\n", RULE)
+        self.assertEqual(self.got(f"## At stake\n{EXAMPLE}\n")[0], "pass")
+
+    def test_none_passes(self):
+        self.assertIn("\n## At stake\nnone\n", RULE)
+        self.assertEqual(self.got("## At stake\nnone\n")[0], "pass")
+
+    def test_one_line_per_condition_with_several_paths_passes(self):
+        part = f"## At stake\n{EXAMPLE}\n- 4 revert: the old column is dropped. Paths: db/migrations/, db/schema.sql\n"
+        self.assertEqual(self.got(part)[0], "pass")
+
+    def test_a_code_or_bug_ticket_with_no_part_is_refused(self):
+        for kind in ("code", "bug"):
+            with self.subTest(kind=kind):
+                self.assertRefused("", "no `## At stake` part", type=kind)
+
+    def test_other_types_need_no_part(self):
+        for kind in ("task", "story", "alert"):
+            self.assertEqual(self.got("", type=kind)[0], "pass")
+
+    def test_a_condition_number_outside_1_to_4_is_refused(self):
+        for number in ("0", "5", "12"):
+            with self.subTest(number=number):
+                self.assertRefused(f"## At stake\n- {number} access: x. Paths: a/\n", f"no condition {number}")
+
+    def test_a_condition_line_with_no_words_is_refused(self):
+        for line in ("- 1 access: Paths: a/", "- 1 access: . Paths: a/"):
+            with self.subTest(line=line):
+                self.assertRefused(f"## At stake\n{line}\n", "no words")
+
+    def test_a_condition_line_with_no_path_is_refused(self):
+        for line in ("- 1 access: a role can rename.", "- 1 access: a role can rename. Paths:",
+                     "- 1 access: a role can rename. Paths: the access folder"):
+            with self.subTest(line=line):
+                self.assertRefused(f"## At stake\n{line}\n", "no path")
+
+    def test_a_name_that_does_not_fit_the_number_is_refused(self):
+        self.assertRefused("## At stake\n- 2 access: x. Paths: a/\n", "condition 2 is named `data`")
+
+    def test_anything_else_in_the_part_is_refused(self):
+        for part in ("## At stake\n", "## At stake\nNothing much.\n", f"## At stake\nnone\n{EXAMPLE}\n",
+                     "## At stake\nnone\n\n## At stake\nnone\n"):
+            with self.subTest(part=part):
+                self.assertEqual(self.got(part)[0], "fail")
+
+
 class CommandLine(unittest.TestCase):
     def run_main(self, data):
         with tempfile.TemporaryDirectory() as d:
@@ -172,7 +232,7 @@ class CommandLine(unittest.TestCase):
     def test_a_saved_ticket_read_gives_one_line_per_step(self):
         code, out = self.run_main(json.dumps({"ticket": ticket(), "history_tail": []}))
         self.assertEqual(code, 0)
-        self.assertEqual(len(out.splitlines()), 11)
+        self.assertEqual(len(out.splitlines()), 12)
 
     def test_exit_codes_for_a_failed_step_and_an_unreadable_file(self):
         self.assertEqual(self.run_main(json.dumps(ticket(permissions=[])))[0], 1)

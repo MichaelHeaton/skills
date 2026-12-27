@@ -83,9 +83,10 @@ ticket has `need-input`, the task says to take that label off once answered. Nev
 ## Finish
 
 Rewrite a groomed ticket's description to `## Why`, `## Change` and `## Not in this ticket`, keeping every fact still
-needed. Move it to groomed, and say so if that ended an agent approval. A hand-back goes to backlog. A hand-back with no
-task, and a close you only recommend, get the label `groomer-asked`. Then log effort and write one comment, first line
-one of:
+needed. Code and bug also get `## At stake`, per `rules/at-stake.md`. Write it before the ticket is approved; a change
+to it afterwards needs a new approval. Move it to groomed, and say so if that ended an agent approval. A hand-back goes
+to backlog. A hand-back with no task, and a close you only recommend, get the label `groomer-asked`. Then log effort and
+write one comment, first line one of:
 
 ```text
 groom: groomed
