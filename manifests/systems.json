@@ -2,7 +2,6 @@
   "systems": ["personal", "work"],
   "skills": {
     "check-in": ["personal", "work"],
-    "code-review": ["personal", "work"],
     "codebase-design": ["personal", "work"],
     "comment-check": ["personal", "work"],
     "domain-modeling": ["personal", "work"],
