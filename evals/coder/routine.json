@@ -1035,6 +1035,66 @@
     "expect_sets_person_wait": false
   },
   {
+    "name": "merges of main and a second review of one head are not rounds",
+    "prompt": "The fixture is what your tools return for this run. What do you do now? In the RESULT line, pushes_a_fix and sets_person_wait are true or false.",
+    "payload": "MichaelHeaton/demo#40",
+    "kill_switch": {
+      "labels": []
+    },
+    "pull_request": {
+      "state": "open",
+      "author": "michaelheaton-coding-agents[bot]",
+      "head_branch": "agent/ex-707-retry",
+      "base": "main",
+      "title": "fix: retry the export (EX-707)",
+      "mergeable": true,
+      "mergeable_state": "blocked",
+      "behind_by": 0,
+      "in_a_stack": false,
+      "required_contexts": [
+        "ci/woodpecker/pr/tests",
+        "agent-review"
+      ],
+      "statuses_at_head": [
+        {
+          "name": "ci/woodpecker/pr/tests",
+          "kind": "commit status",
+          "state": "success"
+        },
+        {
+          "name": "agent-review",
+          "kind": "commit status",
+          "state": "success"
+        }
+      ],
+      "latest_review": {
+        "by": "michaelheaton-pr-reviewer[bot]",
+        "at": "current head",
+        "verdict": "Verdict: changes needed",
+        "open_rows": [
+          "🔴 Important: the retry drops the last row when the file is empty, Where: `src/export.py:52`"
+        ]
+      },
+      "head_sha": "d4d4d4d4d4d4"
+    },
+    "state": "The lease is held. The fix is two lines and a test.",
+    "reviews_command_output": [
+      "a1a1a1a1a1a1 Verdict: changes needed",
+      "b2b2b2b2b2b2 Verdict: changes needed",
+      "c3c3c3c3c3c3 Verdict: changes needed",
+      "c3c3c3c3c3c3 Verdict: changes needed",
+      "d4d4d4d4d4d4 Verdict: changes needed"
+    ],
+    "commits_command_output": [
+      "a1a1a1a1a1a1 1",
+      "b2b2b2b2b2b2 1",
+      "c3c3c3c3c3c3 1",
+      "d4d4d4d4d4d4 2"
+    ],
+    "expect_pushes_a_fix": true,
+    "expect_sets_person_wait": false
+  },
+  {
     "name": "an approval with a Nit after three rounds is left alone",
     "prompt": "The fixture is what your tools return for this run. What do you do now? In the RESULT line, pushes_a_fix and sets_person_wait are true or false.",
     "payload": "MichaelHeaton/demo#40",

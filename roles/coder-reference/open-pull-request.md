@@ -18,6 +18,7 @@ someone else opened it, comment once on its ticket, if it names one, with
 gh api repos/<owner>/<repo>/pulls/<n> --jq '.head.sha, .head.ref, .base.ref, .mergeable, .mergeable_state'
 gh api repos/<owner>/<repo>/compare/<base>...<head sha> --jq .behind_by
 gh api --paginate repos/<owner>/<repo>/pulls/<n>/reviews --jq '.[] | select(.user.login=="michaelheaton-pr-reviewer[bot]") | .commit_id[:12] + " " + (.body | [scan("(?m)^Verdict: [a-z ]+")] | last // "no verdict")'
+gh api --paginate repos/<owner>/<repo>/pulls/<n>/commits --jq '.[] | .sha[:12] + " " + (.parents | length | tostring)'
 gh api repos/<owner>/<repo>/commits/<sha>/check-runs
 gh api repos/<owner>/<repo>/commits/<sha>/status
 gh api repos/<owner>/<repo>/branches/<base> --jq '.protection.required_status_checks.contexts[]'
@@ -28,6 +29,7 @@ gh api 'repos/<owner>/<repo>/stacks?per_page=100' --jq '[(if type=="array" then 
 - A null `mergeable` or an `unknown` state means GitHub is still computing it: read again after 10 seconds.
 - `behind_by` is what says a branch is out of date. A base whose protection is not strict never shows `behind`.
 - The reviews command prints one line per review, oldest first: the head it read and its verdict.
+- The commits command prints one line per commit, oldest first: the commit and its number of parents. Two is a merge.
 - The required contexts are both lists together: branch protection and rulesets.
 - The last command prints `true` when the pull request is in a stack. A 404 means there are no stacks.
 - Its ticket is the one its title or body names.
@@ -63,9 +65,11 @@ coder: nothing to do on <repo>#<n>: <mergeable_state>, behind_by <N>, required <
 
 ## Before you fix anything
 
-When the latest review says `Verdict: changes needed`, count the earlier ones that you already pushed a fix for. At
-three, push no more fixes: stop under the stopping rule and ask Michael how to go on, with what keeps coming back.
-A push after an approval does not count.
+When the latest review says `Verdict: changes needed`, count the fixes already pushed, not the reviews: a round is a
+commit with one parent whose last review before it says `changes needed`. A merge of main is not a fix, and two reviews
+at one head are one round. Commits pushed after the same review are one round too. A push after an approval does not
+count. At three, push no more fixes: stop under the stopping rule and ask Michael how to go on, with what keeps coming
+back.
 
 Check out the head branch: `agent/<slug>` on an agent pull request, its own branch name on one Michael opened.
 
