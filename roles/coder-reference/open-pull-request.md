@@ -35,8 +35,6 @@ gh api 'repos/<owner>/<repo>/stacks?per_page=100' --jq '[(if type=="array" then 
 There is work when at least one of these holds. Read every one before you say there is none.
 
 - **Changes needed.** The latest review says `Verdict: changes needed`.
-- **Nits on an approval.** The latest review says `Verdict: ready to merge` and has a `🟡 Nit` row and no other open row,
-  on a pull request opened by the coding-agents App. This is work, never "nothing to do".
 - **A failing check** at the head, a check run or a commit status.
 - **A required context with neither a commit status nor a check run at the head.** It is work, not a pass: a `blocked`
   pull request with every check green is usually this. A pending one is still running and is not work. `agent-review` is
@@ -46,6 +44,12 @@ There is work when at least one of these holds. Read every one before you say th
   on it. Approved means the latest review says `Verdict: ready to merge`.
 
 A pull request that is only `behind` is the merge train's, not work for you.
+
+An approved pull request with only Nits open is not work: push nothing and stop. PR Review Sweep writes the Nits on the
+ticket. A case in the list above is still work on such a pull request. A Nit is a `🟡 Nit` row under `Verdict: ready to
+merge`. The reviewer marks anything that must be fixed before the merge as Important. When you push for another reason
+(a changes-needed review, a failed check or a conflict), fix the open Nits in that same push. A merge of main for any
+other cause carries no Nit fix.
 
 If none holds and the pull request is the payload, comment once on the ticket and stop. A resumed ticket is different:
 its pull request having no work does not end the run. Do whatever steps 4 to 7 still leave open (the move to pr_open, a
@@ -60,27 +64,16 @@ coder: nothing to do on <repo>#<n>: <mergeable_state>, behind_by <N>, required <
 Check out the head branch: `agent/<slug>` on an agent pull request, its own branch name on one Michael opened.
 
 Read [merge-main.md](merge-main.md) when the pull request is `dirty`, has `behind_by` above 0, or has a required context
-that never posted. It says whether main comes in first. When only Nits are open, the next section decides that instead.
-
-## Only Nits are open
-
-The merge does not wait for you: fix the Nits at once, in one push on the approved head, and do not ask for a re-review.
-
-- **Do not merge main in** unless `mergeable_state` is `dirty`, a required context never posted at the head, or a
-  required check fails at the head for a cause main has already fixed. A merge costs the approval a full review.
-- **Pass `--behind-ok`** to the pre-push gate whenever main was not merged in.
-- **Keep the push to the files the Nit rows' Where cells name.** PR Review Sweep then keeps the approval once the
-  required checks pass (homelab-infra docs/runbooks/pr-review-sweep.md, Nit fixes with no second review). Answer a Nit
-  whose fix needs another file `Not changed: <reason>`.
-- **If Agent Author PR refuses the push** because it would drop the approval or the pull request merged, stop and do not
-  send it again: PR Review Sweep puts the open Nits on the ticket.
-- **If every Nit is answered `Not changed: <reason>`,** push nothing and say so on the ticket.
+that never posted. It says whether main comes in first.
 
 ## Fixing findings
 
-Address every open finding, Nits included: the goal is clean, easy-to-support code. Fix each one, with a test or check
-where it changes behavior. Answer `Not changed: <reason>` only when a finding is wrong or truly out of the ticket's
+Once there is work, address every open finding, Nits included: the goal is clean, easy-to-support code.
+Fix each one, with a test or check where it changes behavior. Answer `Not changed: <reason>` only when a finding is wrong or truly out of the ticket's
 scope, and say so on the ticket. Change nothing else.
+
+If Agent Author PR refuses a push because it only answers Nits or would drop the approval, or the pull request merged,
+stop and do not send it again.
 
 **Replies.** Every unresolved review thread gets one entry in `replies.json`, sent as `INPUT_REPLIES`. The comment id is
 that of the thread's first comment, from `gh api repos/<owner>/<repo>/pulls/<n>/comments`:

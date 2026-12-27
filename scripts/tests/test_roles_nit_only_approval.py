@@ -1,4 +1,4 @@
-"""A review whose only open findings are Nits approves, and the coder fixes them in the same pull request.
+"""A review whose only open findings are Nits approves and is not work for the coder.
 Run: python3 -m unittest scripts.tests.test_roles_nit_only_approval -v"""
 import json
 import re
@@ -27,7 +27,6 @@ REVIEWERS = {
     "routine": flat(routine("pr-reviewer")),
 }
 CODER_ROLE = flat(read("roles/coder.md"))
-CODER_ROUTINE = routine("coder")
 OPEN_PR = read("roles/coder-reference/open-pull-request.md")
 
 
@@ -59,37 +58,43 @@ class Reviewers(unittest.TestCase):
                 self.assertNotIn("Nits included, every", text)
                 self.assertNotIn("no open findings at all", text)
 
-    def test_every_reviewer_prompt_lists_the_nits_for_the_coder(self):
-        # PR Review Sweep keeps the approval only for a push to files a Nit row's Where cell names in backticks.
+    def test_every_reviewer_prompt_names_each_nits_files(self):
         for name, text in REVIEWERS.items():
             with self.subTest(name):
                 self.assertIn("name in its Where cell, in backticks, every file its fix may touch", text)
 
 
 class Coder(unittest.TestCase):
-    def test_a_nit_only_approval_is_work_not_nothing_to_do(self):
-        self.assertIn("Nits on an approval", CODER_ROUTINE)
-        work = section("Is there work")
-        self.assertIn('This is work, never "nothing to do"', work)
-        self.assertLess(work.index("Nits on an approval"), work.index("If none holds and the pull request is the payload"))
+    TEXTS = {"role": CODER_ROLE, "routine": flat(routine("coder")), "open PR": flat(OPEN_PR)}
 
-    def test_the_nit_fix_does_not_merge_main_first(self):
-        self.assertIn("When only Nits are open, the next section decides that instead", section("Before you fix anything"))
-        nits = section("Only Nits are open")
-        self.assertIn("**Do not merge main in** unless", nits)
-        self.assertIn("**Pass `--behind-ok`**", nits)
+    def test_a_nit_only_approval_is_not_work_and_nothing_is_pushed(self):
+        for name, text in self.TEXTS.items():
+            with self.subTest(name):
+                self.assertIn("An approved pull request with only Nits open is not work: push nothing and stop", text)
+                self.assertNotRegex(text, "Nits on an approval|fix the Nits in the same pull request|Nits at once")
+        self.assertNotIn("Nits on an approval", section("Is there work").split("An approved pull request")[0])
 
-    def test_the_merge_does_not_wait_and_a_refused_push_is_not_sent_again(self):
-        nits = section("Only Nits are open")
-        self.assertIn("Answer a Nit whose fix needs another file `Not changed: <reason>`", nits)
-        for text in (nits, CODER_ROLE):
-            self.assertIn("The merge does not wait".lower(), text.lower())
-            self.assertRegex(text, "stop and do not send it again")
-        for text in (CODER_ROLE, *REVIEWERS.values(), flat(LAYOUT), flat(read("profiles/routines/coder.md"))):
+    def test_a_push_for_another_reason_still_fixes_the_nits(self):
+        for name, text in self.TEXTS.items():
+            with self.subTest(name):
+                self.assertIn("When you push for another reason (a changes-needed review, a failed check or a "
+                              "conflict), fix the open Nits in that same push", text)
+
+    def test_what_must_be_fixed_before_the_merge_is_important(self):
+        for name, text in {**self.TEXTS, **REVIEWERS, "layout": flat(LAYOUT)}.items():
+            with self.subTest(name):
+                self.assertIn("The reviewer marks anything that must be fixed before the merge as Important", text)
+
+    def test_a_refused_push_is_not_sent_again(self):
+        for name in ("role", "open PR"):
+            with self.subTest(name):
+                self.assertIn("stop and do not send it again", self.TEXTS[name])
+
+    def test_no_prompt_gives_the_coder_a_time_limit(self):
+        for text in (*self.TEXTS.values(), *REVIEWERS.values(), flat(LAYOUT), flat(read("profiles/routines/coder.md"))):
             self.assertNotRegex(text, "limited time|time limit")
 
-    def test_role_fixes_nits_in_place_and_counts_no_round(self):
-        self.assertIn("fix the Nits in the same pull request", CODER_ROLE)
+    def test_only_a_changes_needed_review_counts_as_a_round(self):
         self.assertIn("Only a `changes needed` review counts as a round", CODER_ROLE)
 
 
