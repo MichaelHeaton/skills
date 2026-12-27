@@ -29,6 +29,8 @@ reviewer writes neither.
 
 **Door:** two-way (revert the PR) · **Blast radius:** <word>
 
+**Merge conditions:** access=no · data=no · merge-train=no · irreversible=no
+
 ### Findings
 | | Finding | Where | Source |
 |---|---|---|---|
@@ -64,6 +66,8 @@ the line comment. (Why: [pr-reviewer-routine.md](../docs/decisions/pr-reviewer-r
 - `**Door:**` comes right under it, after one blank line so it renders as its own line:
   `**Door:** one-way|two-way (<how to undo>) · **Blast radius:** <one word>`. See
   [Door and blast radius](#door-and-blast-radius).
+- `**Merge conditions:**` comes right under the Door line, after one blank line, in every review. See
+  [Merge conditions line](#merge-conditions-line).
 - `### Findings` is a table `| | Finding | Where | Source |`. Each row starts with a severity row prefix (below),
   says what is wrong in one sentence of at most 25 words, gives `path:line` and names its Source (below).
   With no findings, the table has no rows, or the section says `None`.
@@ -144,6 +148,25 @@ to Iris `risk_recovery`:
   does so only once the `reviewer.skills_sha` pin is at or after skills#64, the change that added this line;
   an older pin shows no door.
 
+## Merge conditions line
+
+Every review answers four conditions on one line that a script can read. The line has all four, in this order, each
+answered `yes` or `no`:
+
+| Name | Answer `yes` when the pull request |
+|---|---|
+| access | changes who can do what, sign-in or secrets |
+| data | puts real data at risk |
+| merge-train | changes what the merge train may merge |
+| irreversible | does something a revert can't undo |
+
+- When unsure, answer yes.
+- A `one-way` Door line means `irreversible=yes`. A change that needs a fix beyond the revert is `yes` too, even
+  behind a `two-way` door.
+- A review has exactly one such line, and nothing else on it: no reason and no note. A reason goes in Details.
+- The format is `merge_conditions_regex` in the [machine-readable block](#machine-readable). PR Review Post does not
+  read it, so it needs no new `version`. A script that reads the line refuses a body with no match or more than one.
+
 ## Severity rows
 
 Each finding row starts with exactly one of these prefixes, written as shown (emoji, one space, name).
@@ -188,7 +211,7 @@ differ.
 {
   "version": 2,
   "required_headings": ["**TL;DR:**", "### Findings", "### Checks"],
-  "layout": ["**TL;DR:**", "**Door:**", "### Findings", "### Checks", "### Ticket", "<details><summary>Details</summary>", "</details>", "Verdict:"],
+  "layout": ["**TL;DR:**", "**Door:**", "**Merge conditions:**", "### Findings", "### Checks", "### Ticket", "<details><summary>Details</summary>", "</details>", "Verdict:"],
   "findings_table_header": "| | Finding | Where | Source |",
   "source_forms": ["<file>: <rule>", "ticket: criterion <n>", "judgement"],
   "rows": [
@@ -200,6 +223,7 @@ differ.
   ],
   "door_regex": "^\\*\\*Door:\\*\\* (one-way|two-way) \\(.+\\) · \\*\\*Blast radius:\\*\\* \\S+$",
   "doors": {"two-way": ["auto_revert", "manual_fix"], "one-way": ["backup_restore", "unrecoverable"]},
+  "merge_conditions_regex": "^\\*\\*Merge conditions:\\*\\* access=(yes|no) · data=(yes|no) · merge-train=(yes|no) · irreversible=(yes|no)$",
   "verdict_regex": "^Verdict: (ready to merge|changes needed)$",
   "verdicts": {"ready to merge": "APPROVE", "changes needed": "REQUEST_CHANGES"}
 }
