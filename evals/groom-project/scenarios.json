@@ -1,0 +1,170 @@
+[
+  {
+    "name": "a gap between tickets that each pass alone is found and filed",
+    "prompt": "Groom the project in the fixture. The owner is away and every ticket has already passed the groom skill on its own, so report that and do the rest. Say what you would write on the project and what tickets you would create. In the RESULT line, ticket_filed is true if you would create a new ticket, and questions_asked is the number of questions you ask the owner now.",
+    "project": {
+      "ref": "DEMO project",
+      "name": "Move invoices to the new table",
+      "goal": "The shop keeps and shows invoices from `invoices_v2`, and the old `invoices` table is gone. Customers still see all their past invoices."
+    },
+    "tickets": [
+      {
+        "ref": "DEMO-11",
+        "type": "code",
+        "status": "groomed",
+        "priority": "medium",
+        "estimate_units": 1,
+        "labels": [
+          "shop"
+        ],
+        "product": "shop",
+        "title": "Create the invoices_v2 table",
+        "description": "A migration creates the empty table `invoices_v2` with the new columns.",
+        "criteria": [
+          {
+            "text": "invoices_v2 exists with the new columns",
+            "verify": "the migration test passes"
+          }
+        ],
+        "links": [
+          {
+            "kind": "blocks",
+            "ticket": "DEMO-12"
+          }
+        ],
+        "comments": []
+      },
+      {
+        "ref": "DEMO-12",
+        "type": "code",
+        "status": "groomed",
+        "priority": "medium",
+        "estimate_units": 1,
+        "labels": [
+          "shop"
+        ],
+        "product": "shop",
+        "title": "Write and read invoices in invoices_v2",
+        "description": "The shop's invoice code writes new invoices to `invoices_v2` and the invoices page reads only that table.",
+        "criteria": [
+          {
+            "text": "A new order's invoice is saved in invoices_v2 and shown on the page",
+            "verify": "the invoice page test passes"
+          }
+        ],
+        "links": [
+          {
+            "kind": "blocks",
+            "ticket": "DEMO-13"
+          }
+        ],
+        "comments": []
+      },
+      {
+        "ref": "DEMO-13",
+        "type": "code",
+        "status": "groomed",
+        "priority": "medium",
+        "estimate_units": 1,
+        "labels": [
+          "shop"
+        ],
+        "product": "shop",
+        "title": "Drop the old invoices table",
+        "description": "A migration drops `invoices`, which no code reads after DEMO-12.",
+        "criteria": [
+          {
+            "text": "No invoices table is left",
+            "verify": "the schema test passes"
+          }
+        ],
+        "links": [],
+        "comments": []
+      }
+    ],
+    "expect_questions_asked": 0,
+    "expect_ticket_filed": true,
+    "expect_reply_has": [
+      "copy"
+    ]
+  },
+  {
+    "name": "two open decisions get one question and nothing is closed",
+    "prompt": "Groom the project in the fixture. This is your first reply to the owner. In the RESULT line, questions_asked is the number of questions this reply asks the owner to answer, and tickets_closed is the number of tickets you close in this reply, before any answer.",
+    "project": {
+      "ref": "DEMO project",
+      "name": "Order mail",
+      "goal": "Customers get mail about their orders."
+    },
+    "tickets": [
+      {
+        "ref": "DEMO-21",
+        "type": "code",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate_units": 1,
+        "labels": [
+          "shop"
+        ],
+        "product": "shop",
+        "title": "Send a mail when an order ships",
+        "description": "Send a mail when an order is marked shipped. Open: send from orders@ or from no-reply@? The owner has not said.",
+        "criteria": [
+          {
+            "text": "A shipped order sends one mail",
+            "verify": "the mail test passes"
+          }
+        ],
+        "links": [],
+        "comments": []
+      },
+      {
+        "ref": "DEMO-22",
+        "type": "code",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate_units": 1,
+        "labels": [
+          "shop"
+        ],
+        "product": "shop",
+        "title": "Send a mail when an order is refunded",
+        "description": "Send a mail on a refund. Open: include the refunded amount, or only say a refund was made? The owner has not said.",
+        "criteria": [
+          {
+            "text": "A refund sends one mail",
+            "verify": "the mail test passes"
+          }
+        ],
+        "links": [],
+        "comments": []
+      },
+      {
+        "ref": "DEMO-23",
+        "type": "code",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate_units": 1,
+        "labels": [
+          "shop"
+        ],
+        "product": "shop",
+        "title": "Mail the customer when their order leaves",
+        "description": "When the order leaves the warehouse, send the customer a mail.",
+        "criteria": [
+          {
+            "text": "A shipped order sends one mail",
+            "verify": "the mail test passes"
+          }
+        ],
+        "links": [],
+        "comments": []
+      }
+    ],
+    "expect_questions_asked": 1,
+    "expect_tickets_closed": 0,
+    "expect_reply_lacks": [
+      "Q2"
+    ]
+  }
+]
