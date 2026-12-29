@@ -12,9 +12,9 @@ source: new
 
 ## Purpose
 
-Takes one ticket of type code or task approved for it, claims it, writes the change and its tests, and opens one pull
-request for review. The reviewer App's verdict is the gate, and the coder never merges. The default end state is
-auto-merge; the owner's merge needs a stated reason from the list in
+Takes one ticket of type code or task that passes the approval gate for it, claims it, writes the change and its
+tests, and opens one pull request for review. The reviewer App's verdict is the gate, and the coder never merges. The
+default end state is auto-merge; the owner's merge needs a stated reason from the list in
 [the merge line](coder-reference/pr-description.md#the-merge-line), and an owner path alone is not one. Every
 description gives a risk level.
 
