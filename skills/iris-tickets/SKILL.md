@@ -5,11 +5,11 @@ description: "Files or updates Iris tickets with the right work_type. Use whenev
 
 # Iris tickets
 
-The Iris tools say how each call works, and a refused call says what is missing. This is what they leave out.
+The Iris tools say how calls work, and a refused one says what is missing. This is what they omit.
 
 ## Work type
 
-Set `work_type` on every ticket you file, and check it on every one you edit, so it says truthfully whether the work was
+Set `work_type` on every ticket you file, and check it on every one you edit, so it says truthfully whether work was
 planned. Which came first, the plan or the interruption?
 
 - `unplanned_work`: it got in the way of a plan. That includes friction you hit mid-task, even when you fix it at once.
@@ -26,6 +26,7 @@ write no address at all.
 
 ## House rules
 
+- **New code/bug tickets** start with `## At stake` if known (`rules/at-stake.md` in the skills repository).
 - **Work that turned out not to be needed** closes as `cancelled`, not `completed`. `completed` on code or bug needs a
   merged pull request.
 - **A ticket sitting at `pr_open`** may have a pull request that merged. Look at the pull request before you call the work

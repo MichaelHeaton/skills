@@ -7,7 +7,9 @@ the fixture data the skill would otherwise read from a tool, and `expect_*` keys
 evals/<role>/*.json, run against roles/<role>.md when there is no skills/<role>/SKILL.md, with the files its
 frontmatter lists in `reads: [...]`, except routine.json, which runs against profiles/routines/<role>.md and the files
 that prompt reads (ROUTINE_REFERENCES). How to add one: the
-"Skill fixture runs" section of README.md.
+"Skill fixture runs" section of README.md. A skill takes `reads` the same way, a changed listed file selects the
+skills and roles that list it, and a printed `## At stake` part that is
+not in the format of rules/at-stake.md fails the run.
 
 Usage:
   python3 scripts/skill_fixtures.py --pr MichaelHeaton/skills#84      changed skills of a PR (read with gh api)
@@ -32,12 +34,17 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from groom_check import at_stake_problems  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 PATH_SKILL = re.compile(r"^(?:skills|evals)/([^/]+)/")
 PATH_ROLE = re.compile(r"^roles/([^/]+)\.md$")
 PR_REF = re.compile(r"^([\w.-]+)/([\w.-]+)#(\d+)$")
 READS = re.compile(r"^reads: \[([^\]]*)\]$", re.M)
 RESULT_LINE = re.compile(r"^RESULT:\s*(\{.*\})\s*$", re.M)
+AT_STAKE_HEADING = re.compile(r"#{1,6} At stake")
+CONDITION_START = re.compile(r"- \d+ ")
 DEFAULT_RUNNER = "claude -p --tools '' --strict-mcp-config"
 DEFAULT_RUNS = 3
 ROUTINE_FIXTURE = "routine.json"
@@ -71,18 +78,22 @@ RESULT_RULE = "\nEnd your answer with one line: `RESULT: ` then a JSON object wi
 
 
 def skills_from_paths(paths, root=ROOT):
-    """Skill names that the changed paths touch, in first-seen order; a role file counts when evals/<role>/ exists,
-    a routine prompt or one of its references when evals/<role>/routine.json does."""
     routines = {path: name for name in (d.name for d in (root / "evals").glob("*"))
                 if (root / "evals" / name / ROUTINE_FIXTURE).is_file() for path in routine_paths(name)}
+    readers = {}
+    for d in (root / "evals").glob("*"):
+        source = source_file(d.name, root)
+        if source and any(f.name != ROUTINE_FIXTURE for f in fixture_files(d.name, root)):
+            for rel in reads_of(source.read_text(encoding="utf-8")):
+                readers.setdefault(rel, []).append(d.name)
     names = []
     for p in paths:
         m = PATH_SKILL.match(p)
         r = PATH_ROLE.match(p)
         role = r.group(1) if r and (root / "evals" / r.group(1)).is_dir() else None
-        name = m.group(1) if m else role or routines.get(p)
-        if name and name not in names:
-            names.append(name)
+        for name in (m.group(1) if m else role or routines.get(p), *sorted(readers.get(p, ()))):
+            if name and name not in names:
+                names.append(name)
     return names
 
 
@@ -107,13 +118,17 @@ def source_file(skill, root=ROOT):
     return None
 
 
-def loaded_text(path, root=ROOT):
-    text = path.read_text(encoding="utf-8")
+def reads_of(text):
     front = text.split("\n---\n", 1)[0] if text.startswith("---\n") else ""
     listed = READS.search(front)
+    return [r.strip() for r in listed.group(1).split(",") if r.strip()] if listed else []
+
+
+def loaded_text(path, root=ROOT):
+    text = path.read_text(encoding="utf-8")
     parts = [text]
     # A fixture run has no tool to open a listed file, so its text goes in.
-    for rel in filter(None, (r.strip() for r in listed.group(1).split(","))) if listed else ():
+    for rel in reads_of(text):
         parts.append(f"--- {rel} ---\n{(root / rel).read_text(encoding='utf-8')}")
     return "\n".join(parts)
 
@@ -171,6 +186,25 @@ def build_prompt(skill_text, scenario):
     )
 
 
+def printed_at_stake_parts(output):
+    lines = [l.strip() for l in output.splitlines()]
+    for at, line in enumerate(lines):
+        if not AT_STAKE_HEADING.fullmatch(line):
+            continue
+        part, gap = [], False
+        for after in lines[at + 1:]:
+            if not after:
+                gap = True
+            elif not part and after.startswith("```"):
+                continue
+            elif after.startswith(("#", "```", "---", "RESULT:")) or (part and gap and not CONDITION_START.match(after)):
+                break
+            else:
+                part.append(after)
+                gap = False
+        yield part
+
+
 def grade(scenario, output):
     """Reasons the output fails the scenario's expectations; empty means pass."""
     exp = expectations(scenario)
@@ -178,7 +212,7 @@ def grade(scenario, output):
                for k, v in exp.items()):
         return ["scenario has no expect_* key that output must match (only empty lists, _lacks or _max_words keys), "
                 "so empty output would pass it"]
-    reasons = []
+    reasons = [f"At stake: {p}" for part in printed_at_stake_parts(output) for p in at_stake_problems(part)]
     lines = [l.strip() for l in output.splitlines()]
     at = 0
     for want in as_list(exp.get("expect_lines", [])):

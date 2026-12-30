@@ -16,6 +16,10 @@ from pathlib import Path
 
 PASS, FAIL, LOOK = "pass", "fail", "needs a look"
 SPLIT_HINT_UNITS = 8
+AT_STAKE_NAMES = {1: "access", 2: "data", 3: "merge", 4: "revert"}
+AT_STAKE_PART = re.compile(r"^## At stake[ \t]*$(.*?)(?=^#{1,6} |\Z)", re.M | re.S)
+AT_STAKE_LINE = re.compile(r"- (\d+) ([a-z]+):(.*)")
+NOT_PATHS = {"none", "tbd", "unknown", "n/a"}
 TICKET_FIELDS = ("blocked_by", "waits", "waiting", "lease")
 LINKED_FIELDS = ("blocked_by",)
 
@@ -166,6 +170,45 @@ def criteria_check(board, _repo):
     return PASS, f"{len(cs)} with a verify line"
 
 
+def at_stake_problem(line):
+    found = AT_STAKE_LINE.fullmatch(line)
+    if not found:
+        return f"not `- <number> <name>: <words> Paths: <paths>`, and `none` stands alone: {line!r}"
+    number, name, rest = int(found[1]), found[2], found[3]
+    if number not in AT_STAKE_NAMES:
+        return f"no condition {number}: they are 1 to 4"
+    if name != AT_STAKE_NAMES[number]:
+        return f"condition {number} is named `{AT_STAKE_NAMES[number]}`"
+    words, _, paths = rest.partition("Paths:")
+    if not re.search(r"[A-Za-z]", words):
+        return f"condition {number} has no words"
+    if not all(re.fullmatch(r"[^\s`]+", p) and p.lower() not in NOT_PATHS for p in map(str.strip, paths.split(","))):
+        return f"condition {number} has no path"
+    return None
+
+
+def at_stake_problems(lines):
+    if not lines:
+        return ["the `## At stake` part is empty"]
+    if lines == ["none"]:
+        return []
+    return [p for p in map(at_stake_problem, lines) if p]
+
+
+def at_stake(board, _repo):
+    t = board.ticket
+    if t.get("type") not in ("code", "bug"):
+        return PASS, "does not apply: not code or bug"
+    parts = AT_STAKE_PART.findall(t.get("description") or "")
+    if len(parts) != 1:
+        return FAIL, f"other: {'more than one' if parts else 'no'} `## At stake` part"
+    lines = [line.strip() for line in parts[0].splitlines() if line.strip()]
+    problems = at_stake_problems(lines)
+    if problems:
+        return FAIL, f"other: {'; '.join(problems)}"
+    return PASS, "none" if lines == ["none"] else f"{len(lines)} condition line(s)"
+
+
 def permissions(board, _repo):
     if not any(str(p).strip() for p in board.ticket.get("permissions") or []):
         return FAIL, "other: the permissions list is empty"
@@ -285,6 +328,7 @@ STEPS = [
     ("No loops", no_loops),
     ("Product and repository", product_and_repository),
     ("Criteria", criteria_check),
+    ("At stake", at_stake),
     ("Permissions", permissions),
     ("Estimate", estimate),
     ("Task: runbook", task_runbook),

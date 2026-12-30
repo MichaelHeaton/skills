@@ -11,6 +11,8 @@ TEXT = " ".join(RAW.split())
 ROLE = " ".join((ROOT / "roles" / "groomer.md").read_text(encoding="utf-8").split())
 SCENARIOS = json.loads((ROOT / "evals" / "groom" / "scenarios.json").read_text(encoding="utf-8"))
 OUTCOMES = {"groomed", "split", "handed back", "close"}
+AT_STAKE = (ROOT / "rules" / "at-stake.md").read_text(encoding="utf-8")
+ISSUE_SKILL = " ".join((ROOT / "skills" / "iris-tickets" / "SKILL.md").read_text(encoding="utf-8").split())
 
 
 class GroomSkill(unittest.TestCase):
@@ -53,6 +55,36 @@ class GroomSkill(unittest.TestCase):
         self.assertIn("Never repeat a call that writes", ROLE)
         self.assertIn("this role may repeat a failed read once", ROLE)
         self.assertIn("**Priority.** You cannot change it", ROLE)
+
+
+class AtStakePart(unittest.TestCase):
+    def test_the_skill_the_role_and_iris_tickets_link_the_one_description(self):
+        for name, text in (("groom", TEXT), ("groomer", ROLE), ("iris-tickets", ISSUE_SKILL)):
+            with self.subTest(name=name):
+                self.assertIn("## At stake", text)
+                self.assertIn("rules/at-stake.md", text)
+
+    def test_the_conditions_are_written_out_in_one_file_only(self):
+        conditions = re.findall(r"^[1-4]\. `[a-z]+`: (.+?)\.$", AT_STAKE, re.M)
+        self.assertEqual(len(conditions), 4)
+        for path in [*(ROOT / "skills").rglob("*.md"), *(ROOT / "roles").rglob("*.md")]:
+            text = " ".join(path.read_text(encoding="utf-8").split())
+            for condition in conditions:
+                with self.subTest(file=str(path.relative_to(ROOT)), condition=condition):
+                    self.assertNotIn(condition, text)
+
+    def test_the_part_comes_before_the_approval_and_a_change_needs_a_new_one(self):
+        self.assertIn("Write it before the ticket is approved", TEXT)
+        self.assertIn("a change to it afterwards needs a new approval", TEXT)
+
+    def test_a_groomer_that_cannot_write_descriptions_still_grooms(self):
+        self.assertIn("A missing part is not a reason to hand the ticket back", ROLE)
+
+    def test_scenarios_cover_an_access_change_and_a_text_fix(self):
+        parts = {s["expect_at_stake"]: s for s in SCENARIOS if "expect_at_stake" in s}
+        self.assertEqual(sorted(parts), ["1", "none"])
+        self.assertIn("- 1 access:", parts["1"]["expect_part_has"])
+        self.assertIn("## At stake\nnone", parts["none"]["expect_part_has"])
 
 
 class GroomScenarios(unittest.TestCase):

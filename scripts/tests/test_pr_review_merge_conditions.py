@@ -72,6 +72,14 @@ class WhoWritesIt(unittest.TestCase):
             self.assertIn(f"| {name} |", section)
         self.assertIn("When unsure, answer yes", section)
 
+    def test_each_name_points_to_its_condition_in_the_at_stake_rule(self):
+        rule = re.findall(r"^[1-4]\. `([a-z]+)`:", read("rules/at-stake.md"), re.M)
+        section = flat(re.search(r"^## Merge conditions line\n(.*?)(?=^## )", LAYOUT, re.S | re.M).group(1))
+        self.assertIn("(../rules/at-stake.md)", section)
+        for number, (name, condition) in enumerate(zip(NAMES, rule, strict=True), 1):
+            with self.subTest(name):
+                self.assertIn(f"| {name} | {number} {condition} |", section)
+
     def test_every_reviewer_prompt_asks_for_the_line_and_yes_when_unsure(self):
         for rel in ("roles/pr-reviewer.md", "profiles/routines/pr-reviewer.md"):
             with self.subTest(rel):

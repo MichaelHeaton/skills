@@ -8,6 +8,10 @@
 
 [rules/standing-rules.md](rules/standing-rules.md) is how work is done in every repo, by people and agents alike. Each line names what enforces it. Lessons go there or into a check, never only into an agent's memory. Checked by `python3 -m unittest scripts.tests.test_standing_rules`.
 
+## At stake
+
+[rules/at-stake.md](rules/at-stake.md) is the `## At stake` part of a code or bug ticket: the four conditions and the exact format. The groom skill, the groomer role and the iris-tickets skill link to it, and `scripts/groom_check.py` checks it.
+
 ## Reason classes
 
 [rules/reason-classes.md](rules/reason-classes.md) is the one list of reason classes an agent names when it hands a ticket back (the Go Tickets spec's list, word for word), how the hand-back is written, and the friction note when a class repeats. The groom skill and the groomer and coder roles use it. Checked by `python3 -m unittest scripts.tests.test_reason_classes`.
@@ -97,6 +101,10 @@ A role is tested the same way: `evals/<role>/` scenarios run against `roles/<rol
 routine instead: its scenarios run against `profiles/routines/<role>.md` plus the files that prompt reads
 (`ROUTINE_REFERENCES` in the script), and a change to any of those selects the role's scenarios. Name the allowed values of a `RESULT` key in the
 scenario's `prompt`, so a correct answer is not failed for its wording.
+
+A skill's frontmatter takes `reads: [...]` the same way, and a change to a listed file selects every skill and role that
+lists it. Wherever an output prints a `## At stake` part, the part must
+be in the format of [rules/at-stake.md](rules/at-stake.md), or the run fails.
 
 A single string counts as a one-item list for `expect_lines`, `_has` and `_lacks`. A scenario fails unless it has at
 least one expectation the output must match (only `_lacks` or `_max_words` keys or empty lists would pass on empty

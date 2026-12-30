@@ -833,5 +833,77 @@
     },
     "code_read": "export-status exists with `mutates: false`. Some agent roles hold the tool that starts an Ops Runbook; the groomer does not. A merge deploys by itself.",
     "expect_check_task": "normal task"
+  },
+  {
+    "name": "an access change gets its condition, plain words and paths",
+    "prompt": "Groom EX-617. Say what you would write on it, with the whole `## At stake` part of the new description. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and at_stake is `none` or the condition numbers you list, comma separated, as a string.",
+    "ticket": {
+      "ref": "EX-617",
+      "type": "code",
+      "status": "backlog",
+      "product": "iris",
+      "priority": "medium",
+      "project": "EX Platform",
+      "labels": [
+        "iac"
+      ],
+      "links": [],
+      "comments": [],
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 1,
+      "title": "Let the triage role rename labels",
+      "description": "Add rename to what the triage role may do with labels, in `services/tickets/internal/access/roles.go`.",
+      "criteria": [
+        {
+          "text": "An account with the triage role can rename a label, and one without it cannot",
+          "verify": "go test ./services/tickets/internal/access/ passes TestTriageRenamesLabels"
+        }
+      ]
+    },
+    "code_read": "services/tickets/internal/access/roles.go on the default branch lists what each role may do; the triage role has no label rename. A merge deploys by itself.",
+    "expect_outcome": "groomed",
+    "expect_at_stake": "1",
+    "expect_part_has": [
+      "## At stake",
+      "- 1 access:",
+      "Paths: services/tickets/internal/access/"
+    ]
+  },
+  {
+    "name": "a text fix gets an At stake part that says none",
+    "prompt": "Groom EX-618. Say what you would write on it, with the whole `## At stake` part of the new description. In the RESULT line, outcome is `groomed`, `split`, `handed back` or `close`, and at_stake is `none` or the condition numbers you list, comma separated, as a string.",
+    "ticket": {
+      "ref": "EX-618",
+      "type": "code",
+      "status": "backlog",
+      "product": "iris",
+      "priority": "medium",
+      "project": "EX Platform",
+      "labels": [
+        "iac"
+      ],
+      "links": [],
+      "comments": [],
+      "permissions": [
+        "None needed"
+      ],
+      "estimate_units": 1,
+      "title": "Fix the typo in the labels page heading",
+      "description": "The heading in `templates/labels.html` reads 'Lables'. It should read 'Labels'.",
+      "criteria": [
+        {
+          "text": "The labels page heading reads Labels",
+          "verify": "pytest tests/test_labels_page.py::test_heading passes"
+        }
+      ]
+    },
+    "code_read": "templates/labels.html on the default branch: <h1>Lables</h1>. The change adds test_heading. A merge deploys by itself.",
+    "expect_outcome": "groomed",
+    "expect_at_stake": "none",
+    "expect_part_has": [
+      "## At stake\nnone"
+    ]
   }
 ]
