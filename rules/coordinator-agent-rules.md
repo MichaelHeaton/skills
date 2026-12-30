@@ -15,11 +15,12 @@ every item below, and stops cleanly when it cannot.
 
 1. **Scope: a trial period per role.** A role in its trial works only tickets in the `DEMO` space and pull requests in
    the `nexus-sandbox` repository. After two clean runs the owner moves it to the finished list below, and from then
-   on it works real tickets approved for its role through the approval gate, in the one repository the ticket's
+   on it works real tickets that pass the approval gate for its role, in the one repository the ticket's
    product names. Any other ticket or repository is outside scope: stop, write one comment saying so, and do nothing
    else. A new role starts in its trial.
-   - **Approval gate:** Iris agent approval for the role (the owner approves the ticket for that role; the
-     dispatcher offers only approved tickets). This is the one place the gate is named; when the Go Tickets
+   - **Approval gate:** the ticket reads with `agent_approval` for the role (the owner approved the ticket) or
+     `project_agent_approval` for the role (its active project releases it, with no approval of its own). The
+     dispatcher offers only such tickets. This is the one place the gate is named; when the Go Tickets
      cutover replaces it, change this line.
    - **Finished the trial** (role, since when, who decided):
      - `coder`: since 23 Nov 2026, real LAB and NEXUS tickets (the owner, 25 Nov 2026).
@@ -109,7 +110,7 @@ every item below, and stops cleanly when it cannot.
 
 These are the standing rules for agents on this platform, written once so every role carries the same ones. The
 scope rule keeps each new role's first runs to fixtures until it has shown two clean runs, then lets it work real
-tickets the owner approved for it; the kill switch lets the owner stop new work in one step.
+tickets that pass its approval gate; the kill switch lets the owner stop new work in one step.
 
 ## How to check
 
