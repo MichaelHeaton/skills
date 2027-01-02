@@ -3,7 +3,7 @@
 
   update_eval.py cook-time --current 1.4.2 --target 1.5.0 --risk medium [--bump minor] [--config PATH]
       Prints the bump class, the recommended cook time and the mitigations the config requires, by the rule in
-      SKILL.md step 5, so a person or a test can check an evaluation. All numbers come from the config (default:
+      SKILL.md, so a person or a test can check an evaluation. All numbers come from the config (default:
       ../config.json).
 
   update_eval.py check-comment FILE
