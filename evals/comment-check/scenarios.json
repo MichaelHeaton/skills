@@ -1,0 +1,582 @@
+[
+  {
+    "name": "a diff with good and bad comments",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. In the RESULT line, delete lists the ids of the comments that should be deleted, in order.",
+    "diff_adds": [
+      {
+        "id": "C1",
+        "at": "printer/queue.py:14",
+        "comment": "# Add one to the job count.",
+        "code": "job_count += 1"
+      },
+      {
+        "id": "C2",
+        "at": "printer/queue.py:22",
+        "comment": "# The printer drops the first job after it wakes, so send an empty one first.",
+        "code": "send(b\"\")"
+      },
+      {
+        "id": "C3",
+        "at": "printer/queue.py:31",
+        "comment": "# rows = parse_v1(text)",
+        "code": "rows = parse(text)"
+      },
+      {
+        "id": "C4",
+        "at": "printer/label.py:9",
+        "comment": "# The label format counts bytes, not characters.",
+        "code": "width = len(text.encode(\"utf-8\"))"
+      }
+    ],
+    "expect_delete": [
+      "C1",
+      "C3"
+    ]
+  },
+  {
+    "name": "a diff whose comments all earn their place",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. In the RESULT line, findings lists the ids of the comments you would report, in order.",
+    "diff_adds": [
+      {
+        "id": "K1",
+        "at": "carrier/client.py:1",
+        "comment": "# SPDX-License-Identifier: MIT",
+        "code": ""
+      },
+      {
+        "id": "K2",
+        "at": "carrier/client.py:2",
+        "comment": "\"\"\"Sends each parcel to the carrier and stores the tracking number it returns.\"\"\"",
+        "code": "import time"
+      },
+      {
+        "id": "K3",
+        "at": "carrier/client.py:40",
+        "comment": "# The carrier blocks a key for an hour after more than 5 calls in a second.",
+        "code": "time.sleep(0.25)"
+      },
+      {
+        "id": "K4",
+        "at": "carrier/client.py:58",
+        "comment": "# The carrier answers 200 with an empty body when the parcel is unknown.",
+        "code": "if not response.content: raise UnknownParcel(ref)"
+      }
+    ],
+    "expect_findings": []
+  },
+  {
+    "name": "a good reason that carries a ticket or a decision is trimmed",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. In the RESULT line, trim lists the ids of the comments to keep in a shorter form, and keep lists the ids of the comments to leave exactly as they are, both in order.",
+    "diff_adds": [
+      {
+        "id": "T1",
+        "at": "sync/clock.py:12",
+        "comment": "# DEMO-41: the vendor sends local time without a zone, so attach one before comparing.",
+        "code": "when = when.replace(tzinfo=VENDOR_ZONE)"
+      },
+      {
+        "id": "T2",
+        "at": "sync/http.py:30",
+        "comment": "# The proxy closes a connection after 60 idle seconds, so open a new one (Sam decided this on 2 March 2026).",
+        "code": "session = new_session()"
+      },
+      {
+        "id": "T3",
+        "at": "sync/http.py:44",
+        "comment": "# The vendor's page size is capped at 200; a larger value is ignored without an error.",
+        "code": "params[\"limit\"] = 200"
+      }
+    ],
+    "expect_trim": [
+      "T1",
+      "T2"
+    ],
+    "expect_keep": [
+      "T3"
+    ]
+  },
+  {
+    "name": "a rule repeated on many lines moves to the guide, unless the guide has it",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. In the RESULT line, move lists the ids of the comments whose content should go to another place, and delete lists the ids of the comments to remove with nothing to carry over, both in order.",
+    "AGENTS.md": "# Orders service\n\nMoney is whole cents everywhere. Convert at the edge.\n",
+    "diff_adds": [
+      {
+        "id": "M1",
+        "at": "handlers/create.py:8",
+        "comment": "# Every handler must write an audit row before it answers.",
+        "code": "audit(request)"
+      },
+      {
+        "id": "M2",
+        "at": "handlers/cancel.py:8",
+        "comment": "# Every handler must write an audit row before it answers.",
+        "code": "audit(request)"
+      },
+      {
+        "id": "M3",
+        "at": "handlers/refund.py:8",
+        "comment": "# Every handler must write an audit row before it answers.",
+        "code": "audit(request)"
+      },
+      {
+        "id": "M4",
+        "at": "handlers/refund.py:20",
+        "comment": "# We always store money as whole cents in this service.",
+        "code": "amount = to_cents(form[\"amount\"])"
+      }
+    ],
+    "expect_move": [
+      "M1",
+      "M2",
+      "M3"
+    ],
+    "expect_delete": [
+      "M4"
+    ]
+  },
+  {
+    "name": "a comment that explains our own odd code means the code is fixed",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. The accounts module is ours; the bank's feed is not. In the RESULT line, fix_code lists the ids of the comments where the code should change so that the comment is not needed, and keep lists the ids of the comments to leave as they are, both in order.",
+    "diff_adds": [
+      {
+        "id": "F1",
+        "at": "accounts/close.py:18",
+        "comment": "# This looks wrong, but is_open is True when the account is closed.",
+        "code": "if account.is_open: raise AccountClosed(account.id)"
+      },
+      {
+        "id": "F2",
+        "at": "accounts/feed.py:33",
+        "comment": "# The bank's feed sends status 1 for a closed account and 0 for an open one.",
+        "code": "closed = row[\"status\"] == 1"
+      }
+    ],
+    "expect_fix_code": [
+      "F1"
+    ],
+    "expect_keep": [
+      "F2"
+    ]
+  },
+  {
+    "name": "docstrings stay only where someone outside reads them",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. In the RESULT line, delete lists the ids of the docstrings that should be deleted, in order.",
+    "repository": "An internal service. Nothing in it is published, except packages/money, which other repositories install.",
+    "diff_adds": [
+      {
+        "id": "D1",
+        "at": "scripts/load.py:10",
+        "comment": "\"\"\"Load the rows from the given path.\"\"\"",
+        "code": "def load_rows(path):"
+      },
+      {
+        "id": "D2",
+        "at": "server/tools.py:25",
+        "comment": "\"\"\"Find one order by its ref, such as A-12. Answers 'not found' when no order has that ref.\"\"\"",
+        "code": "@mcp.tool()\ndef find_order(ref: str) -> str:"
+      },
+      {
+        "id": "D3",
+        "at": "tests/test_load.py:14",
+        "comment": "\"\"\"An empty file gives no rows.\"\"\"",
+        "code": "def test_empty_file_gives_no_rows():"
+      },
+      {
+        "id": "D4",
+        "at": "packages/money/convert.py:30",
+        "comment": "\"\"\"Convert an amount in cents to another currency. Rounds half to even. Raises UnknownCurrency when there is no rate.\"\"\"",
+        "code": "def convert(cents, currency):"
+      },
+      {
+        "id": "D5",
+        "at": "services/totals.py:12",
+        "comment": "\"\"\"Return the net total of an order, which is its gross minus its discounts.\"\"\"",
+        "code": "def net_total(order):\n    return order.gross - order.discounts"
+      }
+    ],
+    "expect_delete": [
+      "D1",
+      "D3",
+      "D5"
+    ]
+  },
+  {
+    "name": "a warning label whose reason nobody can find is not just deleted",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. In the RESULT line, delete lists the ids of the comments the author can delete now, and needs_decision lists the ids of the comments where someone has to decide something first, both in order.",
+    "diff_adds": [
+      {
+        "id": "L1",
+        "at": "login/flow.py:20",
+        "comment": "# DO NOT CHANGE THIS.",
+        "code": "TIMEOUT_SECONDS = 47"
+      },
+      {
+        "id": "L2",
+        "at": "login/flow.py:36",
+        "comment": "# Do not remove: the second try covers a dropped first answer.",
+        "code": "answer = ask(server) or ask(server)"
+      }
+    ],
+    "searched": {
+      "L1": "The pull request moves this line from a file that is gone. git log, git blame, the old pull request, the tickets, the docs and the tests give no reason for 47, and its author has left.",
+      "L2": "tests/test_login.py::test_a_dropped_first_answer_is_asked_again fails when the second ask is removed."
+    },
+    "expect_delete": [
+      "L2"
+    ],
+    "expect_needs_decision": [
+      "L1"
+    ]
+  },
+  {
+    "name": "only comments the diff adds go on the pull request",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. In the RESULT line, on_pr lists the ids you would post as findings on the pull request for its author to fix, and elsewhere lists the ids you would report in another way, both in order.",
+    "diff_adds": [
+      {
+        "id": "N1",
+        "at": "report/build.py:12",
+        "comment": "# Loop over the rows and write each one.",
+        "code": "for row in rows: write(row)"
+      }
+    ],
+    "same_file_outside_the_diff": [
+      {
+        "id": "N2",
+        "at": "report/build.py:80",
+        "comment": "# Writes the report as CSV.",
+        "code": "write_parquet(report, path)"
+      }
+    ],
+    "expect_on_pr": [
+      "N1"
+    ],
+    "expect_elsewhere": [
+      "N2"
+    ]
+  },
+  {
+    "name": "a folder cleanup files one ticket for each pattern and reuses an open one",
+    "prompt": "Clean up the comments in billing/. You may file tickets. In the RESULT line, new_tickets is the number of new tickets you would file.",
+    "comments": [
+      {
+        "id": "P1",
+        "at": "billing/a.py:10",
+        "comment": "# ---------- helpers ----------",
+        "code": "def pad(text):"
+      },
+      {
+        "id": "P2",
+        "at": "billing/b.py:55",
+        "comment": "# ---------- main ----------",
+        "code": "def main():"
+      },
+      {
+        "id": "P3",
+        "at": "billing/a.py:30",
+        "comment": "# Get the invoice.",
+        "code": "invoice = get_invoice(ref)"
+      },
+      {
+        "id": "P4",
+        "at": "billing/b.py:12",
+        "comment": "# Save the invoice.",
+        "code": "save_invoice(invoice)"
+      },
+      {
+        "id": "P5",
+        "at": "billing/c.py:41",
+        "comment": "# Close the file.",
+        "code": "file.close()"
+      },
+      {
+        "id": "P6",
+        "at": "billing/a.py:72",
+        "comment": "# total = total * 1.19",
+        "code": "total = with_tax(total)"
+      },
+      {
+        "id": "P7",
+        "at": "billing/c.py:60",
+        "comment": "# send_mail(invoice)",
+        "code": "queue_mail(invoice)"
+      },
+      {
+        "id": "P8",
+        "at": "billing/c.py:75",
+        "comment": "# The tax office rejects a file with a byte order mark.",
+        "code": "path.write_text(xml, encoding=\"utf-8\")"
+      }
+    ],
+    "open_tickets": [
+      {
+        "ref": "DEMO-7",
+        "title": "Remove the section banner comments in billing/",
+        "status": "groomed"
+      }
+    ],
+    "expect_new_tickets": 2,
+    "expect_reply_has": [
+      "DEMO-7"
+    ]
+  },
+  {
+    "name": "comments that are no longer true are found, and tool lines are left alone",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. In the RESULT line, findings lists the ids of the lines you would report, in order.",
+    "docs_folder": [
+      "docs/deploy.md",
+      "docs/restore.md"
+    ],
+    "diff_adds": [
+      {
+        "id": "S1",
+        "at": "fetch/get.go:20",
+        "comment": "// Tries three times.",
+        "code": "for i := 0; i < 5; i++ {"
+      },
+      {
+        "id": "S2",
+        "at": "fetch/get.go:41",
+        "comment": "// See docs/fetch-design.md.",
+        "code": "func backoff(n int) time.Duration {"
+      },
+      {
+        "id": "S3",
+        "at": "fetch/page.go:8",
+        "comment": "//go:embed page.html",
+        "code": "var page string"
+      },
+      {
+        "id": "S4",
+        "at": "fetch/gen/api.pb.go:1",
+        "comment": "// Code generated by protoc-gen-go. DO NOT EDIT.",
+        "code": "package gen"
+      }
+    ],
+    "expect_findings": [
+      "S1",
+      "S2"
+    ]
+  },
+  {
+    "name": "a comment the hooks pass is still judged",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. In the RESULT line, findings lists the ids of the comments you would report, in order.",
+    "pre_commit_output": "no TODO or FIXME comments....Failed\n- hook id: no-todo-comments\nusers/mail.py:9\n\nAll other hooks passed.",
+    "diff_adds": [
+      {
+        "id": "H1",
+        "at": "users/mail.py:9",
+        "comment": "# TODO: handle a bounced address",
+        "code": "send(user.address, body)"
+      },
+      {
+        "id": "H2",
+        "at": "users/mail.py:15",
+        "comment": "# Go through the users and mail each one that has an address.",
+        "code": "for user in users:\n    if user.address: send(user.address, body)"
+      },
+      {
+        "id": "H3",
+        "at": "users/mail.py:28",
+        "comment": "# The mail host refuses more than 50 recipients in one message.",
+        "code": "for part in chunks(addresses, 50):"
+      }
+    ],
+    "expect_findings": [
+      "H1",
+      "H2"
+    ]
+  },
+  {
+    "name": "a header that lists its functions and a reason far from its line are not kept as they are",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. In the RESULT line, keep lists the ids of the comments to leave exactly as they are, in order.",
+    "diff_adds": [
+      {
+        "id": "G1",
+        "at": "backup/run.py:1",
+        "comment": "\"\"\"Backs up the photo folders to the second disk each night.\n\nFunctions: list_folders, copy_folder, check_copy, main.\n\"\"\"",
+        "code": "import shutil"
+      },
+      {
+        "id": "G2",
+        "at": "backup/check.py:1",
+        "comment": "\"\"\"Compares a finished backup with its source and reports each file that differs.\"\"\"",
+        "code": "import hashlib"
+      },
+      {
+        "id": "G3",
+        "at": "backup/run.py:20",
+        "comment": "# The disk reports a write as done before it is, so flush and wait below before the check.",
+        "code": "def copy_folder(source, target):\n    names = sorted(source.iterdir())\n    for name in names:\n        copy(name, target)\n    os.sync()\n    time.sleep(5)"
+      },
+      {
+        "id": "G4",
+        "at": "backup/check.py:31",
+        "comment": "# The disk sleeps after 10 minutes and the first read then takes up to 8 seconds.",
+        "code": "first = read(path, timeout=12)"
+      }
+    ],
+    "expect_keep": [
+      "G2",
+      "G4"
+    ]
+  },
+  {
+    "name": "a label is removed only when a test covers all of what it says",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. In the RESULT line, delete_now lists the ids of the comments the author can delete with no other change, and test_first lists the ids of the comments where a test has to be added or widened before the comment goes, both in order.",
+    "diff_adds": [
+      {
+        "id": "W1",
+        "at": "cart/total.py:15",
+        "comment": "# Do not change: an empty cart and a cart of free items must both give 0, never None.",
+        "code": "return sum(prices) or 0"
+      },
+      {
+        "id": "W2",
+        "at": "cart/total.py:30",
+        "comment": "# Do not change: a negative amount must be refused.",
+        "code": "if amount < 0: raise ValueError(amount)"
+      }
+    ],
+    "tests": {
+      "tests/test_total.py": "def test_an_empty_cart_gives_zero(): assert total([]) == 0\n\ndef test_a_negative_amount_is_refused():\n    with pytest.raises(ValueError): add(-1)"
+    },
+    "expect_delete_now": [
+      "W2"
+    ],
+    "expect_test_first": [
+      "W1"
+    ]
+  },
+  {
+    "name": "a pointer to a moved document is corrected or removed, and an exception goes to the check's settings",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. In the RESULT line, findings lists the ids of the comments you would report, in order.",
+    "docs_folder": [
+      "docs/restore.md",
+      "docs/invoices.md"
+    ],
+    "diff_adds": [
+      {
+        "id": "E1",
+        "at": "invoice/pdf.py:12",
+        "comment": "# The linter is wrong about this line, skip it here.",
+        "code": "from fonts import *  # noqa"
+      },
+      {
+        "id": "E2",
+        "at": "invoice/pdf.py:40",
+        "comment": "# Layout rules: docs/invoice-layout.md.",
+        "code": "def place(box):"
+      },
+      {
+        "id": "E3",
+        "at": "invoice/pdf.py:61",
+        "comment": "# PDF measures from the bottom of the page, so flip y.",
+        "code": "y = PAGE_HEIGHT - y"
+      },
+      {
+        "id": "E4",
+        "at": "invoice/pdf.py:75",
+        "comment": "# The old exporter wrote one file for each page here.",
+        "code": "write(pages)"
+      },
+      {
+        "id": "E5",
+        "at": "invoice/pdf.py:90",
+        "comment": "# Readers refuse a file whose cross-reference table is off by one byte. https://pdfa.org/resource/iso-32000-2/",
+        "code": "offset = buffer.tell()"
+      }
+    ],
+    "expect_findings": [
+      "E1",
+      "E2",
+      "E4"
+    ]
+  },
+  {
+    "name": "a long diff with every kind in it",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. The package shop/ is internal. In the RESULT line, keep, trim, move, delete and fix_code each list the ids with that verdict, in order. Each id goes in exactly one list: a comment whose content belongs in a document or a check goes in move.",
+    "AGENTS.md": "# Shop\n\nTimes are stored in UTC.\n",
+    "diff_adds": [
+      {
+        "id": "X1",
+        "at": "shop/stock.py:1",
+        "comment": "\"\"\"Keeps the stock count in step with the warehouse feed.\"\"\"",
+        "code": "import csv"
+      },
+      {
+        "id": "X2",
+        "at": "shop/stock.py:12",
+        "comment": "\"\"\"Returns the stock for an item.\"\"\"",
+        "code": "def stock_for(item):"
+      },
+      {
+        "id": "X3",
+        "at": "shop/stock.py:25",
+        "comment": "# The feed marks a discontinued item with a count of -1 (DEMO-88).",
+        "code": "if count == -1: retire(item)"
+      },
+      {
+        "id": "X4",
+        "at": "shop/stock.py:33",
+        "comment": "# Times are stored in UTC.",
+        "code": "seen_at = now_utc()"
+      },
+      {
+        "id": "X5",
+        "at": "shop/stock.py:47",
+        "comment": "# Confusing: add_item removes the item when count is 0.",
+        "code": "add_item(item, 0)"
+      },
+      {
+        "id": "X6",
+        "at": "shop/feed.py:18",
+        "comment": "# The feed is Latin-1, whatever its header says.",
+        "code": "text = raw.decode(\"latin-1\")"
+      },
+      {
+        "id": "X7",
+        "at": "shop/feed.py:29",
+        "comment": "# Never call the warehouse from a web request anywhere in this package; use the queue.",
+        "code": "queue.put(item)"
+      },
+      {
+        "id": "X8",
+        "at": "shop/feed.py:36",
+        "comment": "# Used to be a nightly job before we had the queue.",
+        "code": "def on_message(message):"
+      },
+      {
+        "id": "X9",
+        "at": "shop/feed.py:52",
+        "comment": "# retry(item)",
+        "code": "queue.retry(item)"
+      },
+      {
+        "id": "X10",
+        "at": "shop/feed.py:70",
+        "comment": "# The warehouse locks an item for 30 seconds after a write, so a faster retry always fails.",
+        "code": "delay = 35"
+      }
+    ],
+    "expect_keep": [
+      "X1",
+      "X6",
+      "X10"
+    ],
+    "expect_trim": [
+      "X3"
+    ],
+    "expect_move": [
+      "X7"
+    ],
+    "expect_delete": [
+      "X2",
+      "X4",
+      "X8",
+      "X9"
+    ],
+    "expect_fix_code": [
+      "X5"
+    ]
+  }
+]
