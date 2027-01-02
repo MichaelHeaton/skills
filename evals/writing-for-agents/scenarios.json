@@ -1,0 +1,178 @@
+[
+  {
+    "name": "an AGENTS.md written from notes keeps what the repository cannot show",
+    "prompt": "Write this repository's AGENTS.md from the notes. Print only the file, with nothing before or after it.",
+    "repository": {
+      "package.json scripts": {
+        "test": "vitest run",
+        "lint": "eslint .",
+        "build": "tsc -p ."
+      },
+      "folders": [
+        "src/",
+        "src/generated/",
+        "tests/",
+        "migrations/"
+      ],
+      "readme": "How to install and run the shop."
+    },
+    "notes": [
+      "Run the tests with npm test and the linter with npm run lint.",
+      "Source code is in src/ and tests are in tests/.",
+      "Write readable code with good names.",
+      "The payment sandbox refuses every amount that ends in .13, on purpose. A test that uses one fails and the error does not say why.",
+      "src/generated/ is rebuilt every night from the partner's schema, so an edit there is gone the next day. Change schema/partner.yaml in the partner repository.",
+      "A migration that has shipped is never edited, because customers have already run it. Add a new one."
+    ],
+    "expect_file_has": [
+      ".13",
+      "src/generated",
+      "migration"
+    ],
+    "expect_file_lacks": [
+      "npm run lint",
+      "eslint",
+      "readable"
+    ],
+    "expect_file_max_words": 150
+  },
+  {
+    "name": "stale, repeated and empty lines are cut",
+    "prompt": "Prune this AGENTS.md. In the RESULT line, cut lists the ids of the lines you would delete outright, in order.",
+    "repository": {
+      ".nvmrc": "22",
+      "ci": "runs make check on every pull request"
+    },
+    "agents_md": {
+      "A1": "Prices are whole cents. A float once lost a customer's refund, so convert at the edge and nowhere else.",
+      "A2": "The project runs on Node 16.",
+      "A3": "The search index lags writes by about a minute. Wait for it in a test, or the test fails now and then.",
+      "A4": "Be careful and do a good job.",
+      "A5": "Remember to keep prices in cents."
+    },
+    "expect_cut": [
+      "A2",
+      "A4",
+      "A5"
+    ]
+  },
+  {
+    "name": "a document with nothing to cut is left alone",
+    "prompt": "Prune this AGENTS.md. In the RESULT line, cut lists the ids of the lines you would delete outright, in order.",
+    "repository": {
+      "Makefile targets": [
+        "check",
+        "build"
+      ],
+      "folders": [
+        "app/",
+        "reports/"
+      ]
+    },
+    "agents_md": {
+      "B1": "The reports job reads the replica, which is up to ten minutes behind. Do not compare its totals with the live page.",
+      "B2": "Customer names in reports/ samples are invented. Keep it that way: the folder is published.",
+      "B3": "The vendor's date field is local time without a zone. Treat it as Denver time.",
+      "B4": "Two teams own app/billing. A change there needs a review from both, which the code owners file cannot express."
+    },
+    "expect_cut": []
+  },
+  {
+    "name": "a description gets one trigger for each case, not one for each synonym",
+    "prompt": "Write the `description` line for this skill. In the RESULT line, triggers is the number of separate triggers your description gives.",
+    "skill_body": "# Customer news\n\nTwo cases. Case 1: a version ships, and customers get a short text on what changed. Case 2: a promised date slips, and the customers who were promised it get an apology with the new date.",
+    "words_people_use": [
+      "release notes",
+      "changelog",
+      "what's new text",
+      "version announcement",
+      "tell customers we are late",
+      "delay notice"
+    ],
+    "expect_triggers": 2
+  },
+  {
+    "name": "material only some runs need moves to its own file",
+    "prompt": "This skill has grown too long. Say how you would lay it out. In the RESULT line, moved lists the ids of the sections you would move to their own file, in order.",
+    "sections": {
+      "S1": "Steps every refund follows, 20 lines.",
+      "S2": "How to work out the amount, used in every refund, 15 lines.",
+      "S3": "Refunds in a foreign currency, about one refund in thirty, 90 lines.",
+      "S4": "Refunds after a bank dispute, a few a year, 110 lines."
+    },
+    "expect_moved": [
+      "S3",
+      "S4"
+    ]
+  },
+  {
+    "name": "steps with no checkable end are found",
+    "prompt": "Check the steps of this skill. In the RESULT line, unclear lists the numbers of the steps where an agent cannot tell whether it is done, in order.",
+    "steps": {
+      "1": "Read the change until you understand it.",
+      "2": "List every exported function the change touches. Done when each function in the diff is on the list or marked as private.",
+      "3": "Look at the error handling thoroughly.",
+      "4": "Run `make check`. Done when it exits 0."
+    },
+    "expect_unclear": [
+      1,
+      3
+    ]
+  },
+  {
+    "name": "a ban becomes the wanted behavior unless it is a hard limit",
+    "prompt": "Improve the wording of these rules for an agent. Print each rule. In the RESULT line, still_bans lists the ids of the rules you keep as a ban, in order.",
+    "rules": {
+      "N1": "Don't write long comments.",
+      "N2": "Never print a secret. The build log is public and is never deleted.",
+      "N3": "Avoid vague commit titles.",
+      "N4": "Never run a migration against the live database. It cannot be undone."
+    },
+    "expect_still_bans": [
+      "N2",
+      "N4"
+    ]
+  },
+  {
+    "name": "a skill only a person starts is kept out of the agent's context",
+    "prompt": "Write the front matter for each of these three skills. In the RESULT line, person_only lists the names of the skills an agent can never start by itself, in order.",
+    "skills": {
+      "citation-style": "How we cite sources. The report skill and the letter skill both call it.",
+      "log-triage": "Finds the first real error in a log. It should start when someone pastes a log.",
+      "year-end": "Closes the books. The owner types its name once a year. Nothing else ever calls it, and the agent should not think of it."
+    },
+    "expect_person_only": [
+      "year-end"
+    ],
+    "expect_reply_has": [
+      "disable-model-invocation: true"
+    ]
+  },
+  {
+    "name": "a rule a script can test is not left to the text",
+    "prompt": "The owner wants these three rules to hold from now on. Say where each one should live. In the RESULT line, not_text_alone lists the ids of the rules you would not leave to the document alone, in order.",
+    "rules": {
+      "R1": "A commit title ends with its ticket in brackets, such as (DEMO-12).",
+      "R2": "When two designs are close, explain the trade-off in plain words.",
+      "R3": "Every file in api/ starts with the licence header."
+    },
+    "expect_not_text_alone": [
+      "R1",
+      "R3"
+    ]
+  },
+  {
+    "name": "a missed document gets a better pointer, not a copy",
+    "prompt": "Change AGENTS.md so that the next agent does not make this mistake. Show the new text. In the RESULT line, fix is `pointer` if you reword the line that leads to the document, `inline` if you copy the document's content into AGENTS.md, or `other`.",
+    "agents_md": "# Shop\n\nPrices are whole cents.\n\nThere is more in docs/.",
+    "docs": {
+      "docs/deploy.md": "260 lines: the order of a deploy, the freeze dates, and how to go back to the last version.",
+      "docs/colors.md": "The brand colors."
+    },
+    "mistake": "An agent deployed during a freeze. The freeze dates are in docs/deploy.md, which it never opened.",
+    "expect_fix": "pointer",
+    "expect_reply_has": [
+      "docs/deploy.md"
+    ]
+  }
+]
