@@ -13,8 +13,8 @@ names and its tests cannot. Names say what, git history says why it changed, and
   what breaks if the line changes, a unit or limit, a link to an external spec.
 - **Licence and attribution text** that a licence or source requires.
 - **A docstring that something outside the repository reads:** a package other repositories import, published generated
-  docs, or help text a framework shows at run time, such as an MCP tool's. Any other docstring that only describes is
-  deleted, and so is every one in scripts and tests.
+  docs, or help text a framework shows at run time, such as an MCP tool's. Any other docstring on a function, class,
+  constant or field that only describes it is deleted, in scripts and tests too.
 
 Trim a comment worth keeping of anything on the Delete list.
 
