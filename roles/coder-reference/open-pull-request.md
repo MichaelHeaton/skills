@@ -17,7 +17,7 @@ someone else opened it, comment once on its ticket, if it names one, with
 ```bash
 gh api repos/<owner>/<repo>/pulls/<n> --jq '.head.sha, .head.ref, .base.ref, .mergeable, .mergeable_state'
 gh api repos/<owner>/<repo>/compare/<base>...<head sha> --jq .behind_by
-gh api --paginate repos/<owner>/<repo>/pulls/<n>/reviews --jq '.[] | select(.user.login=="michaelheaton-pr-reviewer[bot]") | .commit_id[:12] + " " + (.body | [scan("(?m)^Verdict: [a-z ]+")] | last // "no verdict")'
+gh api --paginate repos/<owner>/<repo>/pulls/<n>/reviews --jq '.[] | select(.user.login=="michaelheaton-pr-reviewer[bot]") | (([(.body // "") | scan("<!-- pr-reviewed-commit: ([0-9a-f]{40}) -->")] | last | .[0]?) // .commit_id)[:12] + " " + (.body | [scan("(?m)^Verdict: [a-z ]+")] | last // "no verdict")'
 gh api --paginate repos/<owner>/<repo>/pulls/<n>/commits --jq '.[] | .sha[:12] + " " + (.parents | length | tostring)'
 gh api repos/<owner>/<repo>/commits/<sha>/check-runs
 gh api repos/<owner>/<repo>/commits/<sha>/status

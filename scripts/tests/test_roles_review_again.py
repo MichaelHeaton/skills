@@ -12,17 +12,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ROLE = " ".join((ROOT / "roles" / "pr-reviewer.md").read_text().split())
 MANAGED = " ".join((ROOT / "profiles" / "managed-agents" / "agents" / "pr-reviewer.md").read_text().split())
+ROUTINE = " ".join((ROOT / "profiles" / "routines" / "pr-reviewer.md").read_text().split())
+CODER = (ROOT / "roles" / "coder-reference" / "open-pull-request.md").read_text()
 BOT = "michaelheaton-pr-reviewer[bot]"
 MARK = re.compile(r"<!-- pr-description-sha256: ([0-9a-f]{16}) -->")
+READ = re.compile(r"<!-- pr-reviewed-commit: ([0-9a-f]{40}) -->")
 
 
 def description_hash(text):
     return hashlib.sha256((text or "").replace("\r\n", "\n").strip().encode("utf-8")).hexdigest()[:16]
 
 
+def reviewed_commit(r):
+    return (READ.findall(r["body"]) or [r["commit_id"]])[-1]
+
+
 def stops(reviews, head, desc):
     """True when the role says stop (already reviewed), as review_again_refusal refuses."""
-    mine = [r for r in reviews if r["user"] == BOT and r["commit_id"] == head]
+    mine = [r for r in reviews if r["user"] == BOT and reviewed_commit(r) == head]
     if not mine:
         return False
     marks = [(MARK.findall(r["body"]) or [None])[-1] for r in mine]
@@ -31,7 +38,9 @@ def stops(reviews, head, desc):
     return mine[-1]["state"] == "APPROVED"
 
 
-def review(body, desc=None, state="COMMENTED", head="a" * 40, user=BOT):
+def review(body, desc=None, state="COMMENTED", head="a" * 40, user=BOT, read=None):
+    if read is not None:
+        body += "\n<!-- pr-reviewed-commit: %s -->" % read
     if desc is not None:
         body += "\n<!-- pr-description-sha256: %s -->" % description_hash(desc)
     return {"user": user, "commit_id": head, "body": body, "state": state}
@@ -94,6 +103,24 @@ class ReviewAgainRule(unittest.TestCase):
     def test_last_hash_line_counts(self):
         body = "quoted <!-- pr-description-sha256: %s -->" % description_hash("new")
         self.assertFalse(stops([review(body, "old")], self.head, "new"))
+
+    def test_approval_moved_onto_the_head_reviews(self):
+        self.assertFalse(stops([review("x", "same", state="APPROVED", read="b" * 40)], self.head, "same"))
+
+    def test_marker_at_the_head_stops(self):
+        self.assertTrue(stops([review("x", "same", read=self.head)], self.head, "same"))
+
+    def test_last_commit_marker_counts(self):
+        body = "quoted <!-- pr-reviewed-commit: %s -->" % self.head
+        self.assertFalse(stops([review(body, "same", read="b" * 40)], self.head, "same"))
+
+    def test_every_prompt_reads_the_marker_before_commit_id(self):
+        for text in (ROLE, ROUTINE, MANAGED):
+            self.assertIn("`<!-- pr-reviewed-commit: <40 hex> -->` line", text)
+            self.assertIn("only when it has no such line", text)
+            self.assertNotIn("`commit_id` equals the head sha", text)
+            self.assertNotIn("commit_id equals head.sha", text)
+        self.assertIn('scan("<!-- pr-reviewed-commit: ([0-9a-f]{40}) -->")', CODER)
 
     def test_other_authors_ignored(self):
         self.assertFalse(stops([review("x", "new", user="someone")], self.head, "new"))
