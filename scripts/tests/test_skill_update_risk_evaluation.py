@@ -84,6 +84,19 @@ class SkillFile(unittest.TestCase):
     def test_skill_is_read_only(self):
         self.assertIn("Never apply, download, stage or schedule the update", SKILL)
 
+    def test_unread_notes_guide_or_advisory_rates_high(self):
+        unfinished = SKILL.split("## If you cannot finish", 1)[1]
+        high = unfinished.split("rate it **high**", 1)[0]
+        for source in ("release notes", "upgrade guide", "advisory"):
+            with self.subTest(source):
+                self.assertIn(source, high)
+        bullet = SKILL.split("- **high:**", 1)[1].split("**Cook time:**", 1)[0]
+        self.assertIn("upgrade guide or advisory you could not read", " ".join(bullet.split()))
+
+    def test_limit_allows_the_role_bookkeeping(self):
+        limits = " ".join(SKILL.split("## Limits", 1)[1].split("\n## ", 1)[0].split())
+        self.assertIn("only write, besides the ticket bookkeeping your role allows", limits)
+
 
 class Config(unittest.TestCase):
     def test_agreed_defaults(self):
@@ -196,6 +209,12 @@ class Role(unittest.TestCase):
         self.assertIn("rule 11 (friction gets its own ticket) does not apply", prompt)
         self.assertIn("under **Unknown**", prompt)
         self.assertIn("no ticket creation", ROLE)
+
+    def test_no_doc_cites_a_numbered_step_of_the_skill(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for name, text in (("README.md", readme), ("roles/update-evaluator.md", ROLE)):
+            with self.subTest(name):
+                self.assertNotRegex(text, r"skill's step \d")
 
     def test_role_uses_the_skill_and_never_applies(self):
         self.assertIn("../skills/update-risk-evaluation/SKILL.md", ROLE)

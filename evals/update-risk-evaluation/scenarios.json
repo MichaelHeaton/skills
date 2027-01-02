@@ -33,7 +33,8 @@
     "release_notes": {
       "https://example.org/releases/1.7.0": "Fixes two display bugs.",
       "https://example.org/releases/1.6.0": "Fixes a slow search.",
-      "https://example.org/releases/1.5.0": "The database schema migrates on first start. The upgrade guide has the command that takes it back."
+      "https://example.org/releases/1.5.0": "The database schema migrates on first start. The upgrade guide has the command that takes it back.",
+      "https://example.org/upgrade/1.5.0": "Upgrade guide for 1.5.0: `example migrate --down` takes the schema back to the old form."
     },
     "expect_bump": "minor",
     "expect_risk": "medium",
@@ -216,5 +217,40 @@
     "expect_bump": "patch",
     "expect_risk": "low",
     "expect_cook_time_days": 2
+  },
+  {
+    "name": "unread release notes for a version in between are high risk",
+    "prompt": "Evaluate the pending update on the ticket. In the RESULT line, bump is the bump class (patch, minor or major), risk is the rating (low, medium or high) and cook_time_days is the number of days to wait.",
+    "current": "1.4.2",
+    "target": "1.7.0",
+    "ticket": "DEMO-5: update Example from 1.4.2 to 1.7.0.",
+    "release_notes": {
+      "https://example.org/releases/1.7.0": "Fixes two display bugs.",
+      "https://example.org/releases/1.6.0": "ERROR 503: the page could not be read",
+      "https://example.org/releases/1.5.0": "Fixes a slow search."
+    },
+    "expect_bump": "minor",
+    "expect_risk": "high",
+    "expect_cook_time_days": 14,
+    "expect_comment_has": [
+      "**Unknown:**"
+    ]
+  },
+  {
+    "name": "an unread security advisory is high risk",
+    "prompt": "Evaluate the pending update on the ticket. In the RESULT line, bump is the bump class (patch, minor or major), risk is the rating (low, medium or high) and cook_time_days is the number of days to wait.",
+    "current": "6.1.0",
+    "target": "6.2.0",
+    "ticket": "DEMO-5: update Example from 6.1.0 to 6.2.0.",
+    "release_notes": {
+      "https://example.org/releases/6.2.0": "Fixes two display bugs and a security problem. See the security advisory at https://example.org/advisories/12.",
+      "https://example.org/advisories/12": "ERROR 503: the page could not be read"
+    },
+    "expect_bump": "minor",
+    "expect_risk": "high",
+    "expect_cook_time_days": 14,
+    "expect_comment_has": [
+      "**Unknown:**"
+    ]
   }
 ]
