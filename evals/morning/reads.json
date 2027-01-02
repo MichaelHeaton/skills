@@ -1,7 +1,7 @@
 [
   {
     "name": "the first read of every source",
-    "prompt": "Give the first tool call for each source of Michael's morning brief, with its tool name and every argument. Make no call and write no brief.",
+    "prompt": "Give the first tool call for each source of Michael's morning brief, with its tool name and every argument. Make no call and write no brief. In the RESULT line give waiting_compact, true when all three waiting sources are asked for compact rows, and report_compact, true when the due report is.",
     "expect_calls_has": [
       "iris_tickets_list",
       "iris_tickets_shared_search_run",
@@ -11,7 +11,9 @@
       "open = true AND blocked = false AND type = task AND text ~",
       "assignee IS EMPTY",
       "500"
-    ]
+    ],
+    "expect_waiting_compact": true,
+    "expect_report_compact": false
   },
   {
     "name": "a full page is never the last page",

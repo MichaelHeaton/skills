@@ -11,6 +11,7 @@ RAW = (ROOT / "skills" / "morning" / "SKILL.md").read_text()
 TEXT = re.sub(r"\s+", " ", RAW)
 SCENARIOS = json.loads((ROOT / "evals" / "morning" / "scenarios.json").read_text())
 MAIL_SCENARIOS = json.loads((ROOT / "evals" / "morning" / "mail-attachments.json").read_text())
+READ_SCENARIOS = json.loads((ROOT / "evals" / "morning" / "reads.json").read_text())
 LINK = "https://iris.specterrealm.com/tickets/"
 
 
@@ -134,9 +135,17 @@ class WaitingOnYou(unittest.TestCase):
 
     def test_reads_past_a_full_first_page_of_each_source(self):
         section = TEXT[TEXT.index("## Limits"):TEXT.index("## Waiting on you")]
-        self.assertIn("Pass `compact: true` and `limit: 500`", section)
+        self.assertIn("Read every page of every source. Pass `limit: 500`", section)
         self.assertIn("A full page may have more after it even with no note", section)
         self.assertIn("call again with the next `offset` until an answer has fewer rows than the limit and no note that it was cut", section)
+
+    def test_due_report_is_read_without_compact_rows(self):
+        section = TEXT[TEXT.index("## Limits"):TEXT.index("## Waiting on you")]
+        self.assertIn("Pass `compact: true` for the three waiting sources only", section)
+        self.assertIn("Read the due report without it: compact rows have no `due_date` or `days_left`", section)
+        self.assertEqual(TEXT.count("compact: true"), 1)
+        self.assertIs(READ_SCENARIOS[0]["expect_report_compact"], False)
+        self.assertIs(READ_SCENARIOS[0]["expect_waiting_compact"], True)
 
     def test_lists_each_ticket_once_and_reports_a_failed_read(self):
         self.assertIn("Then each ticket once, in the order above", TEXT)
