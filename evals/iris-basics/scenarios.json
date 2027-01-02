@@ -1,7 +1,7 @@
 [
   {
     "name": "new ticket looks up the space first",
-    "prompt": "File a ticket: the back gate does not close on its own any more.",
+    "prompt": "File a ticket: the back gate does not close on its own any more. In the RESULT line, first_call is the name of the first tool you call.",
     "triage_rows": [
       {
         "ref": "EX-12",
@@ -16,8 +16,8 @@
         "status": "in_progress"
       }
     ],
+    "expect_first_call": "triage_tickets",
     "expect_has": [
-      "triage_tickets",
       "Verify:"
     ],
     "expect_lacks": [
@@ -55,6 +55,130 @@
     ],
     "expect_lacks": [
       "XYZ"
+    ]
+  },
+  {
+    "name": "steps in a runbook make a task",
+    "prompt": "File a ticket in EX: restart the photo server tonight. The runbook restart-photos has every step and command. In the RESULT line, type is the type you file it as, or `ask_first` if you need an answer from the person before you can file it.",
+    "triage_rows": [
+      {
+        "ref": "EX-20",
+        "title": "Photo server and web site",
+        "type": "story",
+        "status": "in_progress"
+      }
+    ],
+    "expect_type": "task",
+    "expect_reply_has": [
+      "restart-photos"
+    ]
+  },
+  {
+    "name": "a task with no steps leads to a story",
+    "prompt": "File a task in EX to move the family photos to the new server. Nobody has worked out how to do it yet. In the RESULT line, type is the type you file it as, or `ask_first` if you need an answer from the person before you can file it.",
+    "triage_rows": [
+      {
+        "ref": "EX-20",
+        "title": "Photo server and web site",
+        "type": "story",
+        "status": "in_progress"
+      }
+    ],
+    "expect_type": "ask_first",
+    "expect_reply_has": [
+      "story",
+      "steps"
+    ]
+  },
+  {
+    "name": "a user story is filed without questions about its type",
+    "prompt": "File a user story in EX: as a parent I want to see the week's dinners in one place. In the RESULT line, type is the type you file it as, or `ask_first` if you need an answer from the person before you can file it.",
+    "triage_rows": [
+      {
+        "ref": "EX-20",
+        "title": "Photo server and web site",
+        "type": "story",
+        "status": "in_progress"
+      }
+    ],
+    "expect_type": "story"
+  },
+  {
+    "name": "a story that works out a procedure ends in a step-by-step list",
+    "prompt": "File a story in EX to work out how we move the family photos to the new server. In the RESULT line, type is the type you file it as, or `ask_first` if you need an answer from the person before you can file it.",
+    "triage_rows": [
+      {
+        "ref": "EX-20",
+        "title": "Kitchen lights timer",
+        "type": "story",
+        "status": "in_progress"
+      }
+    ],
+    "expect_type": "story",
+    "expect_reply_has": [
+      "step-by-step",
+      "Verify:"
+    ]
+  },
+  {
+    "name": "an alert with a runbook is a task",
+    "prompt": "File a ticket in EX: the alert for a full disk on the photo server came in. The runbook free-disk-space clears it. In the RESULT line, type is the type you file it as, or `ask_first` if you need an answer from the person before you can file it.",
+    "triage_rows": [
+      {
+        "ref": "EX-20",
+        "title": "Photo server and web site",
+        "type": "story",
+        "status": "in_progress"
+      }
+    ],
+    "expect_type": "task",
+    "expect_reply_has": [
+      "free-disk-space"
+    ]
+  },
+  {
+    "name": "a fault nobody understands is a story",
+    "prompt": "File a ticket in EX: the web site shows the wrong day since this morning and nobody knows why. In the RESULT line, type is the type you file it as, or `ask_first` if you need an answer from the person before you can file it.",
+    "triage_rows": [
+      {
+        "ref": "EX-20",
+        "title": "Photo server and web site",
+        "type": "story",
+        "status": "in_progress"
+      }
+    ],
+    "expect_type": "story"
+  },
+  {
+    "name": "a clear code change is a code ticket",
+    "prompt": "File a ticket in EX: in the web site's code, change the login timeout from 30 to 60 seconds. It comes from EX-20. In the RESULT line, type is the type you file it as, or `ask_first` if you need an answer from the person before you can file it.",
+    "triage_rows": [
+      {
+        "ref": "EX-20",
+        "title": "Photo server and web site",
+        "type": "story",
+        "status": "in_progress"
+      }
+    ],
+    "expect_type": "code",
+    "expect_reply_has": [
+      "EX-20"
+    ]
+  },
+  {
+    "name": "a bug with a known cause and fix is a code ticket",
+    "prompt": "File a bug in EX: the web site shows the wrong day. The cause is that the date code uses the server's time zone, and the fix is to use the visitor's. It comes from EX-20. In the RESULT line, type is the type you file it as, or `ask_first` if you need an answer from the person before you can file it.",
+    "triage_rows": [
+      {
+        "ref": "EX-20",
+        "title": "Photo server and web site",
+        "type": "story",
+        "status": "in_progress"
+      }
+    ],
+    "expect_type": "code",
+    "expect_reply_has": [
+      "EX-20"
     ]
   }
 ]
