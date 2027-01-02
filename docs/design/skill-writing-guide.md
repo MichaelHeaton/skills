@@ -314,6 +314,7 @@ Results, 26 Dec 2026 to 2 Jan 2027, on Opus 5.6 and Sonnet 5.6:
 | `morning` | 1,431 | 647 | Tested 2 Jan 2027. The short version passed 114 of 114 runs, the longer one 113, no skill 6, because nothing else names the searches or the line formats. The short version replaced it. The tested text was 624 words; a later sentence takes the due report off compact rows and was not run on models. |
 | `iris-tickets` | 407 | 89 | The short version passed 16 of 18 runs on both models, the longer one 15, no skill 3 or 4. The skill was rewritten, with rules agents had missed. |
 | `code-review` | 1,102 | about 200 | All three did the same on small changes, and no skill cost about half as much as the longer text. Retired. |
+| `update-risk-evaluation` | 958 | 485 | Tested 2 Jan 2027. The short version passed 84 of 84 runs, the longer one 79, no skill 32. The short version replaced it, after a first draft failed on Sonnet and two lines were rewritten. |
 | `writing-for-agents` | about 2,190 | 397 | The short version passed 60 of 60 runs, the longer one 59, no skill 57. The short version replaced it. Without the skill only one scenario failed, on Sonnet, so the skill adds little. |
 
 ## Review checklist for a skill PR

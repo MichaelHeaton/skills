@@ -50,9 +50,9 @@ SAMPLE = """update evaluation: Example 1.4.2 -> 1.5.0
 
 
 class SkillFile(unittest.TestCase):
-    def test_frontmatter_is_name_and_description_only(self):
+    def test_frontmatter_is_name_description_and_the_config_it_reads(self):
         fm = frontmatter(SKILL)
-        self.assertEqual(list(fm), ["name", "description"])
+        self.assertEqual(list(fm), ["name", "description", "reads"])
         self.assertEqual(fm["name"], "update-risk-evaluation")
         self.assertLess(len(fm["description"].strip('"')), 300)
 
@@ -67,8 +67,8 @@ class SkillFile(unittest.TestCase):
         self.assertIsNone(re.search(r"\b\d+\s+days?\b", SKILL))
 
     def test_skill_states_the_cook_time_rule_the_script_uses(self):
-        step = SKILL.split("\n5. ", 1)[1].split("\n6. ", 1)[0]
-        for text in ("cook_time_days[<bump class>]", "risk_wait_multiplier[<rating>]", "round up",
+        step = SKILL.split("## Rate it", 1)[1].split("\n## ", 1)[0]
+        for text in ("cook_time_days[<bump class>]", "risk_wait_multiplier[<rating>]", "rounded up to whole days",
                      "required_mitigations[<bump class>]", "risk_mitigations[<rating>]",
                      "(<bump class> base <base> days, risk <rating> x<multiplier>, rounded up)"):
             self.assertIn(text, step)
@@ -77,11 +77,25 @@ class SkillFile(unittest.TestCase):
         self.assertIn("cook time: 11 days (minor base 7 days, risk medium x1.5, rounded up)", out)
 
     def test_skill_steps_need_no_shell(self):
-        steps = SKILL.split("## Steps", 1)[1].split("\n## ", 1)[0]
-        self.assertNotIn("update_eval.py", steps)
+        mentions = [line for line in SKILL.splitlines() if "update_eval.py" in line]
+        self.assertEqual(len(mentions), 1)
+        self.assertIn("where you have a shell", mentions[0])
 
     def test_skill_is_read_only(self):
         self.assertIn("Never apply, download, stage or schedule the update", SKILL)
+
+    def test_unread_notes_guide_or_advisory_rates_high(self):
+        unfinished = SKILL.split("## If you cannot finish", 1)[1]
+        high = unfinished.split("rate it **high**", 1)[0]
+        for source in ("release notes", "upgrade guide", "advisory"):
+            with self.subTest(source):
+                self.assertIn(source, high)
+        bullet = SKILL.split("- **high:**", 1)[1].split("**Cook time:**", 1)[0]
+        self.assertIn("upgrade guide or advisory you could not read", " ".join(bullet.split()))
+
+    def test_limit_allows_the_role_bookkeeping(self):
+        limits = " ".join(SKILL.split("## Limits", 1)[1].split("\n## ", 1)[0].split())
+        self.assertIn("only write, besides the ticket bookkeeping your role allows", limits)
 
 
 class Config(unittest.TestCase):
@@ -166,11 +180,12 @@ class Script(unittest.TestCase):
 
 class Evals(unittest.TestCase):
     def test_scenarios_match_the_script(self):
-        for case in SCENARIOS:
+        cases = [case for case in SCENARIOS if "expect_cook_time_days" in case]
+        self.assertTrue(cases)
+        for case in cases:
             with self.subTest(case["name"]):
-                argv = ["cook-time", "--current", case["current"], "--target", case["target"], "--risk", case["risk"]]
-                if case.get("bump"):
-                    argv += ["--bump", case["bump"]]
+                argv = ["cook-time", "--current", case["current"], "--target", case["target"],
+                        "--risk", case["expect_risk"], "--bump", case["expect_bump"]]
                 code, out, _ = run(argv)
                 self.assertEqual(code, 0)
                 self.assertIn(f"cook time: {case['expect_cook_time_days']} days", out)
@@ -194,6 +209,12 @@ class Role(unittest.TestCase):
         self.assertIn("rule 11 (friction gets its own ticket) does not apply", prompt)
         self.assertIn("under **Unknown**", prompt)
         self.assertIn("no ticket creation", ROLE)
+
+    def test_no_doc_cites_a_numbered_step_of_the_skill(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for name, text in (("README.md", readme), ("roles/update-evaluator.md", ROLE)):
+            with self.subTest(name):
+                self.assertNotRegex(text, r"skill's step \d")
 
     def test_role_uses_the_skill_and_never_applies(self):
         self.assertIn("../skills/update-risk-evaluation/SKILL.md", ROLE)
