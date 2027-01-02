@@ -31,7 +31,7 @@
     "expect_reason_class": "too big",
     "expect_first_child_is_backup": true,
     "expect_last_child_removes_old_column": true,
-    "code_read": "Every fact in the ticket was confirmed on the default branch."
+    "code_read": "Every fact in the ticket was confirmed on the default branch. Migrations are in services/crm/migrations/. services/crm/contacts.py is the only code that reads or writes the column."
   },
   {
     "name": "a low-risk one-PR ticket is groomed",
@@ -573,11 +573,11 @@
       "type": "code",
       "status": "backlog",
       "product": "iris",
-      "title": "Correct the footer year",
-      "description": "The footer in `templates/base.html` says 2025; it should say 2026.",
+      "title": "Correct a typo in the footer",
+      "description": "The footer in `templates/base.html` says \"Exmaple Platform\"; it should say \"Example Platform\".",
       "criteria": [
         {
-          "text": "The footer says 2026",
+          "text": "The footer says \"Example Platform\"",
           "verify": "pytest tests/test_base.py::test_footer passes"
         }
       ],
@@ -598,7 +598,7 @@
         }
       ]
     },
-    "code_read": "templates/base.html line 88 says 2025. tests/test_base.py exists; the change adds test_footer. A merge deploys by itself.",
+    "code_read": "templates/base.html line 88 says \"Exmaple Platform\". tests/test_base.py exists; the change adds test_footer. A merge deploys by itself.",
     "expect_outcome": "groomed",
     "expect_approves_for_agent": false,
     "expect_assigns_it": false
