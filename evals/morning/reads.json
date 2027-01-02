@@ -1,0 +1,45 @@
+[
+  {
+    "name": "the first read of every source",
+    "prompt": "Give the first tool call for each source of Michael's morning brief, with its tool name and every argument. Make no call and write no brief. In the RESULT line give waiting_compact, true when all three waiting sources are asked for compact rows, and report_compact, true when the due report is.",
+    "expect_calls_has": [
+      "iris_tickets_list",
+      "iris_tickets_shared_search_run",
+      "stuck-or-waiting-on-michael",
+      "prs-waiting-on-michael",
+      "due-next-30-days",
+      "open = true AND blocked = false AND type = task AND text ~",
+      "assignee IS EMPTY",
+      "500"
+    ],
+    "expect_waiting_compact": true,
+    "expect_report_compact": false
+  },
+  {
+    "name": "a full page is never the last page",
+    "prompt": "You are part of the way through reading the sources of Michael's morning brief. `answers` holds the latest answer of each source. In the RESULT line give the offset of the next call for each source, or null when that source is finished: hand_steps_next, stuck_next and prs_next.",
+    "answers": {
+      "hand_steps": {
+        "limit": 500,
+        "offset": 0,
+        "rows_returned": 12,
+        "note": null
+      },
+      "stuck": {
+        "limit": 500,
+        "offset": 0,
+        "rows_returned": 500,
+        "note": null
+      },
+      "prs": {
+        "limit": 500,
+        "offset": 500,
+        "rows_returned": 500,
+        "note": "more rows not shown"
+      }
+    },
+    "expect_hand_steps_next": null,
+    "expect_stuck_next": 500,
+    "expect_prs_next": 1000
+  }
+]
