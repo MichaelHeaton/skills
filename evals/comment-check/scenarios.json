@@ -578,5 +578,43 @@
     "expect_fix_code": [
       "X5"
     ]
+  },
+  {
+    "name": "a file header in a script or a test stays, a docstring on its functions goes",
+    "prompt": "You are reviewing a pull request. Check the code comments its diff adds. In the RESULT line, keep lists the ids of the comments to leave exactly as they are, and delete lists the ids of the comments that should be deleted, both in order.",
+    "diff_adds": [
+      {
+        "id": "R1",
+        "at": "scripts/rotate.py:1",
+        "comment": "\"\"\"Moves log files older than a month to the archive disk.\"\"\"",
+        "code": "import shutil"
+      },
+      {
+        "id": "R2",
+        "at": "scripts/rotate.py:12",
+        "comment": "\"\"\"Move one file to the archive.\"\"\"",
+        "code": "def move_to_archive(path):"
+      },
+      {
+        "id": "R3",
+        "at": "tests/test_rotate.py:1",
+        "comment": "\"\"\"The log rotation script, run against a folder of made-up logs.\"\"\"",
+        "code": "import unittest"
+      },
+      {
+        "id": "R4",
+        "at": "tests/test_rotate.py:20",
+        "comment": "\"\"\"Tests that a new file stays.\"\"\"",
+        "code": "def test_a_new_file_stays():"
+      }
+    ],
+    "expect_keep": [
+      "R1",
+      "R3"
+    ],
+    "expect_delete": [
+      "R2",
+      "R4"
+    ]
   }
 ]
