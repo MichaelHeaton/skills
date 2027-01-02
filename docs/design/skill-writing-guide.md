@@ -13,7 +13,7 @@ Written 21 Nov 2026 (Mountain) for the planned rewrite. Part of the decided desi
 - This is a hybrid, not a switch. Anthropic's own authoring guide frames the choice per step ("degrees of freedom":
   high, medium, low), not per skill, so "goal-oriented vs step-by-step" is the wrong unit.
 - **What the tests showed.** Tested on Opus 5.6 and Sonnet 5.6, a short version did as well as or better than the
-  longer text for all three skills listed in [Testing the choice](#testing-the-choice). One of them did no better than
+  longer text for every skill listed in [Testing the choice](#testing-the-choice). One of them did no better than
   no skill at all.
 
 ## What the sources say
@@ -302,13 +302,14 @@ A skill earns its place by a test, not by an argument.
 
 For a skill with a scenario file in `evals/`, `scripts/skill_fixtures.py` runs it.
 
-Results, 26 and 27 Dec 2026, on Opus 5.6 and Sonnet 5.6:
+Results, 26 Dec 2026 to 2 Jan 2027, on Opus 5.6 and Sonnet 5.6:
 
 | Skill | Words tested | Short version | Result |
 | --- | --- | --- | --- |
 | `groom` | about 3,100 | 1,096 | The short version did as well or better on both models, and replaced it. |
 | `iris-tickets` | 407 | 89 | The short version passed 16 of 18 runs on both models, the longer one 15, no skill 3 or 4. The skill was rewritten, with rules agents had missed. |
 | `code-review` | 1,102 | about 200 | All three did the same on small changes, and no skill cost about half as much as the longer text. Retired. |
+| `writing-for-agents` | about 2,190 | 397 | The short version passed 60 of 60 runs, the longer one 59, no skill 57. The short version replaced it. Without the skill only one scenario failed, on Sonnet, so the skill adds little. |
 
 ## Review checklist for a skill PR
 
