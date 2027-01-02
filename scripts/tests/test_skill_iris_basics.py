@@ -56,6 +56,13 @@ class IrisBasicsSkill(unittest.TestCase):
             with self.subTest(scenario=scenario["name"]):
                 self.assertTrue(any(k.startswith("expect_") and not k.endswith("_lacks") for k in scenario))
 
+    def test_picks_a_type_and_never_a_retiring_one(self):
+        self.assertIn("is the catch-all", BODY)
+        self.assertIn("The types `bug` and `alert` still exist but are going away, so do not pick them", re.sub(r"\s+", " ", BODY))
+
+    def test_scenarios_cover_each_type_and_a_task_without_steps(self):
+        self.assertEqual({s["expect_type"] for s in SCENARIOS if "expect_type" in s}, {"story", "task", "code", "ask_first"})
+
 
 if __name__ == "__main__":
     unittest.main()
