@@ -30,8 +30,6 @@ repos:
       - id: check-scripts-wired-in
       - id: changelog-date-order
       - id: markdown-list-structure
-        # Step 3 there has its own bullet list, which the hook reads as the end of the numbered one.
-        exclude: '^skills/retro/SKILL\.md$'
       - id: runbook-template-headings
   - repo: local
     hooks:

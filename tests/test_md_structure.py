@@ -22,7 +22,6 @@ from tests.test_doc_refs import SELF_EXCLUDE, build
 from tests.test_tracker_id_hook import hook
 
 ROOT = Path(__file__).resolve().parents[1]
-VENDORED = re.compile(r"^skills/retro/")
 HOOKS = ("changelog-date-order", "markdown-list-structure", "runbook-template-headings")
 
 
@@ -207,7 +206,7 @@ class Repository(unittest.TestCase):
     @unittest.skipUnless(shutil.which("git"), "git is not installed")
     def test_this_repos_markdown_passes_every_structure_hook(self):
         out = subprocess.run(["git", "ls-files", "-z", "*.md"], cwd=ROOT, capture_output=True, text=True, check=True)
-        docs = [p for p in out.stdout.split("\0") if p and not SELF_EXCLUDE.search(p) and not VENDORED.search(p)]
+        docs = [p for p in out.stdout.split("\0") if p and not SELF_EXCLUDE.search(p)]
         here, buf = os.getcwd(), io.StringIO()
         os.chdir(ROOT)
         try:
