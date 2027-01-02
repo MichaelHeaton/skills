@@ -8,8 +8,9 @@ reads: [skills/comment-check/policy.md]
 
 **Goal:** each comment that stays says something the code cannot. This check reports; it changes no code.
 
-Read [policy.md](policy.md) first. It decides what stays. Then run the repository's pre-commit hooks: what a hook flags is
-settled, with the hook id as the reason. Judge the rest yourself, because most useless comments pass the hooks.
+Read [policy.md](policy.md) first. It decides what stays. Then run the repository's pre-commit hooks, or
+`pre-commit try-repo https://github.com/MichaelHeaton/skills --files <files>` where it has none of ours. What a hook flags
+is settled, with the hook id as the reason. Judge the rest yourself, because most useless comments pass the hooks.
 
 Give each comment a verdict: **keep**, **trim**, **move** (say where), **delete** or **fix the code**.
 

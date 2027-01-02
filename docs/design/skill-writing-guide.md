@@ -141,6 +141,9 @@ profile files may carry their own extra frontmatter; model-invoked skills do not
 **Exception — gateway-served skills.** A skill served through the gateway's skill tools adds `roles` and `version`
 ([decision](../decisions/gateway-skill-front-matter.md)).
 
+**Exception — skills tested with a second file.** A skill whose scenarios need another file's text lists it in `reads`, so
+`scripts/skill_fixtures.py` puts it in the prompt.
+
 **Exception — user-invoked orchestrators.** Skills that only run when a person types `/name` (not when the model
 autoloads) may add `disable-model-invocation: true`, following the Pocock composable pattern
 (`grill-me`). That key is invocation wiring, not provenance; do not put adaptation metadata in frontmatter.
