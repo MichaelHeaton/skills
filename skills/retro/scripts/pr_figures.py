@@ -20,8 +20,10 @@ issueCount pageInfo{hasNextPage endCursor} nodes{... on PullRequest{number url c
 reviews(first:100){totalCount nodes{state submittedAt body}}
 timelineItems(first:100,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name}}}}}}}}"""
 
-ROW = re.compile(r"^\|\s*(?P<mark>[^|]+)\|(?P<rest>.*)$")
-CLASS = re.compile(r"`\[([a-z-]+)(?:\s*/[^\]]*)?\]`")
+ROW = re.compile(r"^\|\s*(?P<mark>[^|]+)\|(?P<finding>(?:\\.|[^|\\])*)")
+# Without backticks, only the fix-at tells a class from other bracketed text.
+CLASS = re.compile(r"`\[([a-z-]+)\]`|\[([a-z-]+)\s*/\s*(?:linter|coder-hook|rule|grooming|none)\]")
+SEVERITIES = ("Important", "Practice", "Nit", "Pre-existing")
 CAUSE = re.compile(r"prevent:\s*([A-Z][A-Z\d]*-\d+)(\s*\(new\))?")
 LONG_WAIT = 4
 
@@ -36,6 +38,10 @@ def fetch(repo, since):
     if pages and pages[0]["total"] != len(prs):
         print(f"{repo}: read {len(prs)} of {pages[0]['total']} pull requests (a search gives 1000 at most)",
               file=sys.stderr)
+    for pr in prs:
+        read, total = len(pr["reviews"]["nodes"]), pr["reviews"]["totalCount"]
+        if total > read:
+            print(f"{pr['url']}: read {read} of {total} reviews", file=sys.stderr)
     return prs
 
 
@@ -47,14 +53,13 @@ def hours(a, b):
 def findings(body):
     for line in body.splitlines():
         row = ROW.match(line)
-        cls = CLASS.search(line)
-        if not row or not cls:
-            continue
         # The reviewer lists a fixed finding again with another mark, so counting it would count the finding twice.
-        severity = next((s for s in ("Important", "Nit") if s in row["mark"]), None)
+        severity = row and next((s for s in SEVERITIES if s in row["mark"]), None)
         if severity:
-            cause = CAUSE.search(line)
-            yield severity, cls[1], cause and cause[1], bool(cause and cause[2])
+            text = row["finding"].strip()
+            found = CLASS.findall(text)
+            cause = CAUSE.search(text)
+            yield severity, "".join(found[-1]) if found else None, cause and cause[1], bool(cause and cause[2]), text
 
 
 def spread(values):
@@ -65,16 +70,19 @@ def spread(values):
 def figures(prs, accept_label="risk-accepted"):
     waits = defaultdict(list)
     classes, important, causes, new = defaultdict(set), defaultdict(set), defaultdict(set), set()
-    back, slowest = Counter(), []
+    back, slowest, unread = Counter(), [], set()
     for pr in prs:
         url, reviews = pr["url"], sorted((r for r in pr["reviews"]["nodes"] if r["submittedAt"]),
                                          key=lambda r: r["submittedAt"])
         back[sum(r["state"] == "CHANGES_REQUESTED" for r in reviews)] += 1
         for review in reviews:
-            for severity, cls, cause, is_new in findings(review["body"]):
-                classes[cls].add(url)
-                if severity == "Important":
-                    important[cls].add(url)
+            for severity, cls, cause, is_new, text in findings(review["body"]):
+                if not cls:
+                    unread.add((url, text))
+                else:
+                    classes[cls].add(url)
+                    if severity == "Important":
+                        important[cls].add(url)
                 if cause:
                     causes[cause].add(url)
                     if is_new:
@@ -97,6 +105,7 @@ def figures(prs, accept_label="risk-accepted"):
             n for k, n in back.items() if k > 1)},
         "waits": {k: spread(v) for k, v in waits.items()},
         "slowest": sorted(slowest, reverse=True)[:10],
+        "findings_without_class": len(unread),
         "pull_requests_per_class": ranked(classes),
         "pull_requests_per_class_important": ranked(important),
         "causes_on_two_or_more": {k: n for k, n in ranked(causes).items() if n > 1},

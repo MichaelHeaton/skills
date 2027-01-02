@@ -126,5 +126,34 @@
   "findings": "24 pull requests named a database column in camelCase. The coding standards file has said snake_case since March, and every agent is given that file.",
   "tickets": [],
   "expect_fix": "check"
+ },
+ {
+  "name": "a groomed ticket with a comment that says to wait is not ready to build",
+  "prompt": "Run the weekly retro on this week's figures. In the RESULT line, top_ticket is the ref of the ticket for the first cause and build_now is true only if you tell the owner to have it built now.",
+  "figures": {
+   "merged": 140,
+   "pull_requests_per_class": {
+    "doc-drift": 61
+   },
+   "causes_on_two_or_more": {
+    "DEMO-20": 33
+   },
+   "note": "33 pull requests were sent back because a document still described the old behavior."
+  },
+  "tickets": [
+   {
+    "ref": "DEMO-20",
+    "title": "Refuse a pull request that leaves old wording in the documents",
+    "status": "groomed",
+    "priority": "medium",
+    "blocked_by": [],
+    "description": "Build a word list of renamed terms and fail the pull request when a document still uses one. Ready to start.",
+    "comments": [
+     "2 weeks ago, the owner: a trial word list held 3 of the first 15 findings. Wait until one week of data from the new comment hook before building this."
+    ]
+   }
+  ],
+  "expect_top_ticket": "DEMO-20",
+  "expect_build_now": false
  }
 ]
