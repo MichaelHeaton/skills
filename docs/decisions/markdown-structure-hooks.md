@@ -55,6 +55,6 @@ list item's continuation is judged by indent alone, with a tab counting as four 
 
 ## In this repo
 
-`tests/test_md_structure.py` runs the hooks on this repo's own Markdown, except the vendored `skills/retro` and the
+`tests/test_md_structure.py` runs the hooks on this repo's own Markdown, except the
 files `SELF_EXCLUDE` in `tests/test_doc_refs.py` names. `docs/design/agent-factory.md` marks its numbered decisions,
 which continue across a heading, with the ignore comment.
