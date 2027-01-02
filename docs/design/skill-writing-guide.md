@@ -310,6 +310,7 @@ Results, 26 Dec 2026 to 2 Jan 2027, on Opus 5.6 and Sonnet 5.6:
 | `comment-check` with its policy | about 1,490 | about 600 | Tested 2 Jan 2027. Both passed 90 of 90 runs, no skill 64. The short version replaced it. |
 | `iris-tickets` | 407 | 89 | The short version passed 16 of 18 runs on both models, the longer one 15, no skill 3 or 4. The skill was rewritten, with rules agents had missed. |
 | `code-review` | 1,102 | about 200 | All three did the same on small changes, and no skill cost about half as much as the longer text. Retired. |
+| `update-risk-evaluation` | 958 | 485 | Tested 2 Jan 2027. The short version passed 84 of 84 runs, the longer one 79, no skill 32. The short version replaced it, after a first draft failed on Sonnet and two lines were rewritten. |
 | `writing-for-agents` | about 2,190 | 397 | The short version passed 60 of 60 runs, the longer one 59, no skill 57. The short version replaced it. Without the skill only one scenario failed, on Sonnet, so the skill adds little. |
 
 ## Review checklist for a skill PR
